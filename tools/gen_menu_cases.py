@@ -138,6 +138,19 @@ def state_cases() -> list:
                   [("hide", "settings.second-card")]),
         _run_case("a row can be hidden alone", "phone", e,
                   [("hide", "settings.second-card.study-helper")]),
+        _run_case("pinning puts the newest first; pinning again moves it up", "phone", e,
+                  [("pin", "brain.work.goals"), ("pin", "brain.work.quiz"),
+                   ("pin", "brain.work.goals")]),
+        _run_case("hiding unpins, and pinning a hidden menu shows it", "desktop", e,
+                  [("pin", "brain.work.goals"), ("hide", "brain.work.goals"),
+                   ("hide", "brain.work.quiz"), ("pin", "brain.work.quiz")]),
+        _run_case("hiding a group unpins its members", "desktop", e,
+                  [("pin", "brain.work.quiz"), ("hide", "group.study")]),
+        _run_case("essential menus and groups cannot be pinned", "desktop", e,
+                  [("pin", "settings.security"), ("pin", "group.study"), ("edit", "")]),
+        _run_case("unpin; show everything keeps pins", "phone", e,
+                  [("pin", "brain.work.goals"), ("pin", "brain.work.quiz"),
+                   ("unpin", "brain.work.goals"), ("reset", "")]),
         _run_case("a group counts once", "phone", e,
                   [("hide", "group.graphics-cards"), ("hide", "settings.voice")]),
     ]
@@ -208,6 +221,9 @@ def voice_cases() -> list:
         "show me the voice settings", "show the voice section", "hide the study menu",
         "hide the second graphics card menu", "collapse the tabs menu",
         "hide the stop everything menu", "hide the crisis help menu",
+        "pin the quiz menu", "pin the goals card to the top", "unpin the quiz menu",
+        "pin the security menu", "pin the study menu", "edit mode", "edit my menus",
+        "what's hidden",
     ]
     out = []
     for t in texts:

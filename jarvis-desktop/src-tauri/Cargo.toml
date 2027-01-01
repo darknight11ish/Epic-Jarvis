@@ -188,6 +188,9 @@ windows-sys = { version = "0.59", features = [
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
   "Win32_System_Registry",
+  # CreateEnvironmentBlock, for env_repair.rs: the settings a normal launch
+  # has. A feature of a crate already here, not a new dependency.
+  "Win32_System_Environment",
   # MsiQueryProductStateW: is an old all-users install record of Atlas a real
   # copy or a dead entry (machine_install.rs). A feature of a crate already
   # here, not a new dependency.

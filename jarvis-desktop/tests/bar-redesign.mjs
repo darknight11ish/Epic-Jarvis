@@ -90,27 +90,22 @@ await check("the face slot is clipped to a circle, and the frame is still square
   assert.equal(got.fh, got.fw, "the frame is being squeezed inside the slot");
 });
 
-await check("the mini-core glow follows the bar's one state source", async () => {
+await check("nothing is drawn on or around the face, whatever the state", async () => {
   const page = await open();
-  const core = () => page.evaluate(() => {
+  const look = () => page.evaluate(() => {
     const r = document.querySelector("#reactor");
-    const cs = getComputedStyle(r);
-    return { glow: cs.getPropertyValue("--core-glow").trim(), shadow: cs.boxShadow };
+    const f = document.querySelector("#reactor-face");
+    return [getComputedStyle(r).boxShadow, getComputedStyle(r).filter,
+      getComputedStyle(r, "::after").content, getComputedStyle(f).filter,
+      getComputedStyle(f).transform];
   });
-  const idle = await core();
-  await page.evaluate(() => { document.documentElement.dataset.voice = "listening"; });
+  const idle = await look();
+  await page.evaluate(() => { document.documentElement.dataset.voice = "listening"; document.documentElement.dataset.state = "approval"; });
   await page.waitForTimeout(320);
-  const listening = await core();
-  await page.evaluate(() => { document.documentElement.dataset.voice = ""; document.documentElement.dataset.state = "approval"; });
-  await page.waitForTimeout(320);
-  const approval = await core();
+  const busy = await look();
   await page.close();
-  assert.ok(idle.glow, "the mini-core has no glow colour at rest");
-  assert.notEqual(listening.glow, idle.glow,
-    "listening did not reach the mini-core - it would keep the idle colour while the microphone is live");
-  assert.notEqual(approval.glow, listening.glow,
-    "waiting for the owner's decision did not reach the mini-core");
-  assert.notEqual(approval.shadow, idle.shadow, "the glow's spread/strength never changes with the state");
+  assert.deepEqual(idle, ["none", "none", "none", "none", "none"]);
+  assert.deepEqual(busy, idle);
 });
 
 /* ── The labelled modes ─────────────────────────────────────────────────── */

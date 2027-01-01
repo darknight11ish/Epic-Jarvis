@@ -1,5 +1,6 @@
 package com.jarvis.client.ui
 
+import com.jarvis.client.ui.parts.HoldFastScreen
 import com.jarvis.client.ui.parts.traceTouches
 import com.jarvis.client.ui.theme.LocalAnimTint
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -462,6 +463,8 @@ fun NavScreens(
         },
         label = "screen",
     ) { screen ->
+        // A screen can change with nobody touching (a link, the PC asking).
+        HoldFastScreen(transition.isRunning)
         Box(
             Modifier
                 .fillMaxSize()

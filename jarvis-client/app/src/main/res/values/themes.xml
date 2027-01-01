@@ -4,6 +4,14 @@
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- Plain background, no icon: Atlas's own start-up animation follows
+             it (ui/StartupAnimation.kt), so there is one splash, not two. -->
+        <item name="android:windowSplashScreenBackground">@android:color/black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+    <!-- With the start-up animation Off: Android's usual icon splash. -->
+    <style name="Theme.Jarvis.IconSplash" parent="Theme.Jarvis">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
     </style>
     <!-- The small panel over other apps: see-through, so the app behind shows. -->
     <style name="Theme.Jarvis.Panel" parent="Theme.Jarvis">

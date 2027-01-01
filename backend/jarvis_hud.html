@@ -7133,8 +7133,19 @@ const galaxy = (() => {
     ctx.restore();
   }
 
+  // Time, not frames: the flat map moves at the same speed on a 60 and a 144 Hz
+  // screen. `beats` counts sixtieths of a second since the last drawing.
+  let lastDraw = 0, owed = 0, pace = null;
   function draw(ts){
-    if(!shouldRun()){ running = false; return; }
+    if(!shouldRun()){ running = false; lastDraw = 0; return; }
+    // Held to 60 a second (picked, or Windows' battery saver): skip the extra refreshes.
+    pace = pace || (window.__atlasPacer && window.__atlasPacer());
+    if(lastDraw && ts && pace && !pace(ts)){
+      requestAnimationFrame(draw);
+      return;
+    }
+    const beats = lastDraw && ts ? Math.min(3, Math.max(0, (ts - lastDraw) * 0.06)) : 1;
+    lastDraw = ts || 0;
     // Which engine draws the BODIES this frame. The 3D one, when a look it can
     // draw is chosen and this machine can draw it; the canvas here otherwise,
     // exactly as before. Labels, search highlights, recall rings and the button
@@ -7155,11 +7166,14 @@ const galaxy = (() => {
       } else {
         // A flat look is a stationary diagram: the physics does not run, so the
         // names stay exactly where the layout put them.
-        if(!flatLook()) step(0.32);
-        if(spin && !dragging && !S.reduced) yaw += 0.0016;
-        camAt.x += (camTarget.x - camAt.x)*0.08;
-        camAt.y += (camTarget.y - camAt.y)*0.08;
-        camAt.z += (camTarget.z - camAt.z)*0.08;
+        // The physics settles in steps of a sixtieth of a second.
+        owed += beats;
+        for(; owed >= 0.75; owed -= 1) if(!flatLook()) step(0.32);
+        if(spin && !dragging && !S.reduced) yaw += 0.0016 * beats;
+        const ease = 1 - Math.pow(0.92, beats);
+        camAt.x += (camTarget.x - camAt.x)*ease;
+        camAt.y += (camTarget.y - camAt.y)*ease;
+        camAt.z += (camTarget.z - camAt.z)*ease;
       }
     }
 

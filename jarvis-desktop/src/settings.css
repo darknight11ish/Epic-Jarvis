@@ -147,7 +147,7 @@ body {
 
 /* "More settings" (settings-more.js). A search shows every match, so both
    rules stand down while `body.searching`. */
-body.settings-short:not(.searching) [data-advanced],
+body.settings-short:not(.searching) [data-advanced]:not([data-pinned]),
 body.settings-short:not(.searching) [data-advanced-link],
 body.settings-short:not(.searching) .settings-jump-place:not(:has(a:not([data-advanced-link]):not([hidden]))),
 body.searching .settings-more { display: none !important; }
@@ -2068,7 +2068,7 @@ select:focus-visible {
 .cp-option { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 /* Settings as pages (settings-groups.js). Search ignores the page chosen. */
-body:not(.searching) [data-other-group] { display: none !important; }
+body:not(.searching) [data-other-group]:not([data-pinned]) { display: none !important; }
 body.settings-grouped:not(.searching) .settings-jump { display: none; }
 .settings-rail { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 16px; }
 .settings-rail button {
@@ -2151,3 +2151,19 @@ body:not(.settings-ready) main.page {
 
 /* The Liquid Glass slider (settings.js). */
 #glass-clear { width: min(360px, 100%); accent-color: var(--accent); }
+
+/* Edit mode (menu-edit.js): Pin and Hide on each non-essential card. */
+.menu-edit-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.menu-edit-panel ul { list-style: none; padding: 0; }
+.menu-edit-panel li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+}

@@ -19,10 +19,8 @@
  *   --voice-lift   0 .. 0.18, a brightness lift (spec `brightness_lift`)
  *
  * A surface opts in by using them; nothing is forced on anyone. The bar's
- * miniature of the owner's face and the widget's dot both do. (Before
- * 2026-10-10 the bar's reactor - two SVG rings round a core - was the third
- * consumer; the face replaced it, and `--voice-lift` now brightens that
- * picture rather than the halo and the core.)
+ * face no longer does: nothing is animated on or over it (the owner,
+ * 2026-12-31).
  *
  * On the flash limits. `limits.flash` calls itself a hard limit because the
  * Android face "fills well over a quarter of the visual field". The desktop's

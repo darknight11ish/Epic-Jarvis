@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 215,
+  "feature_count": 216,
   "features": [
     {
       "id": "typing",
@@ -7895,6 +7895,57 @@
         "reason_code": "read-only",
         "owner": "none-needed",
         "reason": "An information or navigation page - it shows facts or opens a place. There is no setting here to change.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "screen-control",
+      "name": "Work Atlas's own screens by voice or chat",
+      "group": "The PC itself",
+      "surface": "both",
+      "where": "Type it or say it in chat or Atlas Live, on the PC or the phone. For example: scroll down; type buy oat milk; press History.",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Work Atlas's own screens by voice or chat",
+        "turn_off": "turn off Work Atlas's own screens by voice or chat",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": null,
+        "location": "Type it or say it in chat or Atlas Live, on the PC or the phone. For example: scroll down; type buy oat milk; press History.",
+        "search": [
+          "Work Atlas's own screens by voice or chat"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "Type it or say it in chat or Atlas Live, on the PC or the phone. For example: scroll down; type buy oat milk; press History.",
+        "search": [
+          "work atlas's own screens by voice or chat"
+        ],
+        "found": false
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "Something you say when you want it done: there is nothing to turn on or off.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on Work Atlas's own screens by voice or chat",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "Something you say when you want it done: there is nothing to turn on or off.",
         "settings_gap": null,
         "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
       },
@@ -19241,7 +19292,7 @@
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 120,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 121,
     "Switchable / Adjustable (Typed & Settings)": 66,
     "PC-Only Setting (Honest Refusal on Phone)": 15,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,

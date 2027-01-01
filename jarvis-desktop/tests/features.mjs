@@ -237,7 +237,7 @@ await check("the Brain's Help tab has the real button, and the page's own status
   const html = read("src/brain.html");
   const inTutorials = html.slice(html.indexOf('id="view-tutorials"'),
     html.indexOf("</section>", html.indexOf('id="view-tutorials"')));
-  assert.match(inTutorials, /<button class="btn" id="open-features" type="button">Everything Atlas can do<\/button>/,
+  assert.match(inTutorials, /<button class="btn" id="open-features" data-voice-press type="button">Everything Atlas can do<\/button>/,
     "the button is not in the Brain's Help tab, in the style every other row uses");
   assert.match(inTutorials, /<span class="status" id="features-status" role="status">/,
     "the button has no live status line for a failure");

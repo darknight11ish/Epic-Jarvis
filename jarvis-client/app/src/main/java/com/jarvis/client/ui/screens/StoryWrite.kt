@@ -11,6 +11,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import com.jarvis.client.net.ShareCopy
 import com.jarvis.client.ui.parts.DictateWords
 import com.jarvis.client.ui.theme.LocalAccent
+import com.jarvis.client.ui.voiceTypable
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -181,6 +182,7 @@ internal fun StoryWritePage(
                 .fillMaxWidth()
                 .background(chrome.surface1)
                 .padding(10.dp)
+                .voiceTypable()
                 .semantics { contentDescription = "The page. Only your words go here." },
         )
         if (reading.active) {

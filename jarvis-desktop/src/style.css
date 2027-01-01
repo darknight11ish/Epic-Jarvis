@@ -324,39 +324,16 @@ html[data-state="streaming"] .shell::before {
      in the 2026-10-20 screenshot. The frame is shared, so the fix lives here,
      not in faces.html: the slot is a circle and clips its child. The last few
      pixels now fade into the bar's own glass instead of ending in four hard
-     corners, and the rim/glow below make it read as a lit mini-core.
-     `overflow: hidden` is what does the clipping; the face's own drawing is
+     corners. `overflow: hidden` is what does the clipping; the face's own drawing is
      untouched, and bar-face.mjs's square-slot measurement still reads 40 x 40
      because clipping does not change the box. */
   border-radius: 50%;
   overflow: hidden;
-  /* Colour for the rim, the outside glow and the state rules below: the
-     theme's accent at rest (ice-cyan), and the same rules every other
-     state-driven surface uses (html[data-state] / html[data-voice]).
-     --core-glow is derived from --accent on THIS element, so the state rules
-     only have to move --accent and every glow below follows - one colour to
-     keep true instead of three. */
-  --core-glow: color-mix(in srgb, var(--accent) 34%, transparent);
-  filter: drop-shadow(0 0 6px var(--core-glow));
-  box-shadow: 0 0 20px -7px var(--core-glow);
-  transition:
-    box-shadow calc(240ms * var(--pace, 1)) var(--ease),
-    filter calc(240ms * var(--pace, 1)) var(--ease);
 }
 
-/* A hairline rim over the clipped edge, so the circle reads as a core rather
-   than a hole punched in the bar. It is drawn AFTER the frame (a positioned
-   pseudo paints over the in-flow iframe) and takes no pointer events. */
-.reactor::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  box-shadow:
-    inset 0 0 0 1px rgb(var(--sheen-rgb) / 0.12),
-    inset 0 0 10px -2px var(--core-glow);
-  pointer-events: none;
-}
+/* NOTHING ANIMATED ON OR OVER THE FACE (the owner, 2026-12-31). This slot
+   used to add a rim, a glow that changed colour with the state, a squeeze on
+   release and a pulse with the voice. The face says all of that itself. */
 
 #reactor-face {
   width: 100%;
@@ -384,91 +361,6 @@ html[data-state="streaming"] .shell::before {
      clips because it is a hard-edged card, while this sits on the bar's own
      glass and a circular clip would take the top of the panda's or the
      monkey's ears off. */
-  transform: scale(var(--voice-scale, 1));
-  /* The other half of the envelope: `speech.brightness_lift`, 0 .. 0.18, on
-     the picture rather than on a ring. The face's own orb already brightens
-     with the real level (the pose's `amp`, docs/LIPSYNC.md); this is the
-     bar's own light on top of it, and it is what an eye reads from across
-     the desk. */
-  filter: brightness(calc(1 + var(--voice-lift, 0)));
-}
-
-/* "Caught it" (item 7, UI-AUDIT-2026-09-26.md): one contraction toward the
-   core and back, the moment the talk button is let go - never on a cancel.
-   A single play, not a loop, same family as `.fresh`/`card-in` below. */
-.reactor.inhale #reactor-face {
-  animation: reactor-inhale calc(350ms * var(--pace, 1)) var(--ease-out, ease-out);
-}
-
-@keyframes reactor-inhale {
-  0% {
-    transform: scale(var(--voice-scale, 1));
-  }
-  35% {
-    transform: scale(0.86);
-  }
-  100% {
-    transform: scale(var(--voice-scale, 1));
-  }
-}
-
-/* The mini-core's colour, from the bar's ONE state source. main.js writes
-   `html[data-state]` (idle | streaming | done | error | approval) and
-   voice.js writes `html[data-voice]` (listening / speaking), which is the
-   same pair every other state-driven surface in this window reads: the
-   shell's hairline, the caret, the pulse and the face frame. Nothing new is
-   invented here; each state just names the theme's own colour token, and the
-   ring / outside glow / face shadow all follow the local `--accent`:
-     rest/idle/done/standby (the face itself shows asleep) - theme accent;
-     listening (the microphone is live)                - --state-listening;
-     speaking (a reply is sounding)                    - --state-speaking;
-     streaming (Atlas is working on the answer)       - --state-thinking;
-     waiting for the owner's approval                  - --state-approval;
-     an error                                          - --bad.
-   The face inside the frame takes its orb colour from the owner's own
-   appearance bindings, so the two cannot disagree about a colour the owner
-   chose. */
-html[data-voice="listening"] .reactor {
-  --accent: var(--state-listening);
-}
-
-html[data-voice="speaking"] .reactor {
-  --accent: var(--state-speaking);
-}
-
-html[data-state="streaming"] .reactor {
-  --accent: var(--state-thinking);
-}
-
-html[data-state="error"] .reactor {
-  --accent: var(--bad);
-}
-
-html[data-state="approval"] .reactor {
-  --accent: var(--state-approval);
-}
-
-/* Which states pull the eye harder: a brighter ring and a wider glow, never
-   a loop (the one-moving-thing rule: the face's own light is what moves). */
-html[data-state="streaming"] .reactor,
-html[data-state="error"] .reactor,
-html[data-state="approval"] .reactor {
-  filter: drop-shadow(0 0 12px var(--core-glow));
-  box-shadow: 0 0 26px -5px var(--core-glow);
-}
-
-html[data-state="approval"] .reactor::after {
-  box-shadow:
-    inset 0 0 0 1px rgb(var(--sheen-rgb) / 0.18),
-    inset 0 0 12px -2px var(--core-glow);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  /* `voice.js` already writes a flat zero here, so this is belt and braces
-     for the frame between the media query flipping and the next tick. */
-  #reactor-face {
-    transform: none;
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -2197,14 +2089,8 @@ html[data-state="error"] .pulse {
   outline-offset: 2px;
 }
 
-/* While a gate is open the bar is waiting on a person, not on a model, and
-   the bar's own light says so. The colour the FACE shows is the face's own
-   (its waiting clock and the owner's appearance binding); this is the glow
-   around the frame, and `--warn` is the bar's amber for it. */
-html[data-state="approval"] .reactor {
-  filter: drop-shadow(0 0 10px rgb(var(--warn-rgb) / 0.55));
-}
-
+/* While a gate is open the bar is waiting on a person, not on a model: the
+   dot goes amber. Nothing is drawn around the face. */
 html[data-state="approval"] .pulse {
   background: var(--warn);
   box-shadow: 0 0 8px rgb(var(--warn-rgb) / 0.7);
@@ -4323,7 +4209,6 @@ thead .st-cell {
    decorative glass is dropped by the OS. */
 @media (forced-colors: active) {
   .reactor,
-  .reactor::after,
   .utility-cluster,
   #submit-hint {
     border-color: ButtonBorder;

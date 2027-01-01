@@ -138,6 +138,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
@@ -192,6 +193,8 @@ import com.jarvis.client.ui.parts.SettingsIcon
 import com.jarvis.client.ui.parts.TextInput
 import com.jarvis.client.ui.parts.VoiceButton
 import com.jarvis.client.ui.parts.VoiceStrip
+import com.jarvis.client.ui.voicePressable
+import com.jarvis.client.ui.voiceTypable
 import com.jarvis.client.voice.VoiceSession
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -1728,7 +1731,8 @@ fun HomeScreen(
         // away (HomeStatus.kt). The signs below are never folded into it.
         HomeStatusBlock(state, actions, lean, keyboardUp = imeVisible)
         // The mode that is on, the same as on the PC. A tap opens Modes.
-        if (!chatOnly && !lean) state.modeChip?.let { words ->
+        // Not while typing: the room is for the conversation.
+        if (!chatOnly && !lean && !imeVisible) state.modeChip?.let { words ->
             Row(
                 Modifier.padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -4784,6 +4788,7 @@ private fun NavItem(
         modifier
             .clip(LocalRadii.current.insetShape)
             .pressable(onClick = onClick, lift = true)
+            .voicePressable()
             .padding(vertical = 4.dp)
             .heightIn(min = 48.dp)
             .minimumInteractiveComponentSize()
@@ -4815,7 +4820,10 @@ private fun NavItem(
                 label,
                 // No letter spacing: six buttons share the width, and the tracked
                 // label cut "Reminders" short on a phone (the 2026-11-30 audit).
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
+                // Its own small size, for the same reason.
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp,
+                ),
                 color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -6706,10 +6714,17 @@ private fun Composer(
             )
         }
     }
+    // Whether the keyboard is up: things below are shorter or put away then.
+    val stripIme = WindowInsets.ime
+    val stripDensity = LocalDensity.current
+    val typing by remember(stripIme, stripDensity) {
+        derivedStateOf { stripIme.getBottom(stripDensity) > 0 }
+    }
     // "How full is this chat" (2026-12-13, net/ChatFullness.kt): one quiet
     // line, counted from this phone's own history, and near the end a way to
     // start fresh carrying a short summary.
-    state.chatFullness?.let { line ->
+    // Put away while typing, unless it is offering the fresh start.
+    if (!typing || state.freshSummary) state.chatFullness?.let { line ->
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 line,
@@ -6775,11 +6790,6 @@ private fun Composer(
     VoiceStrips(state, actions)
     // With the keyboard up the staged strips are one short line (field test
     // 2026-12-24 round 3: they hid the typing box and Send).
-    val stripIme = WindowInsets.ime
-    val stripDensity = LocalDensity.current
-    val typing by remember(stripIme, stripDensity) {
-        derivedStateOf { stripIme.getBottom(stripDensity) > 0 }
-    }
     // A picture waiting to go with the next question. Remove drops it.
     if (state.pictureBusy) {
         VoiceStrip("Preparing the picture…", tone = chrome.textMid)
@@ -7006,7 +7016,7 @@ private fun Composer(
                 // out from the keyboard either.
                 keyboardActions = KeyboardActions(onSend = { sendNow() }),
                 maxLines = 5,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().voiceTypable(),
             )
         }
         Spacer(Modifier.width(10.dp))
@@ -7531,6 +7541,7 @@ private fun FaceTypeBox(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
+                .voiceTypable()
                 .semantics { contentDescription = FACE_TYPE_HINT },
             decorationBox = { inner ->
                 // fillMaxWidth, NOT fillMaxSize - see this function's doc

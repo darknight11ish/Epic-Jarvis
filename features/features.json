@@ -3031,6 +3031,23 @@
     ]
   },
   {
+    "id": "screen-control",
+    "group": "The PC itself",
+    "title": "Work Atlas's own screens by voice or chat",
+    "what": "Say close that, go back, scroll down, type and some words, or press and a button's name, and Atlas does it on its own screens.",
+    "where": "Type it or say it in chat or Atlas Live, on the PC or the phone. For example: scroll down; type buy oat milk; press History.",
+    "asks": "No card. It never taps an approval, sends, deletes or saves, and typed words are not sent until you send them.",
+    "limit": "Only Atlas's own screens, and only ordinary buttons, tabs and some text boxes. Not the HUD, widget or floating face, never another program, and not while the link to the PC is lost.",
+    "surface": "both",
+    "covers": [],
+    "aliases": [
+      "close that",
+      "scroll down",
+      "type into the box",
+      "control atlas by voice"
+    ]
+  },
+  {
     "id": "menu-visibility",
     "group": "The PC itself",
     "title": "Show or hide menus",

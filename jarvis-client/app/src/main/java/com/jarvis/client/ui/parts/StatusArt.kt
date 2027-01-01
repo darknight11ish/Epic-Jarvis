@@ -107,6 +107,7 @@ private fun line(width: Float = 1.6f, effect: PathEffect? = null) =
 @Composable
 private fun loop(moves: Boolean, ms: Int, still: Float, reverse: Boolean = false): Float {
     if (!moves) return still
+    HoldFastScreen(true)
     val transition = rememberInfiniteTransition(label = "status")
     val v by transition.animateFloat(
         initialValue = 0f,
@@ -127,6 +128,7 @@ private fun once(moves: Boolean, ms: Int, delayMs: Int = 0): Float {
     LaunchedEffect(moves) {
         if (moves) v.animateTo(1f, tween(ms, delayMs)) else v.snapTo(1f)
     }
+    HoldFastScreen(v.isRunning)
     return v.value
 }
 

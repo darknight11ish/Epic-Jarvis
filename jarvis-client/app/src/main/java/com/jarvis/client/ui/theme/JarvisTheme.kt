@@ -1,5 +1,6 @@
 package com.jarvis.client.ui.theme
 
+import com.jarvis.client.ui.parts.HoldFastScreen
 import com.jarvis.client.platform.AnimationClock
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.SideEffect
@@ -319,13 +320,14 @@ object JarvisType {
                 fontFamily = sans, fontWeight = FontWeight.Medium,
                 fontSize = 13.sp, lineHeight = 17.sp,
             ),
-            // The kicker. Uppercase, tracked out — the desktop's 10-11.5px at
-            // 600-650 weight with 0.4-0.7px of letter-spacing. Without the
-            // tracking, uppercase at this size reads as shouting rather than as
-            // a label.
+            // The small line: captions and explanations, about 1,200 of them.
+            // It used to be the kicker (11sp, semi-bold, spaced out), which made
+            // every explanation hard to read on near-black (field test,
+            // 2026-12-31). Section labels and pills add that look back for
+            // themselves (`kickerStyle` in ui/parts/Parts.kt).
             labelSmall = TextStyle(
-                fontFamily = sans, fontWeight = FontWeight.SemiBold,
-                fontSize = 11.sp, lineHeight = 15.sp, letterSpacing = 0.09.em,
+                fontFamily = sans, fontWeight = FontWeight.Normal,
+                fontSize = 12.5.sp, lineHeight = 17.sp, letterSpacing = 0.01.em,
             ),
         )
     }
@@ -451,6 +453,7 @@ fun JarvisTheme(
         fade = ThemeFade(chrome, chrome, 1f)
     }
     val shown = fade.shown()
+    HoldFastScreen(fade.t < 1f)
 
     // The accent is derived from each END of the fade and the two are mixed,
     // rather than derived from the half-way colours: `accentFor` walks the

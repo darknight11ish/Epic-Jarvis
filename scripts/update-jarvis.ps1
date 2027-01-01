@@ -220,6 +220,71 @@ $script:DesktopState = 'none'
 function Add-Problem($msg) { [void]$script:Problems.Add([string]$msg) }
 function Add-Note($msg)    { [void]$script:Notes.Add([string]$msg) }
 
+# --- the settings a normal launch has --------------------------------------------
+#
+# An update started from the phone, from chat or on a timer runs in a helper that
+# is given only a short list of environment variables, so the pairing token cannot
+# ride along. This script then started Atlas with that short list: every OLLAMA_*
+# setting and CUDA_DEVICE_ORDER were missing and the big model did not load
+# (measured 2026-12-31). So what is missing is put back from what Windows stored
+# for this PC and this account, before anything else runs.
+#
+# Only MISSING names are added, never a changed one. A name that looks like a
+# secret is left out: this script and what it runs never need one (the app reads
+# its own, env_repair.rs). Windows normally stores no Atlas token at all.
+# USERNAME is left out because the PC-wide copy of it says SYSTEM.
+function Restore-MissingEnvironment {
+    param($Machine = $null, $User = $null)
+    try {
+        if ($null -eq $Machine) { $Machine = [Environment]::GetEnvironmentVariables('Machine') }
+        if ($null -eq $User) { $User = [Environment]::GetEnvironmentVariables('User') }
+    } catch { return @() }
+    # The account's own value wins over the PC-wide one, as Windows does it.
+    $stored = @{}
+    foreach ($from in @($Machine, $User)) {
+        foreach ($k in @($from.Keys)) { $stored["$k"] = "$($from[$k])" }
+    }
+    $added = @()
+    foreach ($name in @($stored.Keys | Sort-Object)) {
+        if ($name -eq 'USERNAME' -or $name -match 'TOKEN|KEY|PASSWORD|PASSWD|SECRET|CREDENTIAL|AUTH') { continue }
+        if (-not $stored[$name]) { continue }
+        if ($null -ne [Environment]::GetEnvironmentVariable($name, 'Process')) { continue }
+        [Environment]::SetEnvironmentVariable($name, $stored[$name], 'Process')
+        $added += $name
+    }
+    return $added
+}
+
+# Start the desktop app with the environment a normal launch has: without the
+# settings that only mean something inside this update (a backend that inherits
+# JARVIS_INSIDE_PATCHER behaves as if it were still being patched), and without
+# the compiler folders a build here added to PATH. Put back afterwards.
+function Start-DesktopApp {
+    param([string] $Exe)
+    $names = @('JARVIS_INSIDE_PATCHER', 'JARVIS_UPDATE_AUTOMATIC', 'JARVIS_UPDATE_RELEASE_COMMIT',
+               'JARVIS_UPDATE_RELEASE_VERSION', 'PYTHONIOENCODING', 'PATH', 'INCLUDE', 'LIB', 'LIBPATH')
+    $saved = @{}
+    foreach ($n in $names) { $saved[$n] = [Environment]::GetEnvironmentVariable($n, 'Process') }
+    # $null removes a variable: passed straight to .NET it would be set empty.
+    $put = { param($n, $v)
+        if ($null -eq $v) { Remove-Item -LiteralPath "Env:$n" -ErrorAction SilentlyContinue }
+        else { Set-Item -LiteralPath "Env:$n" -Value $v } }
+    try {
+        foreach ($n in $names) {
+            if ($script:EnvAtStart -and $n -match '^(PATH|INCLUDE|LIB|LIBPATH)$') {
+                & $put $n $script:EnvAtStart[$n]
+            } elseif ($n -ne 'PATH' -and
+                      $null -eq [Environment]::GetEnvironmentVariable($n, 'User') -and
+                      $null -eq [Environment]::GetEnvironmentVariable($n, 'Machine')) {
+                & $put $n $null
+            }
+        }
+        Start-Process -FilePath $Exe | Out-Null
+    } finally {
+        foreach ($n in $names) { & $put $n $saved[$n] }
+    }
+}
+
 # Start Jarvis Desktop again, but only when THIS run closed it. Used by the two
 # failure paths that end before the normal restart: without it, a run that
 # stopped after closing the app leaves the owner with no app running and a line
@@ -229,7 +294,7 @@ function Restart-AppIfWeClosedIt {
     $again = Get-InstalledDesktop
     if ($again -and $again.Exe -and (Test-Path -LiteralPath $again.Exe)) {
         try {
-            Start-Process -FilePath $again.Exe | Out-Null
+            Start-DesktopApp $again.Exe
             Ok "started the desktop app again (this run had closed it)"
         } catch {
             Warn "the desktop app was closed by this run and could not be started again"
@@ -1064,9 +1129,19 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $Stamp    = Get-Date -Format 'yyyy-MM-dd-HHmmss'
 $Total    = 6
 
+# First, so every step below (the checks included) sees what a normal launch does.
+$restored = @(Restore-MissingEnvironment)
+$script:EnvAtStart = @{}
+foreach ($n in @('PATH', 'INCLUDE', 'LIB', 'LIBPATH')) {
+    $script:EnvAtStart[$n] = [Environment]::GetEnvironmentVariable($n, 'Process')
+}
+
 Say ""
 Say "Atlas update - the backend on this PC, and the desktop app, in one command"
 Say ""
+if ($restored.Count -gt 0) {
+    Info "put back $($restored.Count) Windows settings this run started without: $($restored -join ', ')"
+}
 
 if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'apply-patches.ps1'))) {
     Bad "This script must sit in the repository's scripts folder."
@@ -1265,7 +1340,7 @@ if (-not $SkipPatches) {
         }
         $now = Get-InstalledDesktop
         if ($now -and $now.Exe -and ($wasRunning -or $desktopDone)) {
-            try { Start-Process -FilePath $now.Exe | Out-Null; Ok "started the desktop app" }
+            try { Start-DesktopApp $now.Exe; Ok "started the desktop app" }
             catch { Warn "the desktop app could not be started automatically: $($_.Exception.Message)" }
         }
         $nowVersion = if ($now -and $now.Version) { $now.Version } else { 'unknown' }
@@ -1585,7 +1660,7 @@ if ($Print) {
     if ($script:AppWasRunning -or ($desktopDone -and $again)) {
         if ($again -and $again.Exe) {
             try {
-                Start-Process -FilePath $again.Exe | Out-Null
+                Start-DesktopApp $again.Exe
                 $started = $true
                 Ok "started the desktop app"
             } catch {

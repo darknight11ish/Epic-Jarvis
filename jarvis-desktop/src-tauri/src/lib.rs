@@ -29,6 +29,7 @@ pub mod asks_first;
 pub mod attention;
 pub mod autostart;
 pub mod card_prefs;
+pub mod env_repair;
 pub mod mic_press;
 pub mod read_aloud;
 // The typed answer's layout (2026-11-25; jarvis_answer_style.py, GET/POST
@@ -1217,6 +1218,14 @@ fn tell_refused_hotkeys(app: &tauri::AppHandle, refused: &[(String, String)], su
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // First, before any thread exists: an app started by an update can be
+    // missing the owner's Windows settings (env_repair.rs).
+    let restored = env_repair::restore();
+    if restored > 0 {
+        logfile::log(&format!(
+            "[jarvis] put back {restored} Windows settings this app was started without"
+        ));
+    }
     // Feasibility I99: before anything else can panic, so a panic during
     // setup (single-instance handling, plugin registration, window
     // creation - all of it, above) leaves a note behind too. Never changes
@@ -2176,6 +2185,7 @@ pub fn run() {
             commands::start_model_lane,
             commands::set_model_lane_auto,
             commands::hide_quickbar,
+            commands::screen_close_window,
             commands::resize_quickbar,
             commands::set_quickbar_pinned,
             commands::write_clipboard,
@@ -2549,6 +2559,16 @@ pub fn run() {
             // milliseconds - and doing it here means the first "open Notion" of
             // a session opens the app instead of saying "still reading".
             open_app::warm_up();
+
+            // The start-up animation, in its own window, only when the owner
+            // opens Atlas: not when Windows starts it by itself at sign-in (or
+            // after a crash, which uses the same flag). A failure is only
+            // logged: it is decoration.
+            if !autostart::launched_at_login() {
+                if let Err(err) = windows::show_splash(&handle) {
+                    logfile::log(&format!("[jarvis] {err}"));
+                }
+            }
 
             // Before anything reads the token (the HUD bootstrap, the backend
             // it may start): a token an older version kept in the settings

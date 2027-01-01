@@ -1452,6 +1452,9 @@ fn main() {
             "set_briefing_senders",
             // Quickbar
             "hide_quickbar",
+            // "Close that" for Settings, the Brain and the Story desk: the
+            // calling window only (screen-control.js).
+            "screen_close_window",
             "resize_quickbar",
             "set_quickbar_pinned",
             "write_clipboard",

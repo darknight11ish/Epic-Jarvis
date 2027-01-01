@@ -100,5 +100,23 @@ check("... and then it says done", "done" in Q._run_preset_status().reply,
       Q._run_preset_status().reply)
 P.apply_from_body = real
 
+# 2026-12-31: a start-up load that failed said "ask to hear why", and asking
+# answered that no preset had been asked for from chat.
+Q._PRESET_JOB.clear()
+P._LAST_LOAD.clear()
+check("nothing loaded yet is said so", "No preset has been loaded" in Q._run_preset_status().reply)
+P.apply_startup_preset = lambda: {"changed": True, "preset": "general",
+                                  "startup_error": "the lane did not answer",
+                                  "why": "the start-up preset (general) could not be loaded: the lane did not answer."}
+P._startup_check_in_background()
+said = Q._run_preset_status().reply
+check("a failed start-up load is reported with its reason",
+      "did not load" in said and "the lane did not answer" in said, said)
+with P._Loading("general", timed=True) as mark:
+    check("a load in progress is said", "Not yet" in Q._run_preset_status().reply)
+    mark.result((200, {"changed": True}))
+said = Q._run_preset_status().reply
+check("a later good load replaces the failure", said.startswith("Yes"), said)
+
 print(f"{PASSED} passed, {FAILED} failed")
 sys.exit(1 if FAILED else 0)

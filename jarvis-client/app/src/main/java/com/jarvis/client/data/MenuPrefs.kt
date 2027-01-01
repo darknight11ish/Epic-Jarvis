@@ -53,12 +53,20 @@ class MenuPrefs(context: Context) {
         val (next, result) = MenuLogic.apply(_view.value.state, action, target, MenuLogic.PHONE)
         if (result == MenuResult.OK && next != _view.value.state) {
             val visit = if (action == MenuLogic.ACTION_RESET) emptySet() else _view.value.visit
-            _view.value = MenuView(next, visit)
+            _view.value = MenuView(next, visit, _view.value.editing)
             save(next)
         }
         return result
     }
 
+    /** The Edit button, "Done", or "edit mode" said out loud. */
+    @Synchronized
+    fun setEditing(on: Boolean) {
+        _view.value = _view.value.copy(editing = on)
+    }
+
+    fun pin(id: String): MenuResult = apply(MenuLogic.ACTION_PIN, id)
+    fun unpin(id: String): MenuResult = apply(MenuLogic.ACTION_UNPIN, id)
     fun hide(id: String): MenuResult = apply(MenuLogic.ACTION_HIDE, id)
     fun show(id: String): MenuResult = apply(MenuLogic.ACTION_SHOW, id)
     fun reset(): MenuResult = apply(MenuLogic.ACTION_RESET, "all")
@@ -106,6 +114,8 @@ class MenuPrefs(context: Context) {
                 MenuState(
                     hidden = prefs.getStringSet(KEY_HIDDEN, emptySet()).orEmpty().toSet(),
                     collapsed = prefs.getStringSet(KEY_COLLAPSED, emptySet()).orEmpty().toSet(),
+                    // One string, so the order (newest first) is kept.
+                    pinned = prefs.getString(KEY_PINNED, "").orEmpty().split(',').filter { it.isNotEmpty() },
                 ),
                 MenuLogic.PHONE,
             )
@@ -118,6 +128,7 @@ class MenuPrefs(context: Context) {
                 putInt(KEY_VERSION, MenuCatalog.VERSION)
                 putStringSet(KEY_HIDDEN, state.hidden)
                 putStringSet(KEY_COLLAPSED, state.collapsed)
+                putString(KEY_PINNED, state.pinned.joinToString(","))
             }
         }
     }
@@ -311,6 +322,7 @@ class MenuPrefs(context: Context) {
         const val KEY_VERSION = "v"
         const val KEY_HIDDEN = "hidden"
         const val KEY_COLLAPSED = "collapsed"
+        const val KEY_PINNED = "pinned"
         // The Home HUD (A1): its own keys, so the menu catalogue's own version
         // and the layout's version can never be confused for one another.
         const val KEY_HUD_VERSION = "hud_v"

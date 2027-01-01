@@ -48,7 +48,7 @@ object Themes {
         well = Color(0xFF04070C),   // the face's ground; must stay essentially black (wellIsLegal)
         textHi = Palette.NEUTRAL_5,   // differs from the desktop; the token file says why
         textMid = Palette.NEUTRAL_4,   // differs from the desktop; the token file says why
-        textLo = Color(0xFF6E8397),   // differs from the desktop; the token file says why
+        textLo = Color(0xFF8296AA),   // differs from the desktop; the token file says why
         hairline = Color(0xFF172836),   // differs from the desktop; the token file says why
         hairlineStrong = Color(0xFF24485E),   // differs from the desktop; the token file says why
         hairlineFocus = Color(0xFF4E7690),   // differs from the desktop; the token file says why

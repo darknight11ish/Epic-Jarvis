@@ -197,7 +197,7 @@ class BrainSectionsTest {
         // the key spellings the list really holds: the plates' namespace, which
         // is what the walk that lands on one of them looks up.
         assertEquals(
-            listOf("rush", "freshness", "notice", "attention", "menus-hidden", "tail")
+            listOf("rush", "freshness", "notice", "attention", "menus-hidden", "tail", "edit-menus")
                 .map { PlateList.PLATE_PREFIX + it },
             BrainSections.ALWAYS_DRAWN,
         )

@@ -1143,6 +1143,9 @@ SHIPPED = (
     # "Show or hide menus" (2026-09-30): the list of menus, the groups, the
     # never-hideable list and the words; jarvis_quick.py calls it (no patch, no route).
     "jarvis_menus.py",
+    # "close that", "go back", "scroll down", "type ...", "press ..." on Atlas's
+    # own screens (2026-12-30). jarvis_quick.py calls it; no route, no model tool.
+    "jarvis_own_screen.py",
     # "open Notion", "open settings", "open Atlas settings" (2026-10-10, the
     # owner's request): which app, Windows panel or Atlas Settings section the
     # owner's own words name. jarvis_quick.py calls it. No patch, no route, NO
@@ -1986,6 +1989,9 @@ SHIPPED = (
     # jarvis_quick.py and jarvis_feature_guide.py; no patch.
     "jarvis_self_catalogue.py",
     "jarvis_self_catalogue_data.py",
+    # "What can't you do yet?" - Atlas tries its own example sentences after an
+    # update (jarvis_ability_check.py, 2026-12-31). No patch.
+    "jarvis_ability_check.py",
     # The phone's app allow-list, managed (jarvis_phone_apps.py, 2026-11-02;
     # JARVIS-API section 176): reads and writes ONE table of the owner's
     # settings file, [phone_apps], one line at a time - card first, through
