@@ -139,10 +139,10 @@ def main() -> int:
     # Pictures and General Uncensored (added 2026-12-02): their stops are the
     # owner's own measured rows, their defaults are the windows they always
     # shipped at, and the lane's mode row follows the chosen stop.
-    check("Pictures has the measured stops 32K / 64K / 128K / 256K, default 32K",
+    check("Pictures has the measured stops 32K / 48K / 64K / 128K / 256K, default 48K",
           [(r["ctx"], r["spill_gib"]) for r in P.window_rungs("pictures")]
-          == [(32768, 0.0), (65536, 0.0), (131072, 0.0), (262144, 0.0)]
-          and P.chosen_window("pictures") == 32768)
+          == [(32768, 0.0), (49152, 0.0), (65536, 0.0), (131072, 0.0), (262144, 0.0)]
+          and P.chosen_window("pictures") == 49152)
     check("Uncensored has the measured stops 32K / 48K / 64K / 96K, default 32K",
           [(r["ctx"], r["spill_gib"]) for r in P.window_rungs("general_uncensored")]
           == [(32768, 0.0), (49152, 0.226), (65536, 0.242), (98304, 1.521)]
@@ -150,7 +150,7 @@ def main() -> int:
     (tmp / P.WINDOW_FILE).unlink()
     rows = {m["key"]: m for m in P.pooled_modes()}
     check("with no file, both lane rows keep the window they always had",
-          rows["gemma4-12b"]["num_ctx"] == 32768 and rows["general-uncensored"]["num_ctx"] == 32768
+          rows["gemma4-12b"]["num_ctx"] == 49152 and rows["general-uncensored"]["num_ctx"] == 32768
           and rows["gemma4-12b"]["spill_allowance"] == 0 and rows["general-uncensored"]["spill_allowance"] == 0)
     code, body = P.set_window("pictures", 262144)
     check("Pictures 256K is saved", code == 200 and body["context"] == 262144, body)
