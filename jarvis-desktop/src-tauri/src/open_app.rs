@@ -280,6 +280,16 @@ pub fn open(kind: &str, target: &str, built: bool) -> Result<Opened, String> {
             shell_open(target)?;
             Ok(Opened::Started)
         }
+        // Directions (jarvis_default_apps.py): Google Maps' own web link, in
+        // the owner's default browser. The whole start of the address is
+        // checked, so nothing else can arrive this way.
+        "maps" => {
+            if !is_maps_link(target) {
+                return Err("That is not a maps link this app opens.".to_string());
+            }
+            shell_open(target)?;
+            Ok(Opened::Started)
+        }
         // "jarvis" is handled where it belongs, by the Settings window
         // (main.js's openSettingsFromRoute), not here: this module only ever
         // starts a program or a Windows page. Reported as started so the caller
@@ -287,6 +297,17 @@ pub fn open(kind: &str, target: &str, built: bool) -> Result<Opened, String> {
         "jarvis" => Ok(Opened::Started),
         _ => Err("That is not something this app opens.".to_string()),
     }
+}
+
+/// Only Google Maps itself or its directions link, with nothing a shell could
+/// read as something else.
+pub fn is_maps_link(target: &str) -> bool {
+    (target == "https://www.google.com/maps"
+        || target.starts_with("https://www.google.com/maps/dir/?api=1&"))
+        && target.len() <= 8000
+        && !target
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control() || c == '"')
 }
 
 /// Whether the Start menu has finished being read, for a caller that wants to
@@ -397,6 +418,19 @@ fn shell_open_path(path: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_google_maps_links_are_maps_links() {
+        assert!(is_maps_link("https://www.google.com/maps"));
+        assert!(is_maps_link(
+            "https://www.google.com/maps/dir/?api=1&destination=Oak%20Station"
+        ));
+        assert!(!is_maps_link("https://example.com/maps/dir/?api=1&x=y"));
+        assert!(!is_maps_link(
+            "https://www.google.com/maps/dir/?api=1& calc"
+        ));
+        assert!(!is_maps_link("cmd.exe"));
+    }
 
     fn entry(name: &str, path: &str) -> Entry {
         Entry {

@@ -770,6 +770,10 @@ fn main() {
             // held on a stale link.
             "get_live_cloud",
             "set_live_cloud",
+            // Default apps (jarvis_default_apps.py, GET/POST /api/default-apps):
+            // one read, and one of five fixed changes. Settings window only.
+            "get_default_apps",
+            "change_default_apps",
             // Smart memory's five switches (2026-12-13; jarvis_smart_memory.py,
             // GET/POST /api/memory/smart). ONE cardless read and ONE cardless
             // write of one yes/no value for Settings; no switch removes a fact.

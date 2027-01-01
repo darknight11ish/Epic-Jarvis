@@ -1992,6 +1992,9 @@ SHIPPED = (
     # "What can't you do yet?" - Atlas tries its own example sentences after an
     # update (jarvis_ability_check.py, 2026-12-31). No patch.
     "jarvis_ability_check.py",
+    # Default apps and directions (jarvis_default_apps.py, 2026-12-31). No
+    # patch: jarvis_answer_style.install() adds its route.
+    "jarvis_default_apps.py",
     # The phone's app allow-list, managed (jarvis_phone_apps.py, 2026-11-02;
     # JARVIS-API section 176): reads and writes ONE table of the owner's
     # settings file, [phone_apps], one line at a time - card first, through
