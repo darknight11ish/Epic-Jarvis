@@ -149,6 +149,9 @@ export function headingOf(item) {
   return WORDS.group_headings.brain;
 }
 
+/** The chat bar buttons on the menu list, and the Settings place for each. */
+const BAR_BUTTONS = { "entry.dictate": "menu-visibility", "entry.tidy-up": "menu-visibility" };
+
 /**
  * Where one catalogue entry is, in the app: which window it is in, which
  * Brain tab it sits on, and the thing to show once that window is open.
@@ -164,7 +167,9 @@ export function entryPlace(m) {
   // more (2026-10-08): Help moved to the Brain's own "Tutorials and the FAQ"
   // place, which is where its catalogue entry now points, so it opens the Brain
   // like every other Brain row.
-  const settings = m.area === "settings" || m.id === "entry.settings";
+  // The chat bar's Dictate and Tidy up are in no window; their row opens the
+  // place that hides and shows them.
+  const settings = m.area === "settings" || m.id === "entry.settings" || m.id in BAR_BUTTONS;
   return {
     id: m.id,
     title: m.title,
@@ -374,7 +379,7 @@ export function placeFor(item) {
     // 2026-10-08, so it never reaches this branch.
     const m = menu(item.id);
     const parent = m && m.parent && m.parent.startsWith("settings.") ? m.parent : null;
-    const own = item.id === "entry.settings" ? "connection" : null;
+    const own = item.id === "entry.settings" ? "connection" : BAR_BUTTONS[item.id] || null;
     const card = parent || own || item.id;
     const elementId = card.startsWith("settings.") ? card.slice("settings.".length) : card;
     return { window: "settings", place: elementId, card };

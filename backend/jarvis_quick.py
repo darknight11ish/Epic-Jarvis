@@ -14387,14 +14387,14 @@ _CHAT_BUTTONS_WHO = (" Your PC, not your phone, turns the speech into words; the
 _CHAT_BUTTONS_WHERE = (" On the phone, Dictate, Voice draft and Tidy up are under More; say "
                        "\"hide the Dictate button\" to take one away, or \"show\" it again.")
 _CHAT_BUTTON_NAMES = {
-    "mic": "mic", "microphone": "mic", "talk": "mic",
+    "mic": "mic", "microphone": "mic",
     "dictate": "dictate", "dictation": "dictate",
     "voice draft": "draft",
     "tidy up": "tidy", "tidy": "tidy",
 }
 _CHAT_BUTTON_ONE = re.compile(
     r"(?:what(?: does|'s| is)|explain|tell me (?:about|what))\s+(?:the |my )?"
-    r"(mic|microphone|talk|dictate|dictation|voice draft|tidy up|tidy)"
+    r"(mic|microphone|dictate|dictation|voice draft|tidy up|tidy)"
     r"(?:\s+(button|link|option))?(?:\s+(?:do|does|for))?")
 _CHAT_BUTTON_ALL = re.compile(
     r"(?:what do|explain)\s+(?:all\s+)?(?:of\s+)?(?:the|these|those)\s+"
