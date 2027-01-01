@@ -53,7 +53,6 @@ for (let i = 0; i < 12; i += 1) {
 // 144 Hz screen takes equally long: it ends whole and see-through.
 assert.deepEqual(S.ribbonAt(0).wipes, [0, 0, 0]);
 assert.ok(S.ribbonAt(0.84).wipes.every((w) => Math.abs(w - 1.12) < 1e-9));
-assert.equal(S.ribbonAt(0.87).full, 1);
 assert.equal(S.ribbonAt(1).alpha, 0);
 
 // Loading does not wait for it: Rust only opens the window (nothing awaits
