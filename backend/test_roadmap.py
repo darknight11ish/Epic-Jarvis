@@ -200,8 +200,26 @@ with tempfile.TemporaryDirectory(prefix="jarvis-roadmap-test-") as tmp:
     check("an attached file reaches the card", reply is not None and asked
           and any("wall.txt" in f for f in asked[0][1]["files"]), reply and reply.reply)
 
+# -------- a topic button's name works in chat too
+ROOT = Path(__file__).resolve().parent.parent
+if (ROOT / R.DIR).is_dir():
+    os.environ[R.REPO_ENV] = str(ROOT)
+    check("asking for a topic by its button name lists it",
+          "Nothing on the roadmap" not in R.chat_list(None, "Everyday life"))
+    os.environ.pop(R.REPO_ENV)
+
 # -------- what is built and tested: the checked-in record is honest
 ROOT = Path(__file__).resolve().parent.parent
+
+# -------- every idea file is shown, and has a topic button
+if (ROOT / R.DIR).is_dir():
+    files = [p for p in (ROOT / R.DIR).glob("*.md") if p.name != "README.md"]
+    parsed = {p.name: R.parse_entry(p.stem, p.read_text(encoding="utf-8")) for p in files}
+    check("no idea file is hidden by a status the screens do not know",
+          all(parsed.values()), sorted(n for n, e in parsed.items() if not e))
+    check("every idea's area has a topic",
+          all(R.topic_of(e["area"]) != "other" for e in parsed.values() if e),
+          sorted(n for n, e in parsed.items() if e and R.topic_of(e["area"]) == "other"))
 if (ROOT / R.STATUS_FILE).is_file():
     record = json.loads((ROOT / R.STATUS_FILE).read_text(encoding="utf-8"))
     features, tools = R._catalogue()

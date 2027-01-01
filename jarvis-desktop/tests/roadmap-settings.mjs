@@ -1,6 +1,6 @@
 // Settings -> Roadmap: the grouping, the link filter and the picture filter.
 import assert from "node:assert/strict";
-import { groups, pictureSrc, webLink } from "../src/roadmap-settings.js";
+import { groups, pictureSrc, topicChoices, webLink } from "../src/roadmap-settings.js";
 
 const view = {
   statuses: [{ id: "in-progress", label: "In progress" }, { id: "idea", label: "Ideas" }],
@@ -9,6 +9,11 @@ const view = {
 assert.deepEqual(groups(view).map((g) => [g.label, g.ideas.map((i) => i.slug)]),
   [["In progress", ["b"]], ["Ideas", ["a"]]]);
 assert.deepEqual(groups({}), []);
+const topics = { ...view, topics: [{ id: "chat", label: "Chat and voice" }],
+  ideas: [{ slug: "a", status: "idea", topic: "chat" }, { slug: "b", status: "idea", topic: "phone" }] };
+assert.deepEqual(groups(topics, "chat").map((g) => g.ideas.map((i) => i.slug)), [["a"]]);
+assert.deepEqual(topicChoices(topics).map((c) => c.label), ["All (2)", "Chat and voice (1)"]);
+assert.deepEqual(topicChoices(view), []);
 assert.equal(webLink("https://example.com/x"), "https://example.com/x");
 assert.equal(webLink("javascript:alert(1)"), "");
 assert.equal(webLink("file:///c:/x"), "");

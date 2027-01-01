@@ -1,9 +1,9 @@
 ---
 title: Default animations and motion styles
-status: building
+status: in-progress
 area: apps
 aliases: motion, animation
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Default animations and motion styles

@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-31",
+ "checked": "2027-01-01",
  "note": "Only things tried on a real PC or phone count. No row means not tested. Add a row after a real run; see README.md.",
  "live": {
   "read_from": "docs/LIVE-CHAT-PARITY-2026-12-22.md",
@@ -222,9 +222,9 @@
   "coming-up": {
    "pc": {
     "result": "partly",
-    "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row coming-up",
-    "note": "A timer was really set from the PC; not every list action was tried."
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "Timers were set, but changing one, or asking right after a settings command, was refused."
    },
    "phone": {
     "result": "partly",
@@ -263,6 +263,12 @@
     "date": "2026-10-30",
     "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 23",
     "note": "The panel was opened while Atlas was idle; it has not been seen showing work."
+   },
+   "pc": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "While working it showed only a general line, sometimes the wrong one."
    }
   },
   "look-at-this": {
@@ -380,9 +386,15 @@
   "updates": {
    "pc": {
     "result": "passed",
-    "date": "2026-12-30",
-    "source": "docs/FIELD-TEST-STORY-DESK-2026-12-30.md",
-    "note": "Update everything brought the PC to 0.2.1130."
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "The PC updated to 0.2.1140; Settings was slow to appear the first time."
+   },
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "An update started from the phone left the PC half set up until Atlas was reopened."
    }
   },
   "backend-supports": {
@@ -411,10 +423,16 @@
   },
   "settings-by-asking": {
    "pc": {
-    "result": "passed",
-    "date": "2026-10-12",
-    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 129",
-    "note": "Typing \"keep the animal still\" changed the setting."
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "\"Show steps under answers\" said it was on, but none appeared."
+   },
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "Several changes by chat worked; several others were not understood."
    }
   },
   "jarvis-calendar": {
@@ -434,9 +452,9 @@
   "phone-pip": {
    "phone": {
     "result": "partly",
-    "date": "2026-10-31",
-    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 138",
-    "note": "Picture-in-picture opened and closed; what it showed could not be checked."
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "Picture-in-picture turned on and off by voice in Live."
    }
   },
   "pinned-facts": {
@@ -521,10 +539,16 @@
   },
   "history": {
    "phone": {
+    "result": "passed",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "Past chats were searched, pinned and opened."
+   },
+   "pc": {
     "result": "partly",
-    "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-13-PHONE-PASS.md section 2",
-    "note": "The screen opened on the phone and was read; its actions were not tried."
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "Earlier chats were recalled; Merge and Rename under the chat did nothing (fixed since, not retried)."
    }
   },
   "phone-floating": {
@@ -563,14 +587,20 @@
     "date": "2026-10-13",
     "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row temporary-chat",
     "note": "The incognito switch was flipped and put back."
+   },
+   "phone": {
+    "result": "passed",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "An incognito chat was not kept."
    }
   },
   "cloud-escalation": {
    "pc": {
     "result": "failed",
-    "date": "2026-10-14",
-    "source": "docs/FIELD-TEST-CLOUD-ESCALATION-2026-10-14.md",
-    "note": "The cloud answer came back blank through the PC's own web address; the app's button was not tried. A later fix has not been retried."
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "After \"Send it\" nothing was sent; the local model answered again."
    },
    "phone": {
     "result": "partly",
@@ -581,10 +611,16 @@
   },
   "web-search": {
    "pc": {
-    "result": "failed",
-    "date": "2026-11-14",
-    "source": "docs/FIELD-TEST-MATRIX-2026-11-14.md row 7",
-    "note": "The search program was not running; the 2026-12-21 retry never got a result."
+    "result": "passed",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "It asked first, showed the exact words and answered with a source."
+   },
+   "phone": {
+    "result": "passed",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "A search answered with sources."
    }
   },
   "job-helper": {
@@ -614,9 +650,9 @@
   "notes-write": {
    "pc": {
     "result": "partly",
-    "date": "2026-12-10",
-    "source": "docs/field-tests/field-test-0.2.682-results.md rows B7, B8",
-    "note": "Creating and adding to a note worked; adding a to-do to a note failed and was not retested."
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "Creating, adding and undo worked; changing a word did nothing."
    }
   },
   "limits": {
@@ -630,9 +666,9 @@
   "chat-thread": {
    "pc": {
     "result": "partly",
-    "date": "2026-10-13",
-    "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row conversation-window",
-    "note": "The new-conversation rule was read on the PC, not timed."
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "\"New conversation\" pressed while it was answering did nothing."
    }
   },
   "notifications": {
@@ -646,7 +682,7 @@
     "result": "partly",
     "date": "2026-12-31",
     "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
-    "note": "A finished timer showed with Snooze and Stop; other kinds were not tried."
+    "note": "A finished timer showed with Snooze and Stop; on a Pixel 11 the Live Update chip was not visible."
    }
   },
   "first-run": {
@@ -682,9 +718,15 @@
   "appearance": {
    "pc": {
     "result": "partly",
-    "date": "2026-12-21",
-    "source": "docs/FIELD-TEST-2026-12-21.md row 2",
-    "note": "Text size changes on the PC worked; other appearance settings were not tried."
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "The glass theme turned on and off; the Settings search box hid a line."
+   },
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "Large text looked fine in Settings; other screens had layout faults."
    }
   },
   "animal-options": {
@@ -722,15 +764,15 @@
     "result": "passed",
     "date": "2026-12-31",
     "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
-    "note": "The phone noticed it was offline and reconnected by itself."
+    "note": "Offline was noticed and it reconnected; a Pixel 11 also reached the PC after the local network permission."
    }
   },
   "story-desk": {
    "pc": {
     "result": "partly",
-    "date": "2026-12-30",
-    "source": "docs/FIELD-TEST-STORY-DESK-2026-12-30.md",
-    "note": "Writing, checking and the Word file worked. Four faults found; fixes are being built. Recording not tried."
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "Pages and the PDF worked; one person showed as both finished and not. Recording not tried."
    }
   },
   "talk-button": {
@@ -738,7 +780,7 @@
     "result": "partly",
     "date": "2026-12-31",
     "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
-    "note": "Hold-to-talk from the floating face heard a computer voice; the Home talk button was not tried."
+    "note": "Hold-to-talk heard a computer voice. On a Pixel 11 the power button only opened the app (changed since, not retested)."
    }
   },
   "voice-training": {
@@ -771,6 +813,12 @@
     "date": "2026-12-31",
     "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
     "note": "Deny worked; the card did not clearly say what would change."
+   },
+   "pc": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "Deny worked; the card's text was cut off in a small box."
    }
   },
   "past-approvals": {
@@ -779,6 +827,74 @@
     "date": "2026-12-31",
     "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
     "note": "A denied card was listed."
+   }
+  },
+  "privacy-page": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "The page opened and listed a web search; its buttons were not all tried."
+   }
+  },
+  "calculator": {
+   "pc": {
+    "result": "passed",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "A multiplication was answered."
+   },
+   "phone": {
+    "result": "passed",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "A multiplication was answered at once."
+   }
+  },
+  "history-search": {
+   "phone": {
+    "result": "passed",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "Searching past chats found them."
+   }
+  },
+  "quiz": {
+   "pc": {
+    "result": "failed",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "On pasted text it gave no questions and no message."
+   },
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "The quiz asked what to quiz on; marking was not tried."
+   }
+  },
+  "interrupt": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "The Stop button worked; speaking over it did nothing (setting not checked)."
+   }
+  },
+  "modes": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "The Modes screen opened; it showed a bare \"End\"."
+   }
+  },
+  "attention-budget": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "The screen opened; its \"+\" button was off the screen."
    }
   }
  },
@@ -801,10 +917,10 @@
   },
   "web_search": {
    "pc": {
-    "result": "failed",
-    "date": "2026-11-14",
-    "source": "docs/FIELD-TEST-MATRIX-2026-11-14.md row 7",
-    "note": "The search service was not running; no search result was seen since."
+    "result": "passed",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "It asked first and answered with a source."
    }
   },
   "calendar_read": {
@@ -821,6 +937,30 @@
     "date": "2026-12-10",
     "source": "docs/field-tests/field-test-0.2.682-results.md row B20",
     "note": "Asked what to quiz on; the marking was not tested."
+   }
+  },
+  "notes_search": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "Searching a large vault read only part of it."
+   }
+  },
+  "todo_add": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "Worked in a new chat; refused right after a settings command."
+   }
+  },
+  "set_timer": {
+   "pc": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
+    "note": "Worked in a new chat; refused right after a settings command."
    }
   }
  }

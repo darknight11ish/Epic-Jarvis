@@ -56,6 +56,20 @@ STATUSES = ("in-progress", "planned", "idea", "done")
 STATUS_WORDS = {"in-progress": "In progress", "planned": "Planned",
                 "idea": "Ideas", "done": "Done"}
 
+#: The Roadmap screen's topic buttons (2027-01-01): each groups some `area`s, so
+#: both apps show the same words. An area not listed here falls under "Other".
+TOPICS = (
+    ("apps", "Apps and looks", ("apps", "both")),
+    ("chat", "Chat and voice", ("chat", "voice", "writing")),
+    ("phone", "Phone", ("phone",)),
+    ("safety", "Safety and approvals", ("safety", "approvals")),
+    ("models", "Models and memory", ("models", "memory", "self-knowledge", "vision")),
+    ("tools", "Tools and files", ("tools", "files", "coding", "lists", "tasks")),
+    ("life", "Everyday life", ("life", "media", "shopping", "research")),
+    ("project", "Project and updates", ("project", "planning", "updates")),
+    ("other", "Other", ()),
+)
+
 MAX_FILE_BYTES = 2_500_000
 MAX_TOTAL_BYTES = 5_000_000
 MAX_ENTRY_BYTES = 100_000
@@ -252,6 +266,10 @@ def load(repo: Optional[Path] = None) -> list:
     return ideas
 
 
+def topic_of(area: str) -> str:
+    return next((t for t, _, areas in TOPICS if area in areas), "other")
+
+
 def view() -> dict:
     """GET /api/roadmap."""
     repo = repo_folder()
@@ -259,7 +277,12 @@ def view() -> dict:
         return {"ok": False, "ideas": [], "error":
                 "This PC has no copy of the roadmap yet. Check the repository folder in "
                 "Settings, Updates, then update Atlas."}
-    return {"ok": True, "ideas": load(repo),
+    ideas = load(repo)
+    for e in ideas:
+        e["topic"] = topic_of(e["area"])
+    used = {e["topic"] for e in ideas}
+    return {"ok": True, "ideas": ideas,
+            "topics": [{"id": t, "label": label} for t, label, _ in TOPICS if t in used],
             "statuses": [{"id": s, "label": STATUS_WORDS[s]} for s in STATUSES],
             "branch": BRANCH}
 
@@ -426,7 +449,9 @@ def chat_list(status: Optional[str] = None, topic: Optional[str] = None) -> str:
     if status:
         ideas = [e for e in ideas if e["status"] == status]
     if topic:
-        ideas = find(ideas, topic)
+        # A topic button's name ("Everyday life") means that button's ideas.
+        named = next((t for t, label, _ in TOPICS if label.casefold() == " ".join(topic.casefold().split())), None)
+        ideas = [e for e in ideas if topic_of(e["area"]) == named] if named else find(ideas, topic)
     about = (" for %s" % topic) if topic else ""
     if not ideas:
         return "Nothing on the roadmap%s%s." % (

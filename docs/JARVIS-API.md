@@ -48861,8 +48861,13 @@ behind the pairing token and origin checks.
             "asked": "...", "stands": "...", "decisions": ["..."],
             "links": [{"label": "...", "url": "https://..."}],
             "attachments": [{"name": "shot.png", "kind": "picture"}],
-            "pending": false}]}
+            "pending": false, "topic": "life"}],
+ "topics": [{"id": "life", "label": "Everyday life"}]}
 ```
+
+`topics` (added 2027-01-01) are the Roadmap screen's topic buttons, only the ones
+in use, in order; each idea's `topic` is one of their ids, worked out from its
+`area`. Both apps add their own "All" and the counts.
 
 With no copy of the repository: `{"ok": false, "ideas": [], "error": "<plain words>"}`.
 `kind` is `picture`, `text`, `doc` or `file`. `pending` means an edit Atlas
