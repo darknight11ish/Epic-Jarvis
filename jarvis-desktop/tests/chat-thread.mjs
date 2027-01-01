@@ -207,7 +207,9 @@ await check("the bar: a crisis question and its answer never join the thread or 
   assert.doesNotMatch(thread, /hurt myself|988|sorry you're going through/, "the crisis pair stayed in the thread");
   assert.equal(summary, "Earlier in this chat · 1 question");
   assert.doesNotMatch(answerNow, /988/, "the help answer stayed on screen after the next question");
-  const third = JSON.stringify(sent.at(-1));
+  // Only what goes to the model: the call also carries a random conversation
+  // id, which now and then contains "988".
+  const third = JSON.stringify(sent.at(-1).messages);
   assert.ok(!third.includes("hurt myself") && !third.includes("988"), "the crisis pair was re-sent to the model");
   assert.ok(third.includes("when is the dentist?"), "an ordinary earlier question is still re-sent");
 });
