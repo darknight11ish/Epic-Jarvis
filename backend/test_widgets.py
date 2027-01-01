@@ -639,6 +639,9 @@ class FakeSched:
 NOW = 1790589600.0     # Monday 28 September 2026, 10:00 UTC (local here)
 
 
+ENDS = time.strftime("%H:%M", time.localtime(NOW + 272))
+
+
 def readers(**kw) -> W.Readers:
     jobs = [
         {"kind": "reminder", "state": "active", "due": NOW + 7200, "text": "call mum", "when": "12:00"},
@@ -671,14 +674,29 @@ def fill(block, r=None):
     return W.fill(W.validate({"name": "x", "blocks": [block]})["blocks"][0], r or readers())
 
 
+def t_phone_faults_2026_12_31():
+    got, _ = W.honest({"name": "x", "blocks": [{"type": "button", "action": "timer"}]},
+                      "my reminders with a timer button and a Brief me button")
+    check("a Brief me button the model left out is added",
+          {"type": "button", "action": "brief_me"} in got["blocks"], got)
+    got, _ = W.honest({"name": "x", "blocks": []}, "my reminders, no brief me button")
+    check("not when it was refused", got["blocks"] == [], got)
+    check("the words say the timer is 10 minutes", "10-minute timer" in W.CAN_SHOW)
+    one = [{"type": "list", "source": "reminders", "label": "Coming up"}]
+    out = W._drop_repeated_label("w", [{"type": "title", "text": "Next Reminders"}] + one)
+    check("a heading that names the list leaves its label blank", out[1]["label"] == "", out)
+    out = W._drop_repeated_label("My morning", [{"type": "list", "source": "todo", "label": "To do"}])
+    check("any other heading keeps the label", out[0]["label"] == "To do", out)
+
+
 def t_filling_in():
     b = fill({"type": "list", "source": "reminders", "max": 2})
     check("coming up: a running timer, then soonest first, capped, the rest counted",
-          b["items"] == [{"text": "pasta", "when": "4:32 left"}, {"text": "Alarm", "when": "10:10"}]
+          b["items"] == [{"text": "pasta", "when": f"ends {ENDS}"}, {"text": "Alarm", "when": "10:10"}]
           and b["more"] == 2, b)
     check("reminders are private", b["private"] is True)
     b = fill({"type": "list", "source": "timers"})
-    check("timers: time left", b["items"] == [{"text": "pasta", "when": "4:32 left"}], b)
+    check("timers: time left", b["items"] == [{"text": "pasta", "when": f"ends {ENDS}"}], b)
     b = fill({"type": "list", "source": "today"})
     check("Today: only the cards showing now", [i["text"] for i in b["items"]] == ["Gym bag"])
     b = fill({"type": "list", "source": "todo", "max": 5})

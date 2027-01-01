@@ -369,7 +369,8 @@ export function paint(box, view, { canPress = () => true, onPress = () => {} } =
     head.append(el("span", "board-label", b.label));
     if (b.type === "number" && b.value) head.append(el("span", "board-value board-count mono", b.value));
     if (b.type === "progress" && b.value) head.append(el("span", "board-value", b.value));
-    node.append(head);
+    // A list's label is blank when the widget's heading already says it.
+    if (b.label || b.value) node.append(head);
     if (b.type === "progress") {
       const track = el("div", "meter-track");
       const bar = el("i");

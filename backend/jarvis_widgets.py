@@ -357,7 +357,7 @@ PREVIEW_HINT = ("See the preview under Brain, Widgets and tap Add - nothing is a
 PRIVATE_HIDDEN = "Hidden - open Atlas to see it."
 CANNOT = "I can't do that in a widget yet."
 CAN_SHOW = ("A widget can show reminders, timers, to-dos, today's cards, habits, counts, disk "
-            "space, graphics memory and what is playing, with buttons for a timer, focus, Brief "
+            "space, graphics memory and what is playing, with buttons for a 10-minute timer, focus, Brief "
             "me, play/pause and Stop everything.")
 MAX_MISSING = 4
 
@@ -560,9 +560,16 @@ def validate(obj) -> dict:
     return {"name": name, "layout": layout, **look, "blocks": out}
 
 
+#: "a Brief me button" said in so many words, and the ways of saying no to it.
+_BRIEF_BUTTON = re.compile(r"brief[ -]me\b[^.]{0,40}\bbutton|\bbuttons?\b[^.]{0,60}brief[ -]me\b", re.I)
+_NO_BRIEF = re.compile(r"\b(?:no|not|without|remove|delete|drop)\b[^.]{0,30}brief", re.I)
+
+
 def honest(obj, words: str, keep: tuple = ()) -> tuple:
     """(the model's answer without what it made up, what it could not do).
-    Plain code: only drops parts, never adds one."""
+    Plain code: drops parts, and adds one thing only - the Brief me button the
+    owner named, which the model can leave out without a word (field test
+    2026-12-31)."""
     if not isinstance(obj, dict):
         return obj, []
     obj = dict(obj)
@@ -586,6 +593,14 @@ def honest(obj, words: str, keep: tuple = ()) -> tuple:
                     missing.append(NO_SUCH_BUTTON)
                 continue
             kept.append(b)
+        named = _BRIEF_BUTTON.search(words) and not _NO_BRIEF.search(words)
+        if named and not any(isinstance(x, dict) and x.get("action") == "brief_me"
+                             for x in kept):
+            buttons = sum(1 for x in kept if isinstance(x, dict) and x.get("type") == "button")
+            if len(kept) < MAX_BLOCKS and buttons < MAX_BUTTONS:
+                kept.append({"type": "button", "action": "brief_me"})
+            else:
+                missing.append("the Brief me button")
         obj["blocks"] = kept
         # A button was asked for and there is none: say so, even when the
         # model quietly showed a number in its place.
@@ -1235,6 +1250,38 @@ def _mins(seconds: float) -> str:
     return f"{s // 60}:{s % 60:02d}"
 
 
+def _timer_when(j: dict, now: float) -> str:
+    """"ends 15:44", or "4:32 left (paused)". A home-screen widget is only
+    redrawn now and then, so "10:00 left" stayed on it for minutes (field test
+    2026-12-31); the time it ends stays true."""
+    left = float(j.get("left") or 0.0)
+    if j.get("state") == "paused":
+        return f"{_mins(left)} left (paused)"
+    import jarvis_schedule as S
+    return f"ends {S.clock(now + left)}"
+
+
+#: The words a list of each kind is already named by, when the heading says them.
+_HEADING_SAYS = {"reminders": ("reminder", "coming up"), "timers": ("timer",),
+                 "todo": ("to do", "to-do", "todo"), "today": ("today",),
+                 "events": ("event",), "current_task": ("task",),
+                 "now_playing": ("playing",)}
+
+
+def _drop_repeated_label(name: str, blocks: list) -> list:
+    """A heading "Next reminders" over a list headed "Coming up" says one thing
+    twice (field test 2026-12-31). With one list and a heading that names it,
+    the list's own label is left blank; the apps draw no line for a blank one."""
+    lists = [b for b in blocks if b.get("type") == "list"]
+    if len(lists) != 1:
+        return blocks
+    heading = next((b["text"] for b in blocks if b.get("type") == "title"), name)
+    heading = " ".join(str(heading or "").lower().split())
+    if any(w in heading for w in _HEADING_SAYS.get(lists[0].get("source"), ())):
+        lists[0]["label"] = ""
+    return blocks
+
+
 _REMINDER_KINDS = ("alarm", "reminder")
 
 
@@ -1320,19 +1367,14 @@ def fill(block: dict, r: Readers) -> dict:
                 items = [_item(j.get("text") or j["kind"].capitalize(), j.get("when")) for j in jobs]
                 # A running timer is coming up too: the widget's timer button
                 # looked dead without it (field test, 2026-12-28).
-                items = [_item(j.get("text") or "Timer",
-                               f"{_mins(float(j.get('left') or 0.0))} left"
-                               + (" (paused)" if j.get("state") == "paused" else ""))
+                items = [_item(j.get("text") or "Timer", _timer_when(j, r.now()))
                          for j in _jobs(r) if j.get("kind") == "timer"
                          and j.get("state") in ("active", "paused")] + items
             elif key == "timers":
                 for j in _jobs(r):
                     if j.get("kind") != "timer":
                         continue
-                    left = _mins(float(j.get("left") or 0.0))
-                    items.append(_item(j.get("text") or "Timer",
-                                       f"{left} left" + (" (paused)" if j.get("state") == "paused"
-                                                         else "")))
+                    items.append(_item(j.get("text") or "Timer", _timer_when(j, r.now())))
             elif key == "today":
                 items = [_item(j.get("text")) for j in _jobs(r)
                          if j.get("kind") == "today" and j.get("today") == "showing"]
@@ -1460,7 +1502,7 @@ def show(wid, *, readers: Optional[Readers] = None, st: Optional[Store] = None) 
     r = readers or Readers()
     return 200, {"ok": True, "id": w["id"], "name": w["name"],
                  "layout": w.get("layout") or DEFAULT_LAYOUT, **_look_of(w), "at": r.now(),
-                 "blocks": [fill(b, r) for b in w["blocks"]]}
+                 "blocks": _drop_repeated_label(w["name"], [fill(b, r) for b in w["blocks"]])}
 
 
 def menu() -> dict:
