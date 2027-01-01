@@ -3,7 +3,10 @@ package com.jarvis.client
 import androidx.compose.ui.graphics.Color
 import com.jarvis.client.net.AppSettingRoute
 import com.jarvis.client.ui.theme.Chrome
+import com.jarvis.client.ui.theme.GlassChoice
+import com.jarvis.client.ui.theme.Liquid
 import com.jarvis.client.ui.theme.LiquidGlass
+import com.jarvis.client.ui.theme.paneTint
 import com.jarvis.client.ui.theme.Themes
 import com.jarvis.client.ui.theme.relativeLuminance
 import org.junit.Assert.assertEquals
@@ -36,6 +39,59 @@ class LiquidGlassTest {
     fun theChatRouteIsRead() {
         val route = """{"intent":"app_setting","app_setting":{"key":"aurora_glass","value":"more"}}"""
         assertEquals(AppSettingRoute.Change("aurora_glass", "more"), AppSettingRoute.fromRoute(route))
+    }
+
+    @Test
+    fun liquidGlassIsOffAndNeverOnWithAurora() {
+        val look = com.jarvis.client.data.Look()
+        assertFalse(look.clearGlass)
+        val both = look.copy(liquid = true, clearGlass = true).clamped()
+        assertTrue(both.clearGlass)
+        assertFalse(both.liquid)
+        val route = """{"intent":"app_setting","app_setting":{"key":"liquid_glass","value":"on"}}"""
+        assertEquals(AppSettingRoute.Change("liquid_glass", "on"), AppSettingRoute.fromRoute(route))
+    }
+
+    @Test
+    fun oneNumberSetsThePaceAndStillMeansNone() {
+        assertEquals(1100, LiquidGlass.millis(LiquidGlass.TOUCH_MS, Liquid(bend = true)))
+        assertEquals(2200, LiquidGlass.millis(LiquidGlass.TOUCH_MS, Liquid(bend = true, slow = 2f)))
+        assertEquals(0, LiquidGlass.millis(LiquidGlass.TOUCH_MS, Liquid(bend = true, still = true)))
+    }
+
+    @Test
+    fun tabLabelsStayReadableOnTheClearestPane() {
+        val accents = listOf(Color(0xFF38F0FF), Color(0xFFFFFFFF), Color(0xFF00697F))
+        for (theme in Themes.ALL.filter { it.id != Themes.CONTRAST.id }) {
+            for (clear in 0..100 step 5) {
+                val read = LiquidGlass.readable(theme, clear)
+                for (accent in accents) {
+                    if (!theme.dark && relativeLuminance(accent) > 0.3f) continue
+                    // Both bands crossing right behind the label.
+                    val ground = over(
+                        accent,
+                        over(theme.cloudInk, theme.surface0, LiquidGlass.BAND_PEAK),
+                        LiquidGlass.BAND_PEAK,
+                    )
+                    val tint = paneTint(theme.surface1, accent, clear)
+                    val pane = over(tint.copy(alpha = 1f), ground, tint.alpha)
+                    val r = ratio(read.textMid, pane)
+                    assertTrue("${theme.id} at $clear: tab label is $r", r >= 4.5f)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun oneChoiceAndOneSliderCoverTheOldControls() {
+        val look = com.jarvis.client.data.Look()
+        assertEquals(GlassChoice.FROSTED, look.glassChoice)
+        for (choice in GlassChoice.entries) assertEquals(choice, look.withGlass(choice).glassChoice)
+        assertEquals(com.jarvis.client.data.GlassLevel.HIGH, look.withSeeThrough(80).glassLevel)
+        assertEquals(com.jarvis.client.data.GlassLevel.LOW, look.withSeeThrough(20).glassLevel)
+        for (level in com.jarvis.client.data.GlassLevel.entries) {
+            assertEquals(level, com.jarvis.client.data.GlassLevel.at(level.seeThrough))
+        }
     }
 
     private fun over(top: Color, under: Color, alpha: Float) = Color(

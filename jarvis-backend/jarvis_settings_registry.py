@@ -1866,6 +1866,17 @@ def set_follow_through(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out, on_ok=("Done." if on else "Done - I won't ask how things went."))
 
 
+def set_just_results(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Tell me less": the same `jarvis_manner.handle_set` the Settings switch
+    calls, at once either way - wording only, so no card."""
+    try:
+        import jarvis_manner as MN
+    except Exception:
+        return _missing("telling you less")
+    code, out = MN.handle_set({"just_results": bool(on)})
+    return _say(code, out, on_ok="Done.")
+
+
 def set_voice_follows_face(on: bool, *, peer=None, local=None) -> Outcome:
     """`jarvis_voices.set_face_voice({"enabled": ...})` - at once, no card
     either way (jarvis_voices.py:1340)."""
@@ -2912,6 +2923,21 @@ SETTINGS_ROWS: tuple = (
         fallback=True,
         data_live=True),
     SettingRow(
+        "mn-just-results",
+        "just_results",
+        "",
+        "",
+        "mn-just-results-detail",
+        'Tell me less',
+        '',
+        12,
+        "manner",
+        "desktop",
+        indent=10,
+        has_detail=True,
+        fallback=True,
+        data_live=True),
+    SettingRow(
         "coach-enabled",
         "prompt_coach",
         "",
@@ -2919,7 +2945,7 @@ SETTINGS_ROWS: tuple = (
         "coach-enabled-detail",
         'Prompt coach',
         '',
-        12,
+        13,
         "prompt-coach",
         "desktop",
         indent=10,
@@ -2933,7 +2959,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Background learning',
         "",
-        13,
+        14,
         "learning",
         "desktop",
         indent=10,
@@ -2946,7 +2972,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Also remember sensitive topics automatically',
         "",
-        14,
+        15,
         "learning",
         "desktop",
         indent=10,
@@ -2959,7 +2985,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Save facts even when Atlas had to reword them',
         "",
-        15,
+        16,
         "learning",
         "desktop",
         indent=10,
@@ -2972,7 +2998,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Show who new emails are from',
         'The briefing lists who your newest unread emails are from (up to 5), next to how many there are. Off: the number only. Turning it on shows you an approval card first; turning it off happens at once.',
-        16,
+        17,
         "briefing-settings",
         "desktop",
         indent=10,
@@ -2985,7 +3011,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Alarms and urgent alerts',
         'Alarms and urgent "tell me when" alerts ring until dismissed. They break through Windows Focus Assist so you do not miss them.',
-        17,
+        18,
         "notifications",
         "desktop",
         indent=8,
@@ -2999,7 +3025,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Reminders, timers and to-dos',
         'Timers, reminders and to-do items chime once when they are due and offer Snooze.',
-        18,
+        19,
         "notifications",
         "desktop",
         indent=8,
@@ -3013,7 +3039,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Morning briefing',
         'Tells you when your morning briefing is ready to read in the Brain.',
-        19,
+        20,
         "notifications",
         "desktop",
         indent=8,
@@ -3027,7 +3053,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Website needs you (Solve it here)',
         'Tells you when a website or support chat pauses at a captcha or sign-in page.',
-        20,
+        21,
         "notifications",
         "desktop",
         indent=8,
@@ -3041,7 +3067,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Personalize Atlas',
         'Reminds you, once at launch, that the Personalize Atlas quiz is still unfinished.',
-        21,
+        22,
         "notifications",
         "desktop",
         indent=8,
@@ -3055,7 +3081,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Turn on quiet hours',
         "",
-        22,
+        23,
         "notifications",
         "desktop",
         indent=8,
@@ -3068,7 +3094,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Making pictures',
         "",
-        23,
+        24,
         "pictures",
         "desktop",
         indent=10,
@@ -3081,7 +3107,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Turn on Picture mode (slow)',
         "",
-        24,
+        25,
         "screen-look",
         "desktop",
         indent=10,
@@ -3094,7 +3120,7 @@ SETTINGS_ROWS: tuple = (
         "ws-enabled-detail",
         'Web search',
         '',
-        25,
+        26,
         "web-search",
         "desktop",
         indent=10,
@@ -3108,7 +3134,7 @@ SETTINGS_ROWS: tuple = (
         "ws-archive-detail",
         'Look up old pages in the web archive',
         '',
-        26,
+        27,
         "web-search",
         "desktop",
         indent=10,
@@ -3122,7 +3148,7 @@ SETTINGS_ROWS: tuple = (
         "ws-ask-detail",
         'Ask before every web search',
         '',
-        27,
+        28,
         "web-search",
         "desktop",
         indent=10,
@@ -3136,7 +3162,7 @@ SETTINGS_ROWS: tuple = (
         "dk-auto-detail",
         'Start web search by itself',
         '',
-        28,
+        29,
         "docker",
         "desktop",
         indent=12,
@@ -3160,7 +3186,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas use the windowless browser (Obscura)',
         "",
-        29,
+        30,
         "browser-engine",
         "desktop",
         indent=10,
@@ -3173,7 +3199,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Block ads and trackers',
         "",
-        30,
+        31,
         "browser-engine",
         "desktop",
         indent=10,
@@ -3186,7 +3212,7 @@ SETTINGS_ROWS: tuple = (
         "",
         '',
         "",
-        31,
+        32,
         "spending",
         "desktop",
         indent=12,
@@ -3203,7 +3229,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas run small Python scripts for sums and averages',
         "",
-        32,
+        33,
         "sandbox",
         "desktop",
         indent=10,
@@ -3218,7 +3244,7 @@ SETTINGS_ROWS: tuple = (
         (
         'Daylight when Windows is light, your dark theme when it is dark.\n'
         'A switch waits until Atlas is idle, never mid-approval.\n'),
-        33,
+        34,
         "appearance-card",
         "desktop",
         indent=8,
@@ -3235,7 +3261,7 @@ SETTINGS_ROWS: tuple = (
         'no text box. Drag it anywhere. Say "open a chat", or press\n'
         'Alt+Space, to bring up the real Atlas bar. Alt+Shift+F shows\n'
         'or hides this face (see Shortcuts below to change either key).\n'),
-        34,
+        35,
         "appearance-card",
         "desktop",
         indent=8,
@@ -3251,7 +3277,7 @@ SETTINGS_ROWS: tuple = (
         "Clicks on the floating face go to whatever is behind it, except on\n"
         'the animal itself - so it can still be dragged, and the face stops\n'
         'getting in the way of whatever is underneath. Off to start.\n'),
-        35,
+        36,
         "appearance-card",
         "desktop",
         indent=8,
@@ -3266,7 +3292,7 @@ SETTINGS_ROWS: tuple = (
         (
         "A small box in the bottom right corner, shown only while Atlas is\n"
         'working on something. On to start.\n'),
-        36,
+        37,
         "appearance-card",
         "desktop",
         indent=8,
@@ -3281,7 +3307,7 @@ SETTINGS_ROWS: tuple = (
         (
         'Off to start: the box hides itself once nothing is running, and\n'
         'comes back when Atlas starts on something.\n'),
-        37,
+        38,
         "appearance-card",
         "desktop",
         indent=8,
@@ -3297,7 +3323,7 @@ SETTINGS_ROWS: tuple = (
         'The two black windows the model servers run in at start-up. Off\n'
         'to start, so they run out of sight; their logs are kept either\n'
         'way. On is only for fixing a problem.\n'),
-        38,
+        39,
         "appearance-card",
         "desktop",
         indent=8,
@@ -3310,7 +3336,7 @@ SETTINGS_ROWS: tuple = (
         "sky-show-detail",
         'Show the sun and moon behind the face',
         '',
-        39,
+        40,
         "animal-options",
         "desktop",
         indent=12,
@@ -3327,7 +3353,7 @@ SETTINGS_ROWS: tuple = (
         'Picks quality and frame rate for this computer, and steps down\n'
         'if the face runs slow. On a capable graphics chip an animal can\n'
         'go up to Maximum.\n'),
-        40,
+        41,
         "animal-options",
         "desktop",
         indent=10,
@@ -3344,7 +3370,7 @@ SETTINGS_ROWS: tuple = (
         'opens the Atlas bar ready to type. Off: the button is not drawn\n'
         'there. The chat box, its Send and the microphone button are\n'
         'unchanged, and Alt+Space still opens the Atlas bar.\n'),
-        41,
+        42,
         "hud-window",
         "desktop",
         indent=8,
@@ -3373,7 +3399,7 @@ SETTINGS_ROWS: tuple = (
         "sec-app-lock-detail",
         'App lock',
         '',
-        42,
+        43,
         "security",
         "desktop",
         indent=8,
@@ -3387,7 +3413,7 @@ SETTINGS_ROWS: tuple = (
         "sec-private-detail",
         'Windows Hello for memory lists and chat history',
         '',
-        43,
+        44,
         "security",
         "desktop",
         indent=8,
@@ -3406,7 +3432,7 @@ SETTINGS_ROWS: tuple = (
         'recovery code is showing, or while a lock has something hidden. On\n'
         'a remote screen it then looks black or missing. Off: anything that\n'
         'can see your screen can see those too.'),
-        44,
+        45,
         "security",
         "desktop",
         indent=8,
@@ -3423,7 +3449,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas Desktop start and stop Atlas',
         "",
-        45,
+        46,
         "start-jarvis",
         "desktop",
         indent=10),
@@ -3435,7 +3461,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Start Atlas Desktop when Windows starts',
         "",
-        46,
+        47,
         "more-options",
         "desktop",
         indent=10),
@@ -4502,6 +4528,11 @@ BOOL_SETTINGS: tuple = (
                 "follow-through", "follow through", "the follow-through switch",
                 "asking how it went", "ask how it went"),
                "manner", set_follow_through),
+    # "Tell me less" (settings.html id="mn-just-results", 2026-12-31).
+    BoolSetting("just_results",
+               ("tell me less", "the tell me less switch", "just the results",
+                "just results", "shorter updates"),
+               "manner", set_just_results),
     # "Voice follows the face" (settings.html id="cv-face-switch"): a face may
     # pick its own voice. Cosmetic, at once, no card.
     BoolSetting("voice_follows_face",
@@ -5531,14 +5562,15 @@ APP_SETTINGS: tuple = (
                ("the theme", "theme", "the colour theme", "the color theme",
                 "colour theme", "color theme", "the colour scheme", "the color scheme"),
                choices=_THEME_CHOICES),
-    # The glass look (2026-12-19, the owner: "I really like the glass widgets
-    # on ios. Can we integrate the full glass widgets as an option into
-    # atlas"). Off by default, and Off or On: floating things only (the
-    # owner, 2026-12-22) - the PC's bar and widget, the phone's home screen
-    # widgets. "Full" and "lite" were the older choices and now mean On. Each
-    # app keeps its own (desktop: glass-look.js; phone: Look.glass). Paint
-    # only: it changes no permission, reaches nothing and approves nothing.
-    AppSetting("glass", "Glass look", (APP_PC, APP_PHONE),
+    # The one "Glass" setting (2026-12-30: "Glass look", "Glass
+    # transparency", "Glass theme" and "How see-through" became one choice and
+    # one slider). Off, Frosted (the floating things: the PC's bar and widget,
+    # the phone's home screen widgets), Aurora or Liquid; "on" keeps the one
+    # picked, or Frosted. Low / medium / high and more / less move the slider.
+    # Each app keeps its own (desktop: glass-choice.js; phone:
+    # Look.glassChoice). Paint only: it changes no permission, reaches nothing
+    # and approves nothing.
+    AppSetting("glass", "Glass", (APP_PC, APP_PHONE),
                ("the glass look", "glass look", "glass", "the glass style",
                 "glass style", "the glass effect", "glass effect", "glass mode",
                 "the frosted glass look", "frosted glass", "the frosted look",
@@ -5549,6 +5581,8 @@ APP_SETTINGS: tuple = (
                choices=(("off", "off"), ("none", "off"), ("on", "on"),
                         ("full", "on"), ("full glass", "on"), ("lite", "on"),
                         ("lite glass", "on"),
+                        ("frosted", "frosted"), ("frosted glass", "frosted"),
+                        ("aurora", "aurora"), ("liquid", "liquid"),
                         # How see-through (2026-12-23): turns the look on too.
                         ("low", "low"), ("low transparency", "low"),
                         ("medium", "medium"), ("medium transparency", "medium"),
@@ -5556,13 +5590,11 @@ APP_SETTINGS: tuple = (
                         ("more transparent", "more"), ("more see through", "more"),
                         ("less transparent", "less"), ("less see through", "less")),
                on_value="on", off_value="off",
-               noun="the glass look"),
-    # The two glass themes (2026-12-30), each app's own setting, off to start.
-    # "More" or "less" moves their shared slider a step and turns that one on.
-    # Paint and movement only, like the glass look above. Liquid Glass (the
-    # one like iOS) is on the PC only until the phone can bend light; Aurora
-    # Glass is on both (desktop: liquid.js; phone: Look.liquid).
-    AppSetting("liquid_glass", "Liquid Glass theme", (APP_PC,),
+               noun="the glass"),
+    # Aurora and Liquid keep their own words too, both on both apps. On picks
+    # that glass, off drops back to Frosted, "more" or "less" moves the one
+    # slider a step and picks that glass.
+    AppSetting("liquid_glass", "Liquid Glass theme", (APP_PC, APP_PHONE),
                ("liquid glass", "the liquid glass", "the liquid glass theme",
                 "liquid glass theme", "the liquid glass look", "liquid glass look",
                 "the liquid glass transparency", "liquid glass transparency"),
@@ -5598,6 +5630,15 @@ APP_SETTINGS: tuple = (
                ("tab dots", "the tab dots", "dots on tabs", "dots on the tabs",
                 "the dots on the tabs", "tab badges", "the tab badges"),
                noun="dots on the tabs"),
+    # Where Home's row of tabs sits (the owner, 2026-12-31: "have it either
+    # way, but with starting at top being the default"). The phone only: the
+    # PC app has no Home screen.
+    AppSetting("tabs_position", "Tabs position", (APP_PHONE,),
+               ("the tabs position", "tabs position", "the tabs", "the home tabs",
+                "home tabs", "the tabs row", "tabs row", "the tab bar", "tab bar"),
+               choices=(("top", "top"), ("the top", "top"),
+                        ("bottom", "bottom"), ("the bottom", "bottom")),
+               noun="the tabs"),
     # Simple Home (2026-12-26, the owner's "Tidy plus Simple Home"): the
     # phone's Home with only Atlas's face, the chat and the typing box
     # (jarvis-client ui/screens/SimpleHome.kt). The PC app has no Home screen.
@@ -5792,20 +5833,22 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
 
 
 def _glass_words(value: str, place: str) -> str:
-    """The answer for the glass look and how see-through it is (2026-12-23).
-    A strength also turns the look on, and the answer says so."""
-    off = 'To undo it, say "turn off the glass look".'
+    """The answer for the one "Glass" setting and its "How see-through" slider.
+    A strength also turns the glass on, and the answer says so."""
+    off = 'To undo it, say "turn off the glass".'
     if value == "off":
-        return f"On {place}, turning off the glass look. To undo it, say \"turn on the glass look\"."
+        return f"On {place}, turning off the glass. To undo it, say \"turn on the glass\"."
     if value == "on":
-        return (f"On {place}, turning on the glass look. For how see-through it is, say "
+        return (f"On {place}, turning on the glass. For how see-through it is, say "
                 f"\"set glass transparency to low\" (or medium or high). {off}")
+    if value in ("frosted", "aurora", "liquid"):
+        return f"On {place}, setting Glass to {value.capitalize()}. {off}"
     if value in ("more", "less"):
         back = "less" if value == "more" else "more"
-        return (f"On {place}, turning on the glass look and making it one step {value} "
+        return (f"On {place}, turning on the glass and making it one step {value} "
                 f"see-through, if there is a step left. To change it back, say "
                 f"\"make the glass {back} transparent\".")
-    return (f"On {place}, turning on the glass look with {value} transparency. To change it, "
+    return (f"On {place}, turning on the glass with {value} see-through. To change it, "
             f"say \"set glass transparency to low\" (or medium or high). {off}")
 
 

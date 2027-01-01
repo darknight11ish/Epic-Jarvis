@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import * as L from "../src/liquid.js";
 import * as A from "../src/app-settings-route.js";
+import * as C from "../src/glass-choice.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(join(HERE, "..", p), "utf8");
@@ -65,23 +66,35 @@ await check("the slider is 0 to 100, and more or less move a step", () => {
 
 await check("chat turns it on, off, and moves the slider", async () => {
   const s = fakeStorage();
-  const deps = {
-    saveLiquid: (m) => L.saveLiquid(m, s, fakeRoot()),
-    saveClear: (v) => L.saveClear(v, s, fakeRoot()),
-    readClear: () => L.readClear(s),
-  };
+  const deps = { applyGlass: (k, v) => C.applyGlassChange(k, v, s, fakeRoot()) };
   for (const value of ["on", "off", "more"]) {
     const change = A.parseAppSetting({ app_setting: { key: "liquid_glass", value } });
     assert.deepEqual(change, { key: "liquid_glass", value });
     assert.equal(await A.applyAppSetting(change, deps), "");
   }
-  assert.equal(L.readLiquid(s), "liquid");
-  assert.equal(L.readClear(s), 75);
-  // Aurora is its own switch: turning Liquid off then leaves it alone.
-  deps.readLiquid = () => L.readLiquid(s);
+  assert.equal(C.readGlassChoice(s), "liquid");
+  assert.equal(C.readSeeThrough(s), 75);
+  // Turning off the glass that is not showing changes nothing.
   await A.applyAppSetting({ key: "aurora_glass", value: "on" }, deps);
   await A.applyAppSetting({ key: "liquid_glass", value: "off" }, deps);
-  assert.equal(L.readLiquid(s), "aurora");
+  assert.equal(C.readGlassChoice(s), "aurora");
+  await A.applyAppSetting({ key: "aurora_glass", value: "off" }, deps);
+  assert.equal(C.readGlassChoice(s), "frosted");
+  await A.applyAppSetting({ key: "glass", value: "off" }, deps);
+  assert.equal(C.readGlassChoice(s), "off");
+});
+
+await check("what was picked before the controls became one carries over", () => {
+  const s = fakeStorage();
+  assert.equal(C.readGlassChoice(s), "frosted", "the old default");
+  s.setItem("jarvis.glassLevel", "high");
+  assert.equal(C.readSeeThrough(s), 80);
+  s.setItem("jarvis.liquid", "liquid");
+  s.setItem("jarvis.liquidClear", "30");
+  assert.equal(C.readGlassChoice(s), "liquid");
+  assert.equal(C.readSeeThrough(s), 30, "a glass theme's own slider wins");
+  C.saveSeeThrough(10, s, fakeRoot());
+  assert.equal(s.getItem("jarvis.glassLevel"), "low");
 });
 
 await check("the refraction map bends only the edge, and always inward", () => {

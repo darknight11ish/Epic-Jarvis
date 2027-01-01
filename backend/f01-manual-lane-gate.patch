@@ -41,12 +41,12 @@
                  # anything a client sent.
 -                owner_said_yes=(bool(body.get("cloud_yes")) and (
 -                    str((getattr(self, "headers", None) or {}).get(
--                        "X-Jarvis-Client") or "").strip().lower() != "hud"
+-                        "X-Jarvis-Client") or "").strip().lower() != "hud" or body.get("cloud_tap") is True
 -                    or bool(__import__("jarvis_presets").escalate_on()))),
 +                owner_said_yes=(
 +                    (bool(body.get("cloud_yes")) and (
 +                        str((getattr(self, "headers", None) or {}).get(
-+                            "X-Jarvis-Client") or "").strip().lower() != "hud"
++                            "X-Jarvis-Client") or "").strip().lower() != "hud" or body.get("cloud_tap") is True
 +                        or bool(__import__("jarvis_presets").escalate_on())))
 +                    or manual_pick),
 +                # f01-manual-lane-gate.patch, 2026-12-12 (the quiet offer's

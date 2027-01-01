@@ -2150,4 +2150,4 @@ body:not(.settings-ready) main.page {
 }
 
 /* The Liquid Glass slider (settings.js). */
-#liquid-clear { width: min(360px, 100%); accent-color: var(--accent); }
+#glass-clear { width: min(360px, 100%); accent-color: var(--accent); }
