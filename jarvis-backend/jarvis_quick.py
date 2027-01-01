@@ -44917,7 +44917,10 @@ def _run_preset_switch(name, context=None) -> Result:
     _PRESET_JOB.update(job)
 
     def work() -> None:
-        _PRESET_JOB["words"] = _apply_and_say(preset, context)
+        words = _apply_and_say(preset, context)
+        # "ended" first: a reader that sees the words must see when they ended.
+        _PRESET_JOB["ended"] = time.time()
+        _PRESET_JOB["words"] = words
 
     worker = threading.Thread(target=work, name="preset-from-chat", daemon=True)
     worker.start()
@@ -44932,14 +44935,29 @@ def _run_preset_switch(name, context=None) -> Result:
 
 
 def _run_preset_status() -> Result:
-    if not _PRESET_JOB:
-        return Result("I have not been asked to load a preset from chat since I "
-                      "started. The Models screen shows what is loaded now.",
-                      "preset_status")
-    if _PRESET_JOB.get("words") is None:
+    # The presets module knows every load, start-up ones included (2026-12-31:
+    # "did not load" sent here, and only loads asked for in chat were known).
+    try:
+        import jarvis_presets as P
+        report = P.load_report()
+    except Exception:
+        report = None
+    if _PRESET_JOB and _PRESET_JOB.get("words") is None:
         return Result(f'Not yet - I am still applying the "{_PRESET_JOB["title"]}" '
                       "preset.", "preset_status")
-    return Result(str(_PRESET_JOB["words"]), "preset_status")
+    if report and report["state"] == "loading":
+        return Result(f'Not yet - I am still loading the "{report["title"]}" preset.',
+                      "preset_status")
+    if _PRESET_JOB and (not report or report["at"] <= _PRESET_JOB.get("ended", 0)):
+        return Result(str(_PRESET_JOB["words"]), "preset_status")
+    if report and report["state"] == "ready":
+        return Result(f'Yes - the "{report["title"]}" preset loaded.', "preset_status")
+    if report:
+        why = report.get("why") or "no reason was given"
+        return Result(f'No - the "{report["title"]}" preset did not load. '
+                      f"{why[0].upper()}{why[1:]}", "preset_status")
+    return Result("No preset has been loaded since I started. The Models screen "
+                  "shows what is loaded now.", "preset_status")
 
 
 def _run_preset_sizes(name) -> Result:
