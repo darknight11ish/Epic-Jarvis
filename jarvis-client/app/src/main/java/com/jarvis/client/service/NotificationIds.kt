@@ -118,6 +118,8 @@ object NotificationIds {
     // "open an app" notice.
     const val PHONE_DOWNLOAD = 0x3212
     const val PHONE_DOWNLOAD_ENDED = 0x3213
+    // "Open my maps app" from the background (PhoneDefaultApps): the one to tap.
+    const val OPEN_APP = 0x3211
 
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF
@@ -158,6 +160,7 @@ object NotificationIds {
         "PLAY_QUEUE_TAP" to PLAY_QUEUE_TAP,
         "PHONE_DOWNLOAD" to PHONE_DOWNLOAD,
         "PHONE_DOWNLOAD_ENDED" to PHONE_DOWNLOAD_ENDED,
+        "OPEN_APP" to OPEN_APP,
         "COUNTER" to COUNTER,
         "PLACE_REMINDER" to PLACE_REMINDER,
         "UNKNOWN_CALLER" to UNKNOWN_CALLER,

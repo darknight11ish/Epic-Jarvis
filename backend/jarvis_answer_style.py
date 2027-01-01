@@ -569,5 +569,13 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
                                    read_body=read_body)
     except Exception:                             # noqa: BLE001 - never costs the drop-in
         pass
+    # The device's default apps and directions (jarvis_default_apps.py,
+    # 2026-12-31): GET/POST /api/default-apps, same token and origin checks.
+    try:
+        import jarvis_default_apps
+        jarvis_default_apps.install(handler_cls, origin_ok=origin_ok, token_ok=token_ok,
+                                    read_body=read_body)
+    except Exception:                             # noqa: BLE001 - never costs the drop-in
+        pass
     return ("answer-style   the typed answer layout (GET/POST /api/answer-style) and the "
             "answer-button choices (GET/POST /api/answer-buttons)")

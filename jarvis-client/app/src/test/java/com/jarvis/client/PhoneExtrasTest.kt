@@ -16,30 +16,23 @@ class PhoneExtrasTest {
 
     @Test
     fun `the panel only opens when nothing has to be passed first`() {
-        assertTrue(AssistPanelRules.usePanel(on = true, paired = true, appWouldLock = false, phoneLocked = false))
-        assertFalse(AssistPanelRules.usePanel(on = false, paired = true, appWouldLock = false, phoneLocked = false))
-        assertFalse(AssistPanelRules.usePanel(on = true, paired = false, appWouldLock = false, phoneLocked = false))
-        assertFalse(AssistPanelRules.usePanel(on = true, paired = true, appWouldLock = true, phoneLocked = false))
-        assertFalse(AssistPanelRules.usePanel(on = true, paired = true, appWouldLock = false, phoneLocked = true))
+        assertTrue(AssistPanelRules.usePanel(paired = true, appWouldLock = false, phoneLocked = false))
+        assertFalse(AssistPanelRules.usePanel(paired = false, appWouldLock = false, phoneLocked = false))
+        assertFalse(AssistPanelRules.usePanel(paired = true, appWouldLock = true, phoneLocked = false))
+        assertFalse(AssistPanelRules.usePanel(paired = true, appWouldLock = false, phoneLocked = true))
     }
 
     @Test
-    fun `another app asking for the assistant never opens the microphone`() {
-        assertTrue(AssistPanelRules.listenAtOnce(on = true, askedByApp = false))
-        assertFalse(AssistPanelRules.listenAtOnce(on = true, askedByApp = true))
-        assertFalse(AssistPanelRules.listenAtOnce(on = false, askedByApp = false))
+    fun `whole sentences switch the car brief`() {
+        val brief = PhoneExtras.Switch.CAR_BRIEF
+        assertEquals(Asked(brief, Change.ON), PhoneExtrasCommand.command("Turn on the car brief."))
+        assertEquals(Asked(brief, Change.ASK), PhoneExtrasCommand.command("Is the car brief on?"))
     }
 
     @Test
-    fun `whole sentences switch the panel`() {
-        val panel = PhoneExtras.Switch.PANEL
-        assertEquals(Asked(panel, Change.ON), PhoneExtrasCommand.command("Turn on the Atlas panel."))
-        assertEquals(Asked(panel, Change.OFF), PhoneExtrasCommand.command("Hey Atlas, turn the pop-up off"))
-        assertEquals(Asked(panel, Change.ASK), PhoneExtrasCommand.command("Is the small panel on?"))
-        assertEquals(
-            Asked(PhoneExtras.Switch.PANEL_LISTEN, Change.ON),
-            PhoneExtrasCommand.command("turn on listening when the panel opens"),
-        )
+    fun `the panel's sentences are the PC's now`() {
+        assertNull(PhoneExtrasCommand.command("Turn on the Atlas panel."))
+        assertNull(PhoneExtrasCommand.command("is the pop-up on?"))
     }
 
     @Test
@@ -51,18 +44,15 @@ class PhoneExtrasTest {
 
     @Test
     fun `the answer says how the switch stands`() {
-        val panel = PhoneExtras.Switch.PANEL
-        assertEquals(
-            "The Atlas panel over other apps is off.",
-            PhoneExtrasCommand.line(panel, Change.ASK, on = false),
-        )
-        assertTrue(PhoneExtrasCommand.line(panel, Change.ON, on = true).startsWith("The Atlas panel"))
+        val brief = PhoneExtras.Switch.CAR_BRIEF
+        assertTrue(PhoneExtrasCommand.line(brief, Change.ASK, on = false).endsWith("is off."))
+        assertTrue(PhoneExtrasCommand.line(brief, Change.ON, on = true).contains("now on"))
     }
 
     @Test
     fun `send does not wait for the PC for these sentences`() {
         assertTrue(PhoneLocalCommands.matches("turn on the car brief"))
-        assertTrue(PhoneLocalCommands.matches("is the pop-up on?"))
+        assertTrue(PhoneLocalCommands.matches("is the car brief on?"))
         assertFalse(PhoneLocalCommands.matches("how was the car brief written"))
     }
 }

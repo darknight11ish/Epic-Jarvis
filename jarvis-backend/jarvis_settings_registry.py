@@ -5874,6 +5874,9 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
         lead += (" Your phone asks for your current lock first, and a new PIN or "
                  "pattern is typed on the phone, never here - nothing changes unless "
                  "you confirm.")
+    if setting.key == "assistant_call" and value in ("listen", "live_background"):
+        lead += (" If that lets the button open the microphone when it did not before, "
+                 "your phone asks for your fingerprint or PIN first.")
     if setting.key == "theme":
         lead += (" A theme you name turns off following the system light or dark mode. "
                  "To go back, say \"undo that\".")
@@ -10886,6 +10889,27 @@ _PHONE_LOCK_SETTINGS: tuple = (
                         ("atlas pattern", "atlas_pattern"),
                         ("its own pattern", "atlas_pattern")),
                noun="what counts as you"),
+    # "When I call the assistant (power button)" (2026-12-31). The phone only:
+    # the PC has no such button. "Turn on/off the small panel" are the old
+    # switch's sentences. The phone itself asks for its fingerprint or PIN when
+    # the new choice opens the microphone and the old one did not.
+    AppSetting("assistant_call", "When I call the assistant (power button)", (APP_PHONE,),
+               ("what the power button does", "the power button", "power button",
+                "the assistant button", "assistant button",
+                "what happens when i call the assistant", "when i call the assistant",
+                "the small panel", "small panel", "the atlas panel", "atlas panel",
+                "the atlas panel over other apps", "the pop up", "the popup",
+                "the pop-up", "pop-up"),
+               choices=(("small panel", "listen"), ("the small panel", "listen"),
+                        ("a small panel", "listen"), ("panel", "listen"),
+                        ("listen", "listen"), ("atlas live", "live_background"),
+                        ("live", "live_background"),
+                        ("start atlas live", "live_background"),
+                        ("live screen", "live_screen"), ("the live screen", "live_screen"),
+                        ("open atlas", "chat"), ("just open atlas", "chat"),
+                        ("just open the app", "chat"), ("open the app", "chat")),
+               on_value="listen", off_value="chat",
+               noun="what the power button does"),
 )
 
 APP_SETTINGS = APP_SETTINGS + _PHONE_LOCK_SETTINGS
