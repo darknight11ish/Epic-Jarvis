@@ -13243,6 +13243,9 @@ _APP_PACE = re.compile(
     r"(?:please )?(?:(?P<down>slow (?:down )?)|(?P<up>speed up ))(?:the |my )?animations"
     + _APP_TAIL
     + r"|(?:please )?make (?:the |my )?animations (?P<way>slower|faster)" + _APP_TAIL)
+#: "Make the startup animation slower" (2026-12-31): its own speed.
+_STARTUP_PACE = re.compile(
+    r"(?:please )?make (?:the |my )?start(?:[- ])?up animation (?P<way>slower|faster)" + _APP_TAIL)
 #: "Move the tabs to the bottom", "put the tab bar at the top" (2026-12-31):
 #: the phone's `tabs_position`, the only setting that is moved somewhere.
 _APP_MOVE = re.compile(
@@ -13357,6 +13360,9 @@ def _app_setting(s: str) -> Optional[Intent]:
         value = R.app_setting("text_font").options().get(_squash(word))
         if value is not None:
             return Intent("app_setting", {"key": "text_font", "value": value})
+    m = _STARTUP_PACE.fullmatch(s)
+    if m:
+        return Intent("app_setting", {"key": "startup_speed", "value": m.group("way")})
     m = _APP_PACE.fullmatch(s)
     if m:
         way = m.group("way") or ("slower" if m.group("down") else "faster")
@@ -13386,8 +13392,9 @@ def _app_setting(s: str) -> Optional[Intent]:
         setting = R.find_app_setting(m.group("name"))
         if setting is not None and setting.choices:
             value = setting.options().get(_squash(m.group("value")))
-            if value is None and setting.key == "unlock_method":
+            if value is None and setting.key in ("unlock_method", "startup_speed"):
                 # "to an Atlas PIN": a choice's own name, said with "a" or "an".
+                # "1.5x": the choice names drop the full stop.
                 value = setting.options().get(R._choice_key(m.group("value")))
             if value is not None:
                 return Intent("app_setting", {"key": setting.key, "value": value})

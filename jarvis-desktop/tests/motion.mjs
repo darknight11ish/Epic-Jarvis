@@ -91,7 +91,9 @@ await check("chat changes it through app_setting", async () => {
 });
 await check("every page with its own theme wears the setting", () => {
   for (const f of readdirSync(SRC).filter((n) => n.endsWith(".html"))) {
-    if (f === "jarvis_hud.html" || !read(f).includes('href="theme.css"')) continue;
+    // splash.html: the start-up animation keeps its own under-a-second timing
+    // (Animation speed would double it) and reads Still itself (splash.js).
+    if (f === "jarvis_hud.html" || f === "splash.html" || !read(f).includes('href="theme.css"')) continue;
     assert.ok(read(f).includes('href="motion.css"'), `${f} has no motion.css`);
     assert.ok(read(f).includes('src="motion-on.js"'), `${f} has no motion-on.js`);
   }

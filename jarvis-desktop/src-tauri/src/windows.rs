@@ -1469,6 +1469,42 @@ pub fn show_onboarding(app: &AppHandle) -> Result<(), String> {
     .map_err(|e| format!("unable to open the walkthrough: {e}"))
 }
 
+pub const SPLASH_LABEL: &str = "splash";
+
+/// The start-up animation (the owner, 2026-12-31). Made HIDDEN and never
+/// focused: `splash.js` shows it only if it has something to play, and closes
+/// it when it ends (3 s at its usual speed, 3.6 s at the slowest). Nothing else
+/// waits for it: this returns as soon as the window is made, and the page loads
+/// on its own. The thread is the net for a page that never runs: the window
+/// cannot be left behind.
+pub fn show_splash(app: &AppHandle) -> Result<(), String> {
+    let window = tauri::WebviewWindowBuilder::new(
+        app,
+        SPLASH_LABEL,
+        tauri::WebviewUrl::App("splash.html".into()),
+    )
+    .title("Atlas")
+    .inner_size(320.0, 320.0)
+    .center()
+    .resizable(false)
+    .maximizable(false)
+    .minimizable(false)
+    .decorations(false)
+    .transparent(true)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .shadow(false)
+    .focused(false)
+    .visible(false)
+    .build()
+    .map_err(|e| format!("unable to open the start-up animation: {e}"))?;
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(10));
+        let _ = window.close();
+    });
+    Ok(())
+}
+
 pub const WHATS_NEW_LABEL: &str = "whats-new";
 
 /// The "What's new" pop-up after an update (the owner, 2026-12-27). Made

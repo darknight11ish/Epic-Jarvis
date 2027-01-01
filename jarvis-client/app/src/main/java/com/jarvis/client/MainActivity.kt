@@ -321,6 +321,9 @@ class MainActivity : FragmentActivity() {
     /** Set when the runtime itself failed to start. Shown instead of the app. */
     private val startupError = mutableStateOf<String?>(null)
 
+    /** The start-up animation is waiting to play, or playing. */
+    private val startupPending = mutableStateOf(false)
+
     /** The previous run's crash, read once at launch. */
     private val lastCrash = mutableStateOf<String?>(null)
 
@@ -1104,6 +1107,15 @@ class MainActivity : FragmentActivity() {
         // after the owner has switched listening off.
         if (savedInstanceState == null) readResumeListeningIntent(intent)
         readTileSettingsIntent(intent)
+
+        // The start-up animation: only when Atlas is opened from its icon, once
+        // a run - never in the way of a share, a widget tap or a shortcut.
+        if (savedInstanceState == null && !startupPlayed &&
+            intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true
+        ) {
+            startupPending.value = true
+        }
+        startupPlayed = true
 
         setContent { App() }
 
@@ -2851,6 +2863,28 @@ class MainActivity : FragmentActivity() {
                     if (want == nowLook.motionChoice) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(motionChoice = want))
                 }
+                "startup_animation" -> {
+                    val nowLook = appearance.look.value
+                    val want = com.jarvis.client.ui.theme.StartupStyle.byId(change.value)
+                    if (nowLook.startupAnimation == want) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(startupAnimation = want))
+                }
+                "startup_colour" -> {
+                    val nowLook = appearance.look.value
+                    val want = com.jarvis.client.ui.theme.StartupColour.byId(change.value)
+                    if (nowLook.startupColour == want) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(startupColour = want))
+                }
+                "startup_speed" -> {
+                    val nowLook = appearance.look.value
+                    val want = com.jarvis.client.ui.theme.StartupStyle.chosenSpeed(
+                        change.value, nowLook.startupSpeed, nowLook.startupAnimation,
+                    )
+                    if (want != null) {
+                        if (want == nowLook.startupSpeed) JarvisRuntime.setNotice(already)
+                        else appearance.setLook(nowLook.copy(startupSpeed = want))
+                    }
+                }
                 "animation_rate" -> {
                     val want = if (change.value == "60") {
                         com.jarvis.client.data.ScreenRate.SAVER_HZ
@@ -3645,6 +3679,17 @@ class MainActivity : FragmentActivity() {
             motionChoice = look.motionChoice,
             liquid = com.jarvis.client.ui.theme.Liquid(look.liquid, look.liquidClear, bend = look.clearGlass),
         ) {
+            // Android's own splash stays a plain background while Atlas's
+            // animation is on (themes.xml), so there is never a second splash.
+            LaunchedEffect(look.startupAnimation) {
+                splashScreen.setSplashScreenTheme(
+                    if (look.startupAnimation == com.jarvis.client.ui.theme.StartupStyle.OFF) {
+                        R.style.Theme_Jarvis_IconSplash
+                    } else {
+                        R.style.Theme_Jarvis
+                    },
+                )
+            }
             val root = Modifier
                 .fillMaxSize()
                 // The theme's faded colour, not `chrome` from outside the
@@ -6702,6 +6747,21 @@ class MainActivity : FragmentActivity() {
             // What changed in the last update, once (2026-12-27). Never over a
             // waiting approval card. Not reached while the app is locked.
             com.jarvis.client.ui.screens.WhatsNewPopupHost(wait = pending.isNotEmpty())
+            // Last, so it lies over everything while it plays (under a second).
+            if (startupPending.value) {
+                val motionNow = LocalMotion.current
+                val style = look.startupAnimation
+                if (style == com.jarvis.client.ui.theme.StartupStyle.OFF || motionNow.reduced ||
+                    com.jarvis.client.ui.theme.MotionArea.PAGES in motionNow.held || pipNow.value
+                ) {
+                    startupPending.value = false
+                } else {
+                    val speed = com.jarvis.client.ui.theme.StartupStyle.speed(look.startupSpeed, style)
+                    com.jarvis.client.ui.StartupAnimation(style, speed, look.startupColour) {
+                        startupPending.value = false
+                    }
+                }
+            }
         }
     }
 
@@ -7701,6 +7761,9 @@ class MainActivity : FragmentActivity() {
          * [onSaveInstanceState]. Namespaced like the actions below, and it
          * carries no note text: only whether the sheet is open.
          */
+        /** Once a run of the app: a second window or a return does not replay it. */
+        private var startupPlayed = false
+
         private const val STATE_QUICK_NOTE_OPEN = "com.jarvis.client.state.QUICK_NOTE_OPEN"
 
         /** Fired by [com.jarvis.client.widget.QuickLinkWidget]'s Mic action. */

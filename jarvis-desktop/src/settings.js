@@ -124,6 +124,10 @@ import {
   placeFromStored,
   SETTINGS_PLACE_EVENT,
 } from "./settings-place.js";
+import {
+  COLOUR_LABELS, COLOURS, readColour, readSpeed, readStartup, saveColour, saveSpeed,
+  saveStartup, speedText, STARTUP_LABELS, STARTUP_STYLES,
+} from "./startup-anim.js";
 import { withBudget } from "./invoke-budget.js";
 import { readSwitchStyle, saveSwitchStyle, isStill, STILL_NOTE, SWITCH_INFO, SWITCH_MODES } from "./switch-style.js";
 import {
@@ -1375,6 +1379,46 @@ for (const [id, kind, values, label, save] of [
   }
 }
 paintMotionRows();
+
+/* The start-up animation (startup-anim.js): read when Atlas next opens. */
+const startupSpeed = $("startup-speed");
+function paintStartupRow() {
+  for (const [id, now] of [["startup-anim", readStartup()], ["startup-colour", readColour()]]) {
+    for (const b of $(id)?.querySelectorAll("button") ?? []) {
+      b.setAttribute("aria-pressed", String(b.dataset.startup === now));
+    }
+  }
+  if (!startupSpeed) return;
+  startupSpeed.value = String(readSpeed());
+  $("startup-speed-value").textContent = speedText(readSpeed());
+}
+for (const [id, name, values, labels, save] of [
+  ["startup-anim", "Start-up animation", STARTUP_STYLES, STARTUP_LABELS, saveStartup],
+  ["startup-colour", "Start-up colour", COLOURS, COLOUR_LABELS, saveColour],
+]) {
+  for (const value of $(id) ? values : []) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.startup = value;
+    b.textContent = labels[value];
+    b.addEventListener("click", () => {
+      if (!save(value)) return;
+      paintStartupRow();
+      announce(`${name} ${labels[value]}.`);
+    });
+    $(id).append(b);
+  }
+}
+if (startupSpeed) {
+  startupSpeed.addEventListener("input", () => {
+    $("startup-speed-value").textContent = speedText(Number(startupSpeed.value));
+  });
+  startupSpeed.addEventListener("change", () => saveSpeed(Number(startupSpeed.value)));
+}
+paintStartupRow();
+// Changed by asking in another window.
+window.addEventListener("storage", paintStartupRow);
 
 /* How switches move (switch-style.js, 2026-12-20), this computer's own. */
 const switchBox = $("switch-style");

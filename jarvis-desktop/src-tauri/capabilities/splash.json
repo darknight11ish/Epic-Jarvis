@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/windows-schema.json",
+  "identifier": "splash",
+  "description": "The start-up animation (splash.html): a small window that plays it once and closes. It can show and close itself. No commands, no events.",
+  "windows": [
+    "splash"
+  ],
+  "permissions": [
+    "core:window:allow-show",
+    "core:window:allow-close"
+  ]
+}

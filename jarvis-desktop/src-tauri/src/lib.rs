@@ -2550,6 +2550,16 @@ pub fn run() {
             // a session opens the app instead of saying "still reading".
             open_app::warm_up();
 
+            // The start-up animation, in its own window, only when the owner
+            // opens Atlas: not when Windows starts it by itself at sign-in (or
+            // after a crash, which uses the same flag). A failure is only
+            // logged: it is decoration.
+            if !autostart::launched_at_login() {
+                if let Err(err) = windows::show_splash(&handle) {
+                    logfile::log(&format!("[jarvis] {err}"));
+                }
+            }
+
             // Before anything reads the token (the HUD bootstrap, the backend
             // it may start): a token an older version kept in the settings
             // file as plain text moves into Windows Credential Manager, once.
