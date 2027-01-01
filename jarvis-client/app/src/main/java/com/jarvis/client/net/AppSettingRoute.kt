@@ -97,6 +97,8 @@ object AppSettingRoute {
         "swipe_to_decide" to ON_OFF,
         // Atlas's lock (2026-12-26). The phone asks for the current one first.
         "unlock_method" to listOf("phone", "fingerprint", "atlas_pin", "atlas_pattern"),
+        // "When I call the assistant (power button)" (voice/WaysIn.kt).
+        "assistant_call" to listOf("listen", "live_background", "live_screen", "chat"),
         // The phone's own voice, look and update settings, by asking
         // (2026-12-20, the settings review; the owner's "7b").
         "interrupt" to listOf("voice", "tap", "off"),
@@ -200,7 +202,7 @@ object AppSettingRoute {
 
     /** Every [alreadyLine]: news that nothing changed, not a fault. */
     private val ALREADY_LINES: Set<String> by lazy {
-        listOf("theme", "text_size", "text_font", "glass", "aurora_glass", "liquid_glass", "toggle_style", "motion", "pip", "floating_size", "haptics", "quick_tile_1", "unlock_method", "other")
+        listOf("theme", "text_size", "text_font", "glass", "aurora_glass", "liquid_glass", "toggle_style", "motion", "pip", "floating_size", "haptics", "quick_tile_1", "unlock_method", "assistant_call", "other")
             .flatMap { key -> listOf("on", "off", "bigger", "smaller").map { alreadyLine(Change(key, it)) } }
             .toSet()
     }
@@ -226,6 +228,7 @@ object AppSettingRoute {
         }
         "quick_tile_1", "quick_tile_2", "quick_tile_3" -> "That tile already does that. Nothing changed."
         "unlock_method" -> "Atlas's lock is already set that way. Nothing changed."
+        "assistant_call" -> "The power button already does that. Nothing changed."
         "interrupt", "live_talk_over", "haptics", "activity_panel", "idle_new", "live_look",
         "idle_ping", "battery_mode", "offline_retry" ->
             "That setting is already set that way."

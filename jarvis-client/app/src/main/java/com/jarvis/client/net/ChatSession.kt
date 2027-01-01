@@ -711,6 +711,18 @@ class ChatSession(
         _faceTuningChange.value = null
     }
 
+    private val _defaultAppsRequest = MutableStateFlow<DefaultAppsRoute.Request?>(null)
+
+    /**
+     * Directions or a default-apps request in the answer's `X-Jarvis-Route`
+     * ([DefaultAppsRoute.fromRoute]), for this phone to act on once.
+     */
+    val defaultAppsRequest: StateFlow<DefaultAppsRoute.Request?> = _defaultAppsRequest.asStateFlow()
+
+    fun consumeDefaultAppsRequest() {
+        _defaultAppsRequest.value = null
+    }
+
     private val _callRecordDirective = MutableStateFlow<CallRecordRules.Event?>(null)
 
     /**
@@ -980,6 +992,7 @@ class ChatSession(
         _appSettingChange.value = null
         _screenActions.value = emptyList()
         _callRecordDirective.value = null
+        _defaultAppsRequest.value = null
         _fileUnder.value = null
         _topicPick.value = null
         _topicsLeftOut.value = 0
@@ -1244,6 +1257,7 @@ class ChatSession(
                         // call recorder. A machine directive, read from the
                         // same header - nothing is said on screen by it.
                         _callRecordDirective.value = CallRecordWire.directive(routeHeader)
+                        _defaultAppsRequest.value = DefaultAppsRoute.fromRoute(routeHeader)
                         // "A cloud model could give this one a second
                         // look." (jarvis_router.choose(), gate "offer"):
                         // read the same way as [crisis] and [usedIds]
@@ -1714,6 +1728,7 @@ class ChatSession(
         _appSettingChange.value = null
         _screenActions.value = emptyList()
         _callRecordDirective.value = null
+        _defaultAppsRequest.value = null
         _fileUnder.value = null
         _topicPick.value = null
         _topicsLeftOut.value = 0
