@@ -9,6 +9,8 @@ import com.jarvis.client.BuildConfig
 import com.jarvis.client.ICloseService
 import com.jarvis.client.net.CloseApps
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import rikka.shizuku.Shizuku
 
@@ -21,6 +23,9 @@ import rikka.shizuku.Shizuku
 object CloseAppsShizuku {
 
     private const val REQUEST = 4107
+
+    /** One helper at a time: ending it must not cut off another close. */
+    private val one = Mutex()
 
     fun state(context: Context): CloseApps.Shizuku = try {
         when {
@@ -47,7 +52,10 @@ object CloseAppsShizuku {
      * each, in order. The helper process is started for this call only and
      * ended after it.
      */
-    suspend fun forceStop(context: Context, packages: List<String>): List<String> {
+    suspend fun forceStop(context: Context, packages: List<String>): List<String> =
+        one.withLock { stopAll(context, packages) }
+
+    private suspend fun stopAll(context: Context, packages: List<String>): List<String> {
         val why = state(context).words
         if (why != null) return packages.map { why }
         val ready = CompletableDeferred<ICloseService?>()

@@ -94,6 +94,10 @@ def t_a_close_is_a_yes_and_a_job_once():
     code, out = CA.change({"action": "close"})
     check("one card for the close", code == 202 and len(r.cards) == 1
           and r.cards[0][0] == CA.ACTION_CLOSE and "Spotify" in r.cards[0][2], out)
+    import jarvis_card_words as W
+    action, detail, _p = r.cards[-1]
+    got = W.name_the_model({"action": action, "detail": detail}, {"title": "x"})
+    check("the card's title says it closes apps", "close apps on your phone" in got["title"], got)
     kind, data = r.sent[-1]
     check("the doorbell has no words", kind == "close_apps" and set(data) == {"id", "at"}, data)
     code, job = CA.change({"action": "claim", "id": data["id"]})

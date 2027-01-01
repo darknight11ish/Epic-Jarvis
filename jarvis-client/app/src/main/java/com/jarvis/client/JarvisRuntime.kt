@@ -12229,7 +12229,8 @@ object JarvisRuntime {
         if (telecom?.defaultDialerPackage == pkg) return "the phone dialer"
         // A part of Android with no icon of its own (Bluetooth, NFC and so on).
         val info = runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.getOrNull()
-        val system = info != null && info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0
+        if (info == null) return "not installed on this phone"
+        val system = info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0
         if (system && context.packageManager.getLaunchIntentForPackage(pkg) == null) return "a part of Android"
         return null
     }
