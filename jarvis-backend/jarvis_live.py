@@ -1486,7 +1486,9 @@ _NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "ten": 10
                  "fifteen": 15, "twenty": 20, "thirty": 30, "forty": 40,
                  "forty five": 45, "fifty": 50, "sixty": 60}
 _EXTEND_RX = re.compile(
-    r"^(?:give me |i need |add |can i have |can we have |let's have |another )?"
+    # "me ...": the microphone can lose the first word of "give me 20 more
+    # minutes" (field test 2026-12-31), and it must still extend.
+    r"^(?:give me |me |i need |add |can i have |can we have |let's have |another )?"
     r"(?:(?P<n>\d{1,3}|"
     + "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True))
     + r") )?more (?:time|minutes?)$")

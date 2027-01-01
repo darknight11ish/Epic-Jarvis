@@ -1810,7 +1810,7 @@
       "items": [
        {
         "text": "Pasta",
-        "when": "4:32 left"
+        "when": "ends 10:04"
        },
        {
         "text": "Alarm",
@@ -1880,7 +1880,7 @@
        "items": [
         {
          "text": "Pasta",
-         "when": "4:32 left"
+         "when": "ends 10:04"
         },
         {
          "text": "Alarm",
@@ -1933,7 +1933,7 @@
        "items": [
         {
          "text": "Pasta",
-         "when": "4:32 left"
+         "when": "ends 10:04"
         }
        ],
        "label": "Next up",
@@ -1969,7 +1969,7 @@
        "items": [
         {
          "text": "Pasta",
-         "when": "4:32 left"
+         "when": "ends 10:04"
         },
         {
          "text": "Alarm",
@@ -2030,7 +2030,7 @@
        "items": [
         {
          "text": "Pasta",
-         "when": "4:32 left"
+         "when": "ends 10:04"
         },
         {
          "text": "Alarm",
@@ -2142,7 +2142,7 @@
       "items": [
        {
         "text": "Pasta",
-        "when": "4:32 left"
+        "when": "ends 10:04"
        },
        {
         "text": "Alarm",
