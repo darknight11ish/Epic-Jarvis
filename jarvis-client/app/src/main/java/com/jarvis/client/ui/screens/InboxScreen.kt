@@ -1,5 +1,6 @@
 package com.jarvis.client.ui.screens
 
+import androidx.compose.foundation.layout.Box
 import com.jarvis.client.ui.theme.liquidField
 import com.jarvis.client.ui.theme.LocalLiquid
 import com.jarvis.client.ui.theme.LocalAccent
@@ -511,16 +512,23 @@ private fun Action(
     // reads as "not right now", which is the true statement and the one the
     // freshness row at the top of this screen is already making.
     val shade = if (enabled) tint else tint.copy(alpha = 0.35f)
-    Text(
-        label,
-        style = MaterialTheme.typography.labelMedium,
-        color = shade,
-        modifier = Modifier
+    // The outer box takes the 48dp touch area; the tint keeps the words'
+    // own shape, with the words in the middle of it.
+    Box(
+        Modifier
             .pressable(enabled = enabled, onClick = onClick)
-            .minimumInteractiveComponentSize()
-            .background(shade.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    )
+            .minimumInteractiveComponentSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = shade,
+            modifier = Modifier
+                .background(shade.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+    }
 }
 
 /**
@@ -547,16 +555,23 @@ private fun TaskBoardLanes(
                 l == com.jarvis.client.net.TaskBoard.Lane.NEEDS -> chrome.warnInk
                 else -> chrome.textMid
             }
-            Text(
-                com.jarvis.client.net.TaskBoard.label(l, counts),
-                style = MaterialTheme.typography.labelMedium,
-                color = ink,
-                modifier = Modifier
+            // Touch area outside, pill inside: on one Text the 48dp height
+            // drew a tall oval with the words at its top.
+            Box(
+                Modifier
                     .semantics { selected = chosen }
-                    .pressable { onPick(if (chosen) null else l) }
-                    .border(1.dp, if (chosen) accent else chrome.hairline, RoundedCornerShape(50))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            )
+                    .pressable { onPick(if (chosen) null else l) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    com.jarvis.client.net.TaskBoard.label(l, counts),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ink,
+                    modifier = Modifier
+                        .border(1.dp, if (chosen) accent else chrome.hairline, RoundedCornerShape(50))
+                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                )
+            }
         }
     }
 }

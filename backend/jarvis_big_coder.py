@@ -84,8 +84,10 @@ sent.
 """
 from __future__ import annotations
 
+import collections
 import json
 import os
+import re
 import subprocess
 import threading
 import time
@@ -614,6 +616,93 @@ _SERVER: dict = {}
 _SERVER_LOCK = threading.Lock()
 
 
+# --------------------------------------------------------------------------
+#   The server's own log, small and capped
+# --------------------------------------------------------------------------
+#
+# It used to be thrown away, so a model that would not load had no reason
+# anywhere (2026-12-31). Ollama writes no prompts at its default level, and
+# `_child_env` passes no OLLAMA_DEBUG, so this holds start-up and load lines.
+
+LOG_NAME = "three-card-ollama.log"
+LOG_MAX_BYTES = 256 * 1024
+_LOG_LINES: collections.deque = collections.deque(maxlen=300)
+_LOG_SEQ = 0
+_LOG_LOCK = threading.Lock()
+
+#: (what to look for, what it means in plain words), first match wins.
+_REASONS = (
+    (r"out of memory|cudamalloc failed|unable to allocate|insufficient memory|"
+     r"requires more system memory",
+     "there was not enough graphics memory (another program or model may be "
+     "holding it)"),
+    (r"model .{0,80}not found|try pulling it", "the model is not downloaded"),
+    (r"only one usage of each socket|address already in use",
+     "another program is already using its port"),
+    (r"llama runner process has terminated|llama-server process has exited",
+     "the part of Ollama that runs the model stopped"),
+)
+
+
+def log_path() -> str:
+    return os.path.join(str(config_dir()), LOG_NAME)
+
+
+def _write_log(line: str, path: str) -> None:
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        big = os.path.exists(path) and os.path.getsize(path) > LOG_MAX_BYTES
+        with open(path, "w" if big else "a", encoding="utf-8") as fh:
+            # Over the cap: start again from the last lines, not from nothing.
+            fh.write("".join(x + "\n" for _n, x in list(_LOG_LINES)) if big
+                     else line + "\n")
+    except OSError:
+        pass            # the reason is still kept in memory
+
+
+def _keep_log(stream, path: str) -> None:
+    global _LOG_SEQ
+    try:
+        for raw in iter(stream.readline, b""):
+            line = raw.decode("utf-8", "replace").rstrip()[:600]
+            if not line:
+                continue
+            with _LOG_LOCK:
+                _LOG_SEQ += 1
+                _LOG_LINES.append((_LOG_SEQ, line))
+                _write_log(line, path)
+    except (OSError, ValueError):
+        pass
+
+
+def load_reason(since: int = 0) -> str:
+    """Why the server's log says a load failed, in plain words; "" if it does
+    not say. Only lines written after `since` (a `log_mark()`) are read."""
+    with _LOG_LOCK:
+        lines = [x for n, x in _LOG_LINES if n > since]
+    text = "\n".join(lines).lower()
+    for pattern, words in _REASONS:
+        if re.search(pattern, text):
+            return words
+    for line in reversed(lines):
+        if re.search(r"level=error|\berror\b", line, re.IGNORECASE):
+            found = re.search(r'(?:err|error|msg)="([^"]+)"', line)
+            return "Ollama said: " + (found.group(1) if found else line)[:160]
+    return ""
+
+
+def log_mark() -> int:
+    with _LOG_LOCK:
+        return _LOG_SEQ
+
+
+def _why_from_log(since: int) -> str:
+    reason = load_reason(since)
+    if not reason:
+        return ""
+    return f": {reason}. Details are in {log_path()}"
+
+
 def _child_env(port: int) -> dict:
     """What the mode's own `ollama serve` inherits. Windows needs its own
     variables and the model folder, so they come from jarvis_child_env (the
@@ -696,10 +785,15 @@ def server_start(port: int = BIG_PORT, *, pause=None) -> dict:
                 "why": ("the everyday lane would not pause, so the three-card "
                         "server was NOT started: " + (why or "a lane is still resident"))}
     env = _child_env(port)
+    mark = log_mark()
     try:
         proc = subprocess.Popen(["ollama", "serve"], env=env,
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if getattr(proc, "stdout", None) is not None:
+            reader = threading.Thread(target=_keep_log, args=(proc.stdout, log_path()),
+                                      name="three-card-ollama-log", daemon=True)
+            reader.start()
     except Exception as exc:
         return {"ok": False, "url": url, "owned": False,
                 "why": f"could not start the three-card Ollama ({type(exc).__name__})"}
@@ -713,14 +807,16 @@ def server_start(port: int = BIG_PORT, *, pause=None) -> dict:
                     "paused": paused}
         if proc.poll() is not None:
             return {"ok": False, "url": url, "owned": False,
-                    "why": "the three-card Ollama stopped as soon as it started"}
+                    "why": ("the three-card Ollama stopped as soon as it started"
+                            + _why_from_log(mark))}
         time.sleep(0.5)
     try:
         proc.terminate()
     except Exception:
         pass
     return {"ok": False, "url": url, "owned": False,
-            "why": "the three-card Ollama did not answer within 30 seconds"}
+            "why": "the three-card Ollama did not answer within 30 seconds"
+                   + _why_from_log(mark)}
 
 
 def server_stop() -> dict:
@@ -972,11 +1068,13 @@ def load_coder(*, url_for: Callable[[int], str] = _url, port: int = BIG_PORT,
     # `keep_alive` is named ONLY when the caller asked for one: every other
     # caller makes the exact `load(...)` call it made before 2026-11-22, which
     # also keeps every suite that stands `load` in working unchanged.
+    mark = log_mark()
     loaded_now = (load(url, m.model, ctx_wanted) if keep_alive is None
                   else load(url, m.model, ctx_wanted, keep_alive=keep_alive))
     if not loaded_now:
         return {"ok": False, "why": f"the three-card Ollama on port {port} did not load "
-                                    f"{m.model}", "proof": []}
+                                    f"{m.model}" + _why_from_log(mark),
+                "proof": []}
     rows = _settle(url, m.model, gone=False)
     row = _row_for(rows, m.model)
     if row is None:

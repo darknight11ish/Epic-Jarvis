@@ -44,6 +44,49 @@ class FloatingTalkTest {
     }
 
     @Test
+    fun `with the PC out of reach the microphone stays shut, as on Home`() {
+        fun away(hears: Boolean) = FloatingTalk.refusal(
+            phoneLocked = false, appWouldLock = false, micAllowed = true, pcAnswered = true,
+            canTalk = false, cannotWhy = "why", linkUp = false, phoneHearsAway = hears,
+        )
+        assertEquals(FloatingTalk.NO_PC, away(false))
+        // The owner's offline speech on this phone: the talk button works there too.
+        assertNull(away(true))
+        assertTrue(service.contains("phoneHearsAway = PhoneSpeechRules.micWithoutLink("))
+    }
+
+    @Test
+    fun `outside Live the figure acts out this phone's own turn`() {
+        fun now(calm: Boolean = true, hearing: Boolean = false, thinking: Boolean = false, speaking: Boolean = false) =
+            FloatingTalk.working(calm, hearing, thinking, speaking)
+        assertEquals(FloatingTalk.Live.LISTENING, now(hearing = true))
+        assertEquals(FloatingTalk.Live.THINKING, now(thinking = true))
+        assertEquals(FloatingTalk.Live.SPEAKING, now(thinking = true, speaking = true))
+        assertNull(now())
+        // A card, an error or a cut link is never covered.
+        assertNull(now(calm = false, thinking = true))
+    }
+
+    @Test
+    fun `the service behind the figure stops once nothing wants it`() {
+        assertTrue(FloatingTalk.stillWanted(true, iconOn = true, hanging = false, hangClosed = false))
+        assertTrue(FloatingTalk.stillWanted(true, iconOn = false, hanging = true, hangClosed = false))
+        // Not read yet: not a reason to stop.
+        assertTrue(FloatingTalk.stillWanted(true, iconOn = false, hanging = null, hangClosed = false))
+        assertFalse(FloatingTalk.stillWanted(true, iconOn = false, hanging = false, hangClosed = false))
+        assertFalse(FloatingTalk.stillWanted(true, iconOn = false, hanging = true, hangClosed = true))
+        assertFalse(FloatingTalk.stillWanted(false, iconOn = true, hanging = true, hangClosed = false))
+        assertTrue(service.contains("FloatingTalk.stillWanted("))
+    }
+
+    @Test
+    fun `the listening line is put beside the figure, never over it`() {
+        val chip = service.substringAfter("private fun showListening(").substringBefore("private fun hideListening(")
+        assertTrue(chip.contains("placeBeside(view)"))
+        assertFalse(chip.contains("Gravity.BOTTOM"))
+    }
+
+    @Test
     fun `only a long stretch of exact silence reads as a muted microphone`() {
         assertTrue(FloatingTalk.heardNothing(0f, 2_000L))
         assertFalse(FloatingTalk.heardNothing(0f, 200L))

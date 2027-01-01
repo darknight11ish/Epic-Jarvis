@@ -138,6 +138,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
@@ -1730,7 +1731,8 @@ fun HomeScreen(
         // away (HomeStatus.kt). The signs below are never folded into it.
         HomeStatusBlock(state, actions, lean, keyboardUp = imeVisible)
         // The mode that is on, the same as on the PC. A tap opens Modes.
-        if (!chatOnly && !lean) state.modeChip?.let { words ->
+        // Not while typing: the room is for the conversation.
+        if (!chatOnly && !lean && !imeVisible) state.modeChip?.let { words ->
             Row(
                 Modifier.padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1818,6 +1820,21 @@ fun HomeScreen(
             if (peekChat) landOnNewest(listState)
         }
 
+        // A card that arrives while Atlas is still answering is shown from its
+        // TOP, and the reply is not followed while any card waits (field test
+        // 2026-12-31: following "Thinking" pushed the card's words off the
+        // screen, leaving only Deny and Approve). What is approved must be
+        // readable first.
+        val cardWaiting by rememberUpdatedState(state.pending.isNotEmpty())
+        val newestCard = state.pending.lastOrNull()?.id
+        LaunchedEffect(newestCard) {
+            val id = newestCard ?: return@LaunchedEffect
+            if (state.streaming && state.focusApproval == null) {
+                if (state.makeRoomForApprovals && fold == Fold.NONE) fold = Fold.APPROVALS
+                scrollToKey(listState, id, fromTop = true)
+            }
+        }
+
         val listPadPx = with(LocalDensity.current) { 14.dp.roundToPx() }
         LaunchedEffect(state.streaming, state.followReply, state.focusApproval) {
             if (!state.streaming || !state.followReply || state.focusApproval != null) {
@@ -1842,7 +1859,7 @@ fun HomeScreen(
                         (info.afterContentPadding - listPadPx).coerceAtLeast(0)
                 }
             }.collect { overhang ->
-                if (handsOn || overhang <= 0) return@collect
+                if (handsOn || overhang <= 0 || cardWaiting) return@collect
                 if (overhang == Int.MAX_VALUE) {
                     listState.scrollToItem(listState.layoutInfo.totalItemsCount - 1)
                 } else {
@@ -4818,7 +4835,10 @@ private fun NavItem(
                 label,
                 // No letter spacing: six buttons share the width, and the tracked
                 // label cut "Reminders" short on a phone (the 2026-11-30 audit).
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
+                // Its own small size, for the same reason.
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp,
+                ),
                 color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -6709,10 +6729,17 @@ private fun Composer(
             )
         }
     }
+    // Whether the keyboard is up: things below are shorter or put away then.
+    val stripIme = WindowInsets.ime
+    val stripDensity = LocalDensity.current
+    val typing by remember(stripIme, stripDensity) {
+        derivedStateOf { stripIme.getBottom(stripDensity) > 0 }
+    }
     // "How full is this chat" (2026-12-13, net/ChatFullness.kt): one quiet
     // line, counted from this phone's own history, and near the end a way to
     // start fresh carrying a short summary.
-    state.chatFullness?.let { line ->
+    // Put away while typing, unless it is offering the fresh start.
+    if (!typing || state.freshSummary) state.chatFullness?.let { line ->
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 line,
@@ -6778,11 +6805,6 @@ private fun Composer(
     VoiceStrips(state, actions)
     // With the keyboard up the staged strips are one short line (field test
     // 2026-12-24 round 3: they hid the typing box and Send).
-    val stripIme = WindowInsets.ime
-    val stripDensity = LocalDensity.current
-    val typing by remember(stripIme, stripDensity) {
-        derivedStateOf { stripIme.getBottom(stripDensity) > 0 }
-    }
     // A picture waiting to go with the next question. Remove drops it.
     if (state.pictureBusy) {
         VoiceStrip("Preparing the picture…", tone = chrome.textMid)
@@ -8250,7 +8272,7 @@ private fun HomeMoreModes(
         // marker still appears above the box while a temporary chat is on;
         // starting or ending it happens here now.
         MoreRow(
-            if (state.temporary) TemporaryChat.END else TemporaryChat.START,
+            if (state.temporary) TemporaryChat.END_NAMED else TemporaryChat.START,
             enabled = !state.streaming,
         ) { onDismiss(); actions.onToggleTemporary() }
 

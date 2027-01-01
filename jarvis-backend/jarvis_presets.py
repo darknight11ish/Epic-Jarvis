@@ -2610,6 +2610,11 @@ def _startup_check_in_background() -> None:
     _LAST_RECONCILE = dict(got) if isinstance(got, dict) else {
         "changed": False, "lane": "", "preset": "",
         "why": "the start-up check answered nothing"}
+    if _LAST_RECONCILE.get("startup_error"):
+        # The fuller sentence: what failed, and what was put back afterwards.
+        p = by_id(_LAST_RECONCILE.get("preset"))
+        _record_load(p.view().get("title") if p else _LAST_RECONCILE.get("preset"),
+                     False, _LAST_RECONCILE.get("why"))
     try:
         if _LAST_RECONCILE.get("changed"):
             print("  presets    " + str(_LAST_RECONCILE.get("why") or ""))
@@ -3858,6 +3863,26 @@ def _default_adopt(ref: str):
 
 _LOADING: dict = {}
 
+#: How the last load ended, for "is the preset loaded": {"title", "ok", "why",
+#: "at"}. Every road writes it (screen, chat, start-up); kept in memory only.
+_LAST_LOAD: dict = {}
+
+
+def load_report() -> Optional[dict]:
+    """The load in progress, else the last one that ended, else None."""
+    if _LOADING:
+        return {"state": "loading", "title": _LOADING.get("title"), "at": 0}
+    if not _LAST_LOAD:
+        return None
+    return dict(_LAST_LOAD, state="ready" if _LAST_LOAD.get("ok") else "failed")
+
+
+def _record_load(title, ok: bool, why: str = "") -> None:
+    import time
+    _LAST_LOAD.clear()
+    _LAST_LOAD.update({"title": str(title or ""), "ok": ok, "why": str(why or ""),
+                       "at": time.time()})
+
 
 def loading() -> Optional[dict]:
     """{"title", "started", "usual_seconds"} while a preset is applying."""
@@ -3929,6 +3954,7 @@ class _Loading:
     def __init__(self, preset_id, *, timed: bool):
         self.pid, self.timed, self.ok = str(preset_id or ""), timed, False
         self.failed = False
+        self.why = ""
 
     def __enter__(self):
         import time
@@ -3945,6 +3971,10 @@ class _Loading:
         self.ok = code == 200 and bool((body or {}).get("changed"))
         # 202 is a card still waiting: nothing has failed yet.
         self.failed = code not in (200, 202) or (body or {}).get("ok") is False
+        if self.failed:
+            body = body or {}
+            self.why = str(body.get("error") or body.get("reason")
+                           or body.get("message") or "").strip()
 
     def __exit__(self, *exc):
         import json
@@ -3952,6 +3982,10 @@ class _Loading:
         started = _LOADING.get("started")
         title = _LOADING.get("title")
         _LOADING.clear()
+        if exc[0] is not None:
+            _record_load(title, False, f"{exc[0].__name__} while loading")
+        elif self.ok or self.failed:
+            _record_load(title, self.ok, self.why)
         if started and time.time() - started >= TELL_AFTER_SECONDS:
             if self.ok:
                 _tell_loaded(f'The "{title}" preset is ready.')

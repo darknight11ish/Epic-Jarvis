@@ -277,7 +277,8 @@ open class JarvisBoardWidget(private val slot: Int) : GlanceAppWidget() {
                 if (b.note.isNotEmpty()) Text(b.note, maxLines = 1, style = small(palette.TextMuted))
             }
             is JarvisWidgets.Block.Items -> {
-                Text(b.label, maxLines = 1, style = small(palette.TextMuted))
+                // Blank when the widget's heading already says it.
+                if (b.label.isNotEmpty()) Text(b.label, maxLines = 1, style = small(palette.TextMuted))
                 for ((words, whenWords) in b.items) {
                     Text(
                         if (whenWords.isEmpty()) words else "$whenWords  $words",

@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-30",
+ "checked": "2026-12-31",
  "note": "Only things tried on a real PC or phone count. No row means not tested. Add a row after a real run; see README.md.",
  "live": {
   "read_from": "docs/LIVE-CHAT-PARITY-2026-12-22.md",
@@ -214,9 +214,9 @@
    },
    "phone": {
     "result": "passed",
-    "date": "2026-12-21",
-    "source": "docs/FIELD-TEST-2026-12-21.md row 9",
-    "note": "Asked the time from the phone and got the right answer."
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "Typed questions were answered, including one sent after reconnecting."
    }
   },
   "coming-up": {
@@ -228,9 +228,9 @@
    },
    "phone": {
     "result": "partly",
-    "date": "2026-10-31",
-    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 19",
-    "note": "A to-do was added and removed on the phone; timers and reminders were not tried there."
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "Timers fired; a short \"remind me\" phrase was handled inconsistently."
    }
   },
   "focus": {
@@ -244,9 +244,9 @@
   "widgets": {
    "phone": {
     "result": "partly",
-    "date": "2026-10-31",
-    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 21",
-    "note": "Tried once on an early build; not retried on the installed app."
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "Custom and timer widgets worked; a countdown froze and one button was dropped."
    }
   },
   "jobs": {
@@ -307,10 +307,10 @@
   },
   "phone-tiles": {
    "phone": {
-    "result": "passed",
-    "date": "2026-10-30",
-    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 83",
-    "note": "Changed a quick-settings tile and put it back."
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "The Live tile works; the briefing tile opened the wrong place."
    }
   },
   "phone-screen-rate": {
@@ -530,9 +530,9 @@
   "phone-floating": {
    "phone": {
     "result": "partly",
-    "date": "2026-10-11",
-    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 82",
-    "note": "The floating-face setting page was read; not turned on."
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "Appears, drags and runs Live; shows nothing for other work and covers its face while listening."
    }
   },
   "settings-entry": {
@@ -541,6 +541,12 @@
     "date": "2026-10-12",
     "source": "docs/FIELD-TEST-2026-10-12-TOPUP-2.md row settings-entry",
     "note": "Settings opened from the gear and read whole."
+   },
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "Settings search and groups worked; not every page was read."
    }
   },
   "galaxy": {
@@ -635,6 +641,12 @@
     "date": "2026-10-13",
     "source": "docs/FIELD-TEST-2026-10-13-DESKTOP.md row notifications",
     "note": "The page was read; no notification was sent."
+   },
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "A finished timer showed with Snooze and Stop; other kinds were not tried."
    }
   },
   "first-run": {
@@ -707,10 +719,10 @@
   },
   "connection": {
    "phone": {
-    "result": "partly",
-    "date": "2026-12-21",
-    "source": "docs/FIELD-TEST-2026-12-21.md row 14",
-    "note": "The status line wrongly said the model was not running."
+    "result": "passed",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "The phone noticed it was offline and reconnected by itself."
    }
   },
   "story-desk": {
@@ -719,6 +731,54 @@
     "date": "2026-12-30",
     "source": "docs/FIELD-TEST-STORY-DESK-2026-12-30.md",
     "note": "Writing, checking and the Word file worked. Four faults found; fixes are being built. Recording not tried."
+   }
+  },
+  "talk-button": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "Hold-to-talk from the floating face heard a computer voice; the Home talk button was not tried."
+   }
+  },
+  "voice-training": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "Trained with a computer voice and saved; not tried with a person."
+   }
+  },
+  "live": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "Answered and stopped properly, but heard its own reply and claimed a reminder it never made."
+   }
+  },
+  "chat-fullness": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "The fullness line and \"Start fresh with a summary\" appeared and ran."
+   }
+  },
+  "approvals": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "Deny worked; the card did not clearly say what would change."
+   }
+  },
+  "past-approvals": {
+   "phone": {
+    "result": "partly",
+    "date": "2026-12-31",
+    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "note": "A denied card was listed."
    }
   }
  },

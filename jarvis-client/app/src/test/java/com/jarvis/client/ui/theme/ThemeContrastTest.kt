@@ -74,7 +74,7 @@ class ThemeContrastTest {
         val claims = listOf(
             Claim(Themes.REACTOR, "textHi", Themes.REACTOR.textHi, 14.32f),
             Claim(Themes.REACTOR, "textMid", Themes.REACTOR.textMid, 6.91f),
-            Claim(Themes.REACTOR, "textLo", Themes.REACTOR.textLo, 4.57f),
+            Claim(Themes.REACTOR, "textLo", Themes.REACTOR.textLo, 5.88f),
             Claim(Themes.REACTOR, "hairlineFocus", Themes.REACTOR.hairlineFocus, 3.68f),
 
             Claim(Themes.DAYLIGHT, "textHi", Themes.DAYLIGHT.textHi, 15.88f),

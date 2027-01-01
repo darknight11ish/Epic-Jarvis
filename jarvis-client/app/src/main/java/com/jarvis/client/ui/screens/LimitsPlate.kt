@@ -377,7 +377,10 @@ internal fun LimitRow(
             color = chrome.textHi,
             modifier = Modifier.semantics { heading() },
         )
-        Text(row.words, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+        // A switch says On or Off beside itself, so nothing is repeated here.
+        if (!Limits.switchSaysItAll(row)) {
+            Text(Limits.valueWords(row), style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+        }
         if (row.note.isNotBlank()) {
             Text(row.note, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
         }

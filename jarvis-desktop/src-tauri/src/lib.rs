@@ -29,6 +29,7 @@ pub mod asks_first;
 pub mod attention;
 pub mod autostart;
 pub mod card_prefs;
+pub mod env_repair;
 pub mod mic_press;
 pub mod read_aloud;
 // The typed answer's layout (2026-11-25; jarvis_answer_style.py, GET/POST
@@ -1219,6 +1220,14 @@ fn tell_refused_hotkeys(app: &tauri::AppHandle, refused: &[(String, String)], su
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // First, before any thread exists: an app started by an update can be
+    // missing the owner's Windows settings (env_repair.rs).
+    let restored = env_repair::restore();
+    if restored > 0 {
+        logfile::log(&format!(
+            "[jarvis] put back {restored} Windows settings this app was started without"
+        ));
+    }
     // Feasibility I99: before anything else can panic, so a panic during
     // setup (single-instance handling, plugin registration, window
     // creation - all of it, above) leaves a note behind too. Never changes

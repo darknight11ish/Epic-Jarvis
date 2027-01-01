@@ -3526,8 +3526,8 @@ class MainActivity : FragmentActivity() {
         }
 
         // "Talk about this in Live": the shared text waits on the Live
-        // screen as a "Shared text" chip, and Live starts (once unlocked).
-        // Nothing is sent until the owner taps Send there.
+        // screen as a "Shared text" chip. Live does NOT start by itself (see
+        // below), and nothing is sent until the owner taps Send there.
         var liveSharedHeld by rememberSaveable { mutableStateOf<String?>(null) }
         LaunchedEffect(liveSharedText.value) {
             val text = liveSharedText.value ?: return@LaunchedEffect
@@ -3576,6 +3576,9 @@ class MainActivity : FragmentActivity() {
         LaunchedEffect(openBriefingRequested.value) {
             if (!openBriefingRequested.value) return@LaunchedEffect
             openBriefingRequested.value = false
+            // The briefing itself, not the top of the page.
+            pendingSection = "briefing"
+            pendingSectionScreen = Screen.BRAIN.name
             nav.resetTo(Screen.HOME)
             nav.go(Screen.BRAIN)
         }

@@ -718,7 +718,7 @@
         "$value": "#8e99a9",
         "$extensions": {
           "phone": {
-            "$value": "#6e8397",
+            "$value": "#8296aa",
             "reason": "the desktop's text tier is tuned for a transparent window over any wallpaper"
           }
         }

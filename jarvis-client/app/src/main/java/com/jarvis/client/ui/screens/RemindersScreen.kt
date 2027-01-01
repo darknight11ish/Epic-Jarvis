@@ -6,6 +6,8 @@ import com.jarvis.client.ui.theme.LocalAccent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -102,6 +104,7 @@ import kotlinx.coroutines.launch
  * timer counts down once a second from what the PC last said, never from a
  * clock this phone keeps.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RemindersScreen(
     /** The link is live and not stale: every write is held until it is (rule 4). */
@@ -279,7 +282,13 @@ internal fun RemindersScreen(
             } else {
                 null
             },
-            trailing = { Quiet("Refresh", onClick = { reads += 1 }) },
+            // Not on Today: each block there has its own Refresh, and this one
+            // does not re-read them.
+            trailing = if (tab == Reminders.TAB_TODAY) {
+                null
+            } else {
+                { Quiet("Refresh", onClick = { reads += 1 }) }
+            },
         )
 
         Column(
@@ -295,10 +304,12 @@ internal fun RemindersScreen(
             // reads as the ordinary action and the other as an afterthought.
             // Tapping the one already on show does nothing, and a screen reader
             // is told which one that is.
-            Row(
+            // A FlowRow: with large text a button moves to the next line rather
+            // than breaking a word in two ("Remind / ers").
+            FlowRow(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Reminders.TABS.forEach { name ->
                     val open = { tab = name }
@@ -473,12 +484,6 @@ internal fun RemindersScreen(
                     // ---------------------------------------------- the reminders ---
                     Section(Schedule.TITLE) {
                         Plate {
-                            Text(
-                                Reminders.JOBS_UNDER,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = chrome.textLo,
-                            )
-                            Gap(6)
                             PhoneRingsRow()
                             Gap(6)
                             if (privateHidden) HiddenWordsRow(showPrivateBusy, onShowPrivate)
@@ -562,6 +567,14 @@ internal fun RemindersScreen(
                                     )
                                 }
                             }
+                            // The explanation goes under the list, so the times
+                            // and buttons are what you see first.
+                            Gap(8)
+                            Text(
+                                Reminders.JOBS_UNDER,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = chrome.textLo,
+                            )
                         }
                     }
                     // Place reminders (2026-12-12): kept and watched on this phone only.
