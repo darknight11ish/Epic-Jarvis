@@ -189,6 +189,8 @@ object FocusPresets {
     const val WHY = "What it is for:"
     const val COST = "What it costs:"
     const val WORSE = "What it is worse at:"
+    /** The PC's own two or three sentences on why this model was picked (2026-12-20). */
+    const val WHY_MODEL = "Why this model:"
     /** The row's unit; the short form the owner asked to see (`38.1 tok/s`). */
     const val TOK_S = "tok/s"
     /**
@@ -319,6 +321,8 @@ object FocusPresets {
         val apply: Apply,
         /** The memory-size slider's measured stops (2026-12-02), or null when the preset has none. */
         val windows: Windows? = null,
+        /** Two or three plain sentences on why this model, with only the deciding numbers; "" when the PC sends none. */
+        val whyModel: String = "",
     )
 
     /** One measured memory size: [ctx] tokens, its short [label] ("64K") and the PC's plain [words]. */
@@ -440,6 +444,7 @@ object FocusPresets {
                 heavyWords = o.str("heavy_words").orEmpty(),
                 apply = apply,
                 windows = parseWindows(o.obj("windows")),
+                whyModel = o.str("why_model").orEmpty(),
             )
         }
         if (presets.isEmpty()) return null

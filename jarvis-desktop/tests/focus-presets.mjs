@@ -186,6 +186,9 @@ await check("the card lists every contract preset with its own words and details
     assert.equal(details.get("Context"), `${source.context.toLocaleString("en-US")} tokens`);
     assert.equal(details.get("Cost"), source.cost);
     assert.equal(details.get("Worse at"), source.worse);
+    // 2026-12-20: every preset carries a "Why this model" line, shown beside the model.
+    assert.ok(source.why_model && source.why_model.includes("Atlas"), source.id);
+    assert.equal(details.get("Why this model"), source.why_model);
   }
 });
 

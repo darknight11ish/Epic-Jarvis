@@ -191,7 +191,9 @@ function detailsOf(row) {
   const context = contextWords(row && row.context);
   const cost = field(row, ["cost", "cost_words", "costs"]);
   const worse = field(row, ["worse", "worse_at", "worseAt", "worse_words"]);
+  const whyModel = field(row, ["why_model", "whyModel"]);
   if (model) out.push({ label: "Model", value: model });
+  if (whyModel) out.push({ label: "Why this model", value: whyModel });
   if (lane) out.push({ label: "Lane", value: lane });
   if (context) out.push({ label: "Context", value: context });
   if (cost) out.push({ label: "Cost", value: cost });
