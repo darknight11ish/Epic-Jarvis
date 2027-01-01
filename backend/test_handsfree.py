@@ -23,6 +23,13 @@ WHAT IS PROVED HERE, and what is not:
     other byte (comments, order) alone;
   * a waiting card is announced as `handsfree_card` with the card's OWN notice
     words, and the announcement approves nothing;
+  * a spoken approval is refused unless the voice check is switched on in
+    owner-only mode AND a print was found AND a voice-ID model can compare it:
+    broad/other modes fail closed before any words, a print that could not be
+    compared gets its real reason, turning hands-free on is refused while the
+    voice check is off or not owner-only, the read-out only invites a yes when
+    that check can actually run, and the default path passes the owner
+    embedder;
   * one spoken clip answers ONE card: the words are transcribed on the PC,
     the OWNER'S VOICE IS CHECKED FIRST (a stranger's clip never becomes words),
     a closed vocabulary decides, the 60-second window is enforced, an unclear
@@ -53,6 +60,7 @@ import tempfile
 import traceback
 import types
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
@@ -79,6 +87,7 @@ require_shipped("jarvis_handsfree.py", "jarvis_card_words.py")
 
 import jarvis_handsfree as HF  # noqa: E402
 import jarvis_card_words as CW  # noqa: E402
+import jarvis_voice as V  # noqa: E402
 
 try:
     import tomllib
@@ -115,18 +124,21 @@ def _wav(_raw):
     return SAMPLES, RATE
 
 
-class _Verdict:
-    def __init__(self, is_owner, reason=""):
-        self.is_owner = is_owner
-        self.reason = reason
+def _real_verdict(is_owner, reason="", mode="owner", voice_print="general"):
+    """A REAL `jarvis_voice.Verdict`, in the shape `verify()` returns on an
+    owner-mode pass: mode "owner" and the label of the print that decided it.
+    Broad mode and a no-print refusal pass their own mode/voice_print, so the
+    approval path is tested against the real object, not a stand-in class."""
+    return V.Verdict(is_owner=is_owner, mode=mode, voice_print=voice_print,
+                     reason=reason)
 
 
 def owner_voice(_samples, _rate):
-    return _Verdict(True)
+    return _real_verdict(True, "recognised")
 
 
 def stranger_voice(_samples, _rate):
-    return _Verdict(False, "does not match the owner's voice print")
+    return _real_verdict(False, "does not match the owner's voice print")
 
 
 class _Row(dict):
@@ -197,7 +209,7 @@ class _Ordered:
 
     def set_heard(self, heard, verdict=None):
         self._heard = heard
-        self._verdict = verdict or _Verdict(True)
+        self._verdict = verdict or _real_verdict(True, "recognised")
         return self
 
 
@@ -211,8 +223,31 @@ def _off():
     HF._clear()
 
 
+def _voice_cfg(*, mode=None, enabled=None):
+    """Change `[voice]` in this suite's OWN temporary copy (never the owner's),
+    then reload the real reader. Restore with `mode="owner", enabled=True`."""
+    p = _CONFIG / "jarvis-framework.toml"
+    lines = p.read_text(encoding="utf-8").splitlines(keepends=True)
+    inside = False
+    for i, line in enumerate(lines):
+        s = line.strip()
+        if s == "[voice]":
+            inside = True
+            continue
+        if inside and s.startswith("[") and s.endswith("]"):
+            break
+        if not inside:
+            continue
+        if mode is not None and s.startswith("mode ="):
+            lines[i] = f'mode = "{mode}"\n'
+        elif enabled is not None and s.startswith("enabled ="):
+            lines[i] = f"enabled = {str(bool(enabled)).lower()}\n"
+    p.write_text("".join(lines), encoding="utf-8")
+    HF._reload()
+
+
 def _answer(heard, *, verdict=None, decide_answer=True, has_print=True,
-            card="c1", now=None, readout=True, rows=None):
+            card="c1", now=None, readout=True, rows=None, verify=None):
     """One whole answer through the real route function, with stand-ins."""
     rec = _Ordered(decide_answer).set_heard(heard, verdict)
     gate = _Gate(rows if rows is not None else [row(card)])
@@ -220,7 +255,7 @@ def _answer(heard, *, verdict=None, decide_answer=True, has_print=True,
         HF.read_out(gate.rows[0], now=now, gate=gate)
     code, out = HF.answer(card, CLIP, RATE, gate=gate, decide=rec.decide,
                           stamp=rec.stamp, transcribe=rec.transcribe,
-                          verify=rec.verify, has_print=lambda: has_print,
+                          verify=verify or rec.verify, has_print=lambda: has_print,
                           read_wav=_wav, now=now)
     return code, out, rec, gate
 
@@ -280,6 +315,58 @@ def t_on_is_one_ask_card_and_only_that_card_turns_it_on():
     code, out = HF.request_enabled(True, gate=again)
     eq("ON already on asks nobody", again.calls, [])
     eq("ON already on still answers 200", code, 200)
+    _off()
+
+
+def t_hands_free_refuses_to_turn_on_while_the_voice_check_is_not_owner_only():
+    """Broad mode (+ an unknown mode, and the voice check switched off) must
+    not let hands-free turn on with a voice-check promise it cannot keep."""
+    _off()
+    _voice_cfg(mode="owner", enabled=True)
+    try:
+        for label, kwargs, needle in (
+                ("broad mode", {"mode": "broad", "enabled": True}, "any voice"),
+                ("any other voice mode", {"mode": "strict", "enabled": True},
+                 "not owner-only"),
+                ("the voice check switched off",
+                 {"mode": "owner", "enabled": False}, "switched off")):
+            _voice_cfg(**kwargs)
+            checker = _Checker(allowed=True)
+            code, out = HF.request_enabled(True, gate=checker)
+            eq(f"turning hands-free on is refused in {label}", code, 409)
+            eq(f"... and raises no card in {label}", checker.calls, [])
+            eq(f"... and leaves hands-free off in {label}", HF.enabled(), False)
+            check(f"... with a clear reason in {label}",
+                  needle in out.get("error", ""), out)
+        _voice_cfg(mode="owner", enabled=True)
+        checker = _Checker(allowed=True)
+        code, out = HF.request_enabled(True, gate=checker)
+        eq("with the voice check back in owner mode, ON raises its card", code, 200)
+        eq("... and turns the mode on", HF.enabled(), True)
+    finally:
+        _voice_cfg(mode="owner", enabled=True)
+    _off()
+
+
+def t_the_enable_card_and_settings_detail_state_the_real_condition():
+    _off()
+    _voice_cfg(mode="owner", enabled=True)
+    checker = _Checker(allowed=False, reason="the owner said no")
+    code, out = HF.request_enabled(True, gate=checker)
+    eq("the enable card is still one ask-tier handsfree card", len(checker.calls), 1)
+    prompt = checker.calls[0]["prompt"]
+    check("the enable card says a spoken answer needs owner-only mode and a trained print",
+          "owner-only" in prompt and "voice print" in prompt
+          and "no print" in prompt, prompt)
+    check("... and says broad mode refuses a spoken answer",
+          "broad mode" in prompt and "refused" in prompt, prompt)
+    check("the settings detail states the same real condition",
+          "owner-only" in HF.DETAIL and "voice print" in HF.DETAIL
+          and "broad mode" in HF.DETAIL
+          and "turning hands-free on is refused while the voice check is off or not owner-only"
+          in HF.DETAIL, HF.DETAIL)
+    code, body = HF.handle_get(HF.PATH)
+    eq("the read carries that detail", body["detail"], HF.DETAIL)
     _off()
 
 
@@ -370,23 +457,27 @@ def t_the_read_out_says_who_and_what():
 
 def t_the_read_out_carries_the_cards_own_words():
     _on()
-    gate = _Gate([row("c9", "send_text_message")])
-    payload = HF.read_out(gate.pending()[0], now=1000.0, gate=gate)
-    eq("the read-out names the card", payload["card_id"], "c9")
-    eq("the read-out names the action", payload["action"], "send_text_message")
-    eq("the payload is exactly the frozen four fields",
-       sorted(payload), ["action", "card_id", "expires_in_sec", "say"])
-    check("the say starts with the card's own title",
-          payload["say"].startswith(CW.title_for("send_text_message")), payload["say"])
-    check("the say ends with the one sentence that says how to answer",
-          payload["say"].endswith(CW.HANDSFREE_ASK), payload["say"])
-    eq("the window is the whole minute", payload["expires_in_sec"], 60)
-    # A card with less time left than the window gets the shorter one: the
-    # spoken answer must never outlive the card it answers.
-    tight = HF.read_out(_Gate([row("c10", "send_text_message", expires_in=12)]).rows[0],
-                        now=1000.0, gate=_Gate([row("c10", "send_text_message")]))
-    ok = tight["expires_in_sec"] <= 12
-    check("a card with 12 seconds left gets at most 12", ok, tight["expires_in_sec"])
+    # The readiness gate itself is proved in
+    # t_the_read_out_invites_a_yes_only_when_the_voice_check_can_run; here we
+    # only ask what the read-out says when a spoken answer can be taken.
+    with mock.patch.object(HF, "_spoken_ready", lambda: (True, "")):
+        gate = _Gate([row("c9", "send_text_message")])
+        payload = HF.read_out(gate.pending()[0], now=1000.0, gate=gate)
+        eq("the read-out names the card", payload["card_id"], "c9")
+        eq("the read-out names the action", payload["action"], "send_text_message")
+        eq("the payload is exactly the frozen four fields",
+           sorted(payload), ["action", "card_id", "expires_in_sec", "say"])
+        check("the say starts with the card's own title",
+              payload["say"].startswith(CW.title_for("send_text_message")), payload["say"])
+        check("the say ends with the one sentence that says how to answer",
+              payload["say"].endswith(CW.HANDSFREE_ASK), payload["say"])
+        eq("the window is the whole minute", payload["expires_in_sec"], 60)
+        # A card with less time left than the window gets the shorter one: the
+        # spoken answer must never outlive the card it answers.
+        tight = HF.read_out(_Gate([row("c10", "send_text_message", expires_in=12)]).rows[0],
+                            now=1000.0, gate=_Gate([row("c10", "send_text_message")]))
+        ok = tight["expires_in_sec"] <= 12
+        check("a card with 12 seconds left gets at most 12", ok, tight["expires_in_sec"])
     HF._clear()
 
 
@@ -502,7 +593,7 @@ def t_a_card_that_was_never_read_out_cannot_be_answered():
 
 def t_a_stranger_is_refused_before_any_words_are_made():
     _on()
-    code, out, rec, _ = _answer("yes", verdict=_Verdict(False, "does not match"))
+    code, out, rec, _ = _answer("yes", verdict=_real_verdict(False, "does not match"))
     eq("a clip that is not the owner is refused", code, 403)
     eq("the sentence is the voice module's own", out["say"], HF.SAID_NOT_YOUR_VOICE)
     check("it never turns a stranger's voice into words",
@@ -516,14 +607,437 @@ def t_no_enrolled_voice_print_means_no_spoken_yes():
     _on()
     # No print enrolled: verify() is the voice module's own refusal, and the
     # module says why rather than falling back to words alone.
-    code, out, rec, _ = _answer("yes", verdict=_Verdict(False, "no enrolled voice profile"),
-                                has_print=False)
+    code, out, rec, _ = _answer(
+        "yes", verdict=_real_verdict(False, "no enrolled voice profile - run enrolment first",
+                                     voice_print=""), has_print=False)
     eq("with no voice print a yes is refused", code, 403)
     check("... and the sentence says how to fix it",
           "train my voice" in out["say"], out["say"])
+    check("... and no longer offers a 'say no' this path refuses too",
+          "say no" not in out["say"].lower(), out["say"])
     check("... and nothing was stamped or decided",
           [c for c in rec.calls if c[0] in ("stamp", "decide")] == [], rec.calls)
     _off()
+
+
+def t_broad_mode_and_another_voice_cannot_approve():
+    """AUDIT H-4: broad mode makes the REAL verify() say is_owner True for any
+    voice, with no print. The approval path must still refuse, before words."""
+    _on()
+    stranger = [0.25, -0.25] * 1600
+
+    def verify_any_voice(samples, rate):
+        with mock.patch.object(V, "_cfg",
+                               lambda k, d=None: "broad" if k == "mode" else d):
+            return V.verify(samples, sample_rate=rate)
+
+    with mock.patch.object(V, "_cfg",
+                           lambda k, d=None: "broad" if k == "mode" else d):
+        broad = V.verify(stranger, sample_rate=RATE)
+    check("the real voice check accepts any voice in broad mode, with no print",
+          broad.is_owner is True and broad.mode == "broad"
+          and broad.voice_print == "", broad)
+    gate = _Gate([row("c1")])
+    HF.read_out(gate.pending()[0], now=1000.0, gate=gate)
+    rec = _Ordered()
+    code, out = HF.answer("c1", CLIP, RATE, gate=gate, decide=rec.decide,
+                          stamp=rec.stamp, transcribe=rec.transcribe,
+                          verify=verify_any_voice, has_print=lambda: True,
+                          read_wav=_wav, now=1000.0)
+    eq("a broad-mode verdict is refused", code, 403)
+    eq("... with the honest broad-mode sentence", out["say"], HF.SAID_BROAD)
+    check("... that names any voice and does not send the owner to train",
+          "any voice" in out["say"] and "train my voice" not in out["say"], out["say"])
+    check("... and decides nothing: no words, no stamp, no decision",
+          [c[0] for c in rec.calls if c[0] in ("transcribe", "stamp", "decide")] == [],
+          rec.calls)
+    eq("... the card is still waiting", out["card_state"], "unchanged")
+    _off()
+
+
+def t_broad_mode_already_on_still_refuses_spoken_approvals():
+    _on()
+    try:
+        _voice_cfg(mode="broad")
+        code, out, rec, _ = _answer(
+            "yes", verdict=_real_verdict(True, "mode is broad: any voice is accepted",
+                                         mode="broad", voice_print=""))
+        eq("broad mode is refused even when hands-free was already on", code, 403)
+        eq("... with the broad-mode sentence", out["say"], HF.SAID_BROAD)
+        check("... and nothing was stamped or decided",
+              [c for c in rec.calls if c[0] in ("stamp", "decide")] == [], rec.calls)
+        code, out, rec, _ = _answer("yes", verdict=_real_verdict(True, "recognised"))
+        eq("an owner-mode verdict cannot pass while the config says broad", code, 403)
+        eq("... and it still gets the broad sentence", out["say"], HF.SAID_BROAD)
+        check("... and nothing was decided", [c for c in rec.calls
+                                             if c[0] in ("stamp", "decide")] == [], rec.calls)
+    finally:
+        _voice_cfg(mode="owner", enabled=True)
+    _off()
+
+
+def t_a_non_owner_or_missing_voice_mode_cannot_approve():
+    _on()
+    try:
+        for mode in ("strict", "very strict", "off"):
+            _voice_cfg(mode=mode)
+            code, out, rec, _ = _answer(
+                "yes", verdict=_real_verdict(True, "recognised", mode=mode))
+            eq(f"a verdict in mode {mode!r} is refused", code, 403)
+            eq(f"... with the not-owner-only sentence ({mode!r})",
+               out["say"], HF.SAID_NOT_OWNER_ONLY)
+            check(f"... and decides nothing ({mode!r})",
+                  [c for c in rec.calls if c[0] in ("stamp", "decide")] == [], rec.calls)
+        _voice_cfg(mode="owner")
+        for label, v in (("no mode at all", _real_verdict(True, "recognised", mode="")),
+                         ("a verdict without a mode field",
+                          types.SimpleNamespace(is_owner=True))):
+            code, out, rec, _ = _answer("yes", verdict=v)
+            eq(f"{label} cannot approve", code, 403)
+            eq(f"... and fails closed as not owner-only ({label})",
+               out["say"], HF.SAID_NOT_OWNER_ONLY)
+            check(f"... and decides nothing ({label})",
+                  [c for c in rec.calls if c[0] in ("stamp", "decide")] == [], rec.calls)
+    finally:
+        _voice_cfg(mode="owner", enabled=True)
+    _off()
+
+
+def t_no_voice_print_cannot_approve_even_with_an_owner_mode_verdict():
+    _on()
+    with mock.patch.object(V, "_cfg", lambda k, d=None: d), \
+            mock.patch.object(V, "find_profile", lambda mic="": (None, "")):
+        real = V.verify(SAMPLES, sample_rate=RATE)
+    check("the real voice check refuses owner mode with no profile",
+          real.is_owner is False and real.mode == "owner"
+          and "no enrolled voice profile" in real.reason, real)
+    code, out, rec, _ = _answer("yes", verdict=real, has_print=False)
+    eq("no print in owner mode cannot approve", code, 403)
+    eq("... with the no-print sentence", out["say"], HF.SAID_NO_PRINT)
+    check("... that tells the owner to train a voice",
+          "train my voice" in out["say"], out["say"])
+    check("... and stamps and decides nothing",
+          [c for c in rec.calls if c[0] in ("stamp", "decide")] == [], rec.calls)
+    # The print must be visible in the verdict too: a missing profile on disk
+    # still gets the training sentence, while a print found with no print label
+    # in the verdict is a "could not check" refusal, never "train my voice".
+    for label, v, hp, want in (
+            ("print found, verdict has no print label",
+             _real_verdict(True, "recognised", voice_print=""), True,
+             HF.SAID_VOICE_UNCHECKED),
+            ("no profile found", _real_verdict(True, "recognised"), False,
+             HF.SAID_NO_PRINT)):
+        code, out, rec, _ = _answer("yes", verdict=v, has_print=hp)
+        eq(f"{label} cannot approve", code, 403)
+        eq(f"... with the honest sentence ({label})", out["say"], want)
+        if hp:
+            check(f"... which does not tell the owner to train ({label})",
+                  "train my voice" not in out["say"], out["say"])
+        check(f"... decides nothing ({label})",
+              [c for c in rec.calls if c[0] in ("stamp", "decide")] == [], rec.calls)
+    _off()
+
+
+def t_a_valid_owner_mode_yes_with_a_print_still_approves():
+    _on()
+    v = _real_verdict(True, "recognised", mode="owner", voice_print="general")
+    check("the verdict is the real Verdict type, owner mode with a print",
+          isinstance(v, V.Verdict) and v.mode == "owner"
+          and v.voice_print == "general", v)
+    code, out, rec, _ = _answer("yes", verdict=v)
+    eq("a valid owner-mode yes still answers 200", code, 200)
+    eq("... and approves the card", out["decision"], "approved")
+    check("... stamping then deciding",
+          [c[0] for c in rec.calls if c[0] in ("stamp", "decide")]
+          == ["stamp", "decide"], rec.calls)
+    _off()
+
+
+def t_a_real_owner_mode_verify_yes_still_approves():
+    """The strongest form: the real `jarvis_voice.verify` runs with a semantic
+    stand-in embedder and an in-memory print, returns a real owner-mode
+    Verdict with a print label, and the route approves through the same gate."""
+    _on()
+    profile = V.VoiceProfile(embedder="test-owner-model", centroid=[1.0, 0.0, 0.0],
+                             threshold=0.35, samples=5)
+
+    class _OwnerEmbedder:
+        name = "test-owner-model"
+        semantic = True
+
+        def embed(self, audio):
+            return [1.0, 0.0, 0.0]
+
+    seen = []
+
+    def verify_owner(samples, rate):
+        with mock.patch.object(V, "_cfg", lambda k, d=None: d), \
+                mock.patch.object(V, "find_profile", lambda mic="": (profile, "general")):
+            got = V.verify(samples, embedder=_OwnerEmbedder(), sample_rate=rate,
+                           strong=False)
+        seen.append(got)
+        return got
+
+    gate = _Gate([row("c1")])
+    HF.read_out(gate.pending()[0], now=1000.0, gate=gate)
+    rec = _Ordered().set_heard("yes")
+    code, out = HF.answer("c1", CLIP, RATE, gate=gate, decide=rec.decide,
+                          stamp=rec.stamp, transcribe=rec.transcribe,
+                          verify=verify_owner, has_print=lambda: True,
+                          read_wav=_wav, now=1000.0)
+    check("the real voice check says owner, in owner mode, with a print label",
+          bool(seen) and isinstance(seen[0], V.Verdict) and seen[0].is_owner is True
+          and seen[0].mode == "owner" and seen[0].voice_print == "general", seen)
+    eq("a real owner-mode yes still answers 200", code, 200)
+    eq("... and approves the card", out["decision"], "approved")
+    check("... stamping then deciding through the same gate",
+          [c[0] for c in rec.calls if c[0] in ("stamp", "decide")]
+          == ["stamp", "decide"], rec.calls)
+    _off()
+
+
+def t_the_default_verify_path_passes_the_owner_embedder():
+    """`_verify_default` must give `jarvis_voice.verify` an embedder, as
+    `jarvis_speech` does. Without one, verify() uses the non-semantic spectral
+    fallback and refuses EVERY owner-mode yes as "no voice-ID model"."""
+    _on()
+    profile = V.VoiceProfile(embedder="default-path-model", centroid=[1.0, 0.0, 0.0],
+                             threshold=0.35, samples=5)
+
+    class _OwnerEmbedder:
+        name = "default-path-model"
+        semantic = True
+
+        def embed(self, audio):
+            return [1.0, 0.0, 0.0]
+
+    gate = _Gate([row("c1")])
+    HF.read_out(gate.pending()[0], now=1000.0, gate=gate)
+    rec = _Ordered().set_heard("yes")
+    with mock.patch.object(V, "_cfg", lambda k, d=None: d), \
+            mock.patch.object(V, "find_profile", lambda mic="": (profile, "general")), \
+            mock.patch.object(V, "EcapaEmbedder", lambda *a, **k: _OwnerEmbedder()), \
+            mock.patch.object(V, "strong_embedder", lambda primary=None: None):
+        code, out = HF.answer("c1", CLIP, RATE, gate=gate, decide=rec.decide,
+                              stamp=rec.stamp, transcribe=rec.transcribe,
+                              has_print=lambda: True, read_wav=_wav, now=1000.0)
+    eq("the default verify path uses the owner embedder and answers 200", code, 200)
+    eq("... and approves the card", out["decision"], "approved")
+    check("... stamping then deciding through the same gate",
+          [c[0] for c in rec.calls if c[0] in ("stamp", "decide")]
+          == ["stamp", "decide"], rec.calls)
+    _off()
+
+
+def t_a_print_that_could_not_be_compared_gets_the_real_reason():
+    """A print found + no model / wrong model / unreadable clip must not be
+    told to train a voice they already have when training cannot help."""
+    _on()
+    profile = V.VoiceProfile(embedder="test-owner-model", centroid=[1.0, 0.0, 0.0],
+                             threshold=0.35, samples=5)
+    # (a) a print is found, but no semantic voice-ID model is available.
+    with mock.patch.object(V, "_cfg", lambda k, d=None: d), \
+            mock.patch.object(V, "find_profile", lambda mic="": (profile, "general")):
+        no_model = V.verify(SAMPLES, sample_rate=RATE)
+    check("the real voice check says no voice-ID model, with a print found",
+          no_model.is_owner is False and no_model.mode == "owner"
+          and no_model.voice_print == "" and "no voice-ID model" in no_model.reason,
+          no_model)
+    code, out, rec, _ = _answer("yes", verdict=no_model, has_print=True)
+    eq("no voice-ID model cannot approve", code, 403)
+    eq("... with the install-the-model sentence", out["say"], HF.SAID_NO_MODEL)
+    check("... which does not tell the owner to train a voice they already have",
+          "train my voice" not in out["say"], out["say"])
+    check("... and decides nothing",
+          [c for c in rec.calls if c[0] in ("stamp", "decide")] == [], rec.calls)
+
+    # (b) a print was made with another embedder: training again IS the fix.
+    class _OtherEmbedder:
+        name = "other-model"
+        semantic = True
+
+        def embed(self, audio):
+            return [1.0, 0.0, 0.0]
+
+    with mock.patch.object(V, "_cfg", lambda k, d=None: d), \
+            mock.patch.object(V, "find_profile", lambda mic="": (profile, "general")):
+        mismatch = V.verify(SAMPLES, embedder=_OtherEmbedder(), sample_rate=RATE,
+                            strong=False)
+    check("the real voice check says the print was enrolled with another model",
+          mismatch.is_owner is False and mismatch.voice_print == ""
+          and "re-enrol" in mismatch.reason, mismatch)
+    code, out, rec, _ = _answer("yes", verdict=mismatch, has_print=True)
+    eq("a print/model mismatch cannot approve", code, 403)
+    eq("... with the train-again sentence", out["say"], HF.SAID_RETRAIN)
+    check("... which does say to train again",
+          "train my voice again" in out["say"], out["say"])
+    check("... and decides nothing",
+          [c for c in rec.calls if c[0] in ("stamp", "decide")] == [], rec.calls)
+
+    # (c) a print is found, but the clip could not be compared at all.
+    class _BrokenEmbedder:
+        name = "test-owner-model"
+        semantic = True
+
+        def embed(self, audio):
+            raise RuntimeError("unreadable audio")
+
+    with mock.patch.object(V, "_cfg", lambda k, d=None: d), \
+            mock.patch.object(V, "find_profile", lambda mic="": (profile, "general")):
+        unread = V.verify(SAMPLES, embedder=_BrokenEmbedder(), sample_rate=RATE,
+                          strong=False)
+    check("the real voice check could not compare the clip",
+          unread.is_owner is False and unread.voice_print == ""
+          and "clip too short or silent" in unread.reason, unread)
+    code, out, rec, _ = _answer("yes", verdict=unread, has_print=True)
+    eq("a print that could not be compared cannot approve", code, 403)
+    eq("... with the generic could-not-check sentence",
+       out["say"], HF.SAID_VOICE_UNCHECKED)
+    check("... which does not tell the owner to train",
+          "train my voice" not in out["say"], out["say"])
+    check("... and decides nothing",
+          [c for c in rec.calls if c[0] in ("stamp", "decide")] == [], rec.calls)
+    _off()
+
+
+def t_with_the_voice_check_off_a_spoken_answer_is_refused_honestly():
+    _on()
+    try:
+        _voice_cfg(mode="owner", enabled=False)
+        code, out, rec, _ = _answer(
+            "yes", verdict=_real_verdict(False, "voice is switched off in the config"))
+        eq("with the voice check off a spoken yes is refused", code, 403)
+        eq("... with the switched-off sentence", out["say"], HF.SAID_VOICE_OFF)
+        check("... not 'that was not your voice'",
+              "not your voice" not in out["say"], out["say"])
+        check("... and decides nothing",
+              [c for c in rec.calls if c[0] in ("stamp", "decide")] == [], rec.calls)
+    finally:
+        _voice_cfg(mode="owner", enabled=True)
+    _off()
+
+
+def t_the_read_out_does_not_invite_a_yes_that_would_be_refused():
+    _on()
+    try:
+        _voice_cfg(mode="broad", enabled=True)
+        gate = _Gate([row("c1")])
+        payload = HF.read_out(gate.pending()[0], now=1000.0, gate=gate)
+        check("in broad mode the read-out says spoken answers are off",
+              CW.HANDSFREE_ASK not in payload["say"]
+              and "spoken answers are off" in payload["say"]
+              and "any voice" in payload["say"], payload["say"])
+        _voice_cfg(mode="owner", enabled=False)
+        gate = _Gate([row("c2")])
+        payload = HF.read_out(gate.pending()[0], now=1000.0, gate=gate)
+        check("with the voice check off the read-out says spoken answers are off",
+              CW.HANDSFREE_ASK not in payload["say"]
+              and "spoken answers are off" in payload["say"], payload["say"])
+        _voice_cfg(mode="strict", enabled=True)
+        gate = _Gate([row("c3")])
+        payload = HF.read_out(gate.pending()[0], now=1000.0, gate=gate)
+        check("in any other voice mode the read-out says not owner-only",
+              CW.HANDSFREE_ASK not in payload["say"]
+              and "not set to owner-only" in payload["say"], payload["say"])
+        # P2 (review F1): owner mode + NO PRINT. Hands-free may be on, but no
+        # spoken yes can pass, so the read-out must not say "Say yes".
+        _voice_cfg(mode="owner", enabled=True)
+        eq("the real readiness check says no print in this suite's config",
+           HF._spoken_ready(), (False, "no_print"))
+        gate = _Gate([row("c4")])
+        payload = HF.read_out(gate.pending()[0], now=1000.0, gate=gate)
+        check("in owner mode with no print the read-out does not invite a yes",
+              CW.HANDSFREE_ASK not in payload["say"]
+              and "train my voice" in payload["say"]
+              and "won't take a spoken answer" in payload["say"], payload["say"])
+    finally:
+        _voice_cfg(mode="owner", enabled=True)
+    _off()
+
+
+def t_the_read_out_invites_a_yes_only_when_the_voice_check_can_run():
+    """Owner mode alone is not enough: with no print, no voice-ID model, a
+    print that needs retraining, or an unreadable voice check, the read-out
+    says spoken answers are off instead of asking for a yes."""
+    _on()
+    model = _TMP / "model.onnx"
+    profile = V.VoiceProfile(embedder="test-owner-model", centroid=[1.0, 0.0, 0.0],
+                             threshold=0.35, samples=5)
+    ready = {"enabled": True, "mode": "owner", "enrolled": True,
+             "speaker_model": True, "needs_retraining": False}
+    model.write_bytes(b"not a real model")
+    try:
+        with mock.patch.object(V, "find_profile", lambda mic="": (profile, "general")), \
+                mock.patch.object(V, "speaker_model_path", lambda: model), \
+                mock.patch.object(V, "status", lambda: dict(ready)):
+            eq("owner mode + a print + a voice-ID model -> ready",
+               HF._spoken_ready(), (True, ""))
+            gate = _Gate([row("c1")])
+            payload = HF.read_out(gate.pending()[0], now=1000.0, gate=gate)
+            check("... and the read-out asks for one word again",
+                  payload["say"].endswith(CW.HANDSFREE_ASK), payload["say"])
+            with mock.patch.object(V, "speaker_model_path",
+                                   lambda: _TMP / "missing.onnx"):
+                eq("no voice-ID model -> not ready",
+                   HF._spoken_ready(), (False, "no_model"))
+                gate = _Gate([row("c2")])
+                payload = HF.read_out(gate.pending()[0], now=1000.0, gate=gate)
+                check("... and the read-out says the voice-ID model is missing, not 'say yes'",
+                      CW.HANDSFREE_ASK not in payload["say"]
+                      and "voice-ID model" in payload["say"]
+                      and "Answer the card on your screen" in payload["say"],
+                      payload["say"])
+        with mock.patch.object(V, "find_profile", lambda mic="": (profile, "general")), \
+                mock.patch.object(V, "speaker_model_path", lambda: model), \
+                mock.patch.object(V, "status",
+                                  lambda: {**ready, "needs_retraining": True}):
+            eq("a print that needs retraining -> not ready",
+               HF._spoken_ready(), (False, "retrain"))
+            gate = _Gate([row("c3")])
+            payload = HF.read_out(gate.pending()[0], now=1000.0, gate=gate)
+            check("... and the read-out says train again, not 'say yes'",
+                  CW.HANDSFREE_ASK not in payload["say"]
+                  and "train my voice again" in payload["say"], payload["say"])
+        with mock.patch.object(V, "find_profile", lambda mic="": (profile, "general")), \
+                mock.patch.object(V, "speaker_model_path", lambda: model), \
+                mock.patch.object(V, "status", side_effect=RuntimeError("broken")):
+            eq("an unreadable voice status -> not ready",
+               HF._spoken_ready(), (False, "unreadable"))
+            gate = _Gate([row("c4")])
+            payload = HF.read_out(gate.pending()[0], now=1000.0, gate=gate)
+            check("... and the read-out does not say 'say yes'",
+                  CW.HANDSFREE_ASK not in payload["say"]
+                  and "couldn't check your voice" in payload["say"], payload["say"])
+    finally:
+        try:
+            model.unlink()
+        except OSError:
+            pass
+    _off()
+
+
+def t_the_refusal_sentences_are_honest():
+    check("the broad sentence names any voice and owner-only",
+          "any voice" in HF.SAID_BROAD and "owner-only" in HF.SAID_BROAD,
+          HF.SAID_BROAD)
+    check("... and does not send the owner to train a voice first",
+          "train my voice" not in HF.SAID_BROAD, HF.SAID_BROAD)
+    check("the no-print sentence says train my voice, with no 'say no' this path refuses",
+          "train my voice" in HF.SAID_NO_PRINT
+          and "say no" not in HF.SAID_NO_PRINT.lower(), HF.SAID_NO_PRINT)
+    check("the no-model sentence names the missing voice-ID model and does not send the owner to train",
+          "voice-ID model" in HF.SAID_NO_MODEL
+          and "train my voice" not in HF.SAID_NO_MODEL, HF.SAID_NO_MODEL)
+    check("the retrain sentence says to train again",
+          "train my voice again" in HF.SAID_RETRAIN, HF.SAID_RETRAIN)
+    check("the could-not-check sentence does not claim a missing print",
+          "couldn't check your voice" in HF.SAID_VOICE_UNCHECKED
+          and "train my voice" not in HF.SAID_VOICE_UNCHECKED,
+          HF.SAID_VOICE_UNCHECKED)
+    check("the voice-off sentence names the switched-off check",
+          "switched off" in HF.SAID_VOICE_OFF, HF.SAID_VOICE_OFF)
+    check("the enable broad sentence names any voice",
+          "any voice" in HF.SAID_ENABLE_BROAD, HF.SAID_ENABLE_BROAD)
 
 
 def t_with_the_mode_off_a_spoken_yes_does_nothing_at_all():
@@ -594,7 +1108,8 @@ def t_the_one_sentence_that_says_how_to_answer_matches_the_vocabulary():
                               or [getattr(node, "target", None)]))]
     eq("the sentence has ONE definition in the card words", len(defs), 1)
     gate = _Gate([row("c1")])
-    said = HF.read_out(gate.pending()[0], gate=gate)
+    with mock.patch.object(HF, "_spoken_ready", lambda: (True, "")):
+        said = HF.read_out(gate.pending()[0], gate=gate)
     check("and the read-out speaks that sentence, not a copy of its own words",
           CW.HANDSFREE_ASK in said["say"], said["say"])
 

@@ -40,10 +40,7 @@ const $ = (id) => document.getElementById(id);
 export const LABEL = "Hands-free mode";
 
 export const DETAIL =
-  "Off by default. Approval cards are read to your phone and you answer yes or " +
-  "no. This also covers cards that would normally need your fingerprint or " +
-  "Windows Hello. Only your trained voice counts, and an unclear answer counts " +
-  "as no. Turning it on needs a card; turning it off is instant.";
+  "Off (the default): every card needs a tap, exactly as it always has. On: every approval card that starts waiting is read out to your phone - for an email or a message that includes who it goes to and its subject or words, out loud - and one word - yes, yeah, confirm, approve, do it, go ahead, okay, or no, nope, deny, cancel, stop, don't - answers THAT one card, within a minute of hearing it. It also answers the cards that would otherwise wait for Windows Hello or your phone's fingerprint; that is the part to understand before turning it on. The words are made on your PC, never by the phone; Atlas checks the voice is yours BEFORE it turns the clip into words, and a spoken answer counts only when the voice check is set to owner-only, a voice print is trained, and the voice-ID model is installed - with no print trained, the voice-ID model missing, or the voice check in broad mode (any voice accepted), spoken answers are refused and the read-out says so; turning hands-free on is refused while the voice check is off or not owner-only; and one card gets one decision - an unclear answer is asked once more and then treated as a no. Turning it on raises one approval card. Turning it off is instant and asks nothing.";
 
 export const HEADING = "Hands-free mode";
 
