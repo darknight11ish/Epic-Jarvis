@@ -7026,6 +7026,7 @@ function maybeSayOneMoment(data) {
   if (!momentFlow.toolStarted(loadMoment() && voiceFlow.moment, Boolean(momentClip))) return;
   const audio = new Audio(momentClip.uri);
   momentAudio = audio;
+  syncLiveAnswer();
   // Lip-sync: "One moment." moves the mouths too; `end` stops following it
   // however it ends (played out, stopped, or the 3-second bound).
   const unfollow = followForFaces(audio, momentClip.uri);
@@ -7035,6 +7036,7 @@ function maybeSayOneMoment(data) {
       clearTimeout(bound);
       unfollow();
       if (momentAudio === audio) momentAudio = null;
+      syncLiveAnswer();
       if (finishMoment === end) finishMoment = null;
       resolve();
     };
@@ -9010,7 +9012,8 @@ function syncLiveAnswer() {
   }
   // voice.rs drops a Live sentence that began over an answer unless the
   // PC said it was the owner (the review's #9): it is told when one plays.
-  const playing = liveOnHere() && jarvisTalking();
+  // "One moment." is Atlas's voice too.
+  const playing = liveOnHere() && (jarvisTalking() || momentAudio !== null);
   if (playing !== live.toldPlaying) {
     live.toldPlaying = playing;
     invoke("live_hold", { what: "speaking", on: playing });

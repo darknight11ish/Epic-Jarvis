@@ -28,6 +28,7 @@ import com.jarvis.client.MainActivity
 import com.jarvis.client.R
 import com.jarvis.client.audio.Wav
 import com.jarvis.client.voice.LiveAudioRoute
+import com.jarvis.client.voice.LiveEcho
 import com.jarvis.client.voice.LiveExtras
 import com.jarvis.client.voice.LiveRules
 import com.jarvis.client.voice.MicNow
@@ -440,7 +441,10 @@ class LiveService : Service() {
                 JarvisRuntime.liveCall(
                     LiveRules.onCall(audioMode(), voice.speaker.voiceCall, ownMicCall = route?.callMode == true),
                 )
-                val speaking = voice.phase.value == VoiceSession.Phase.SPEAKING || voice.lineSpeaking
+                // Making a sound, not just "speaking": while the PC is still
+                // making the first sentence's sound, what the owner says is an
+                // ordinary sentence ([LiveEcho]).
+                val speaking = voice.audible
                 val may = LiveRules.listen(
                     status,
                     stale = JarvisRuntime.stale.value || JarvisRuntime.liveLinkDown,
@@ -630,9 +634,12 @@ class LiveService : Service() {
         var draft: ShortArray? = null
         var draftVoiced = -1
         waitedOverride = null
+        // Atlas's own voice may be in what this window hears ([LiveEcho]).
+        var overSound = overReply
+        val ownerCut = voice.ownerCutCheck()
         while (running && count < maxSamples) {
             // Every few steps: may the microphone still be open?
-            if (++checks % CHECK_EVERY_STEPS == 0 && !stillOpen(overReply)) return null
+            if (++checks % CHECK_EVERY_STEPS == 0 && !stillOpen(overReply, ownerCut)) return null
             // A negative read is a dead recorder, not "nothing was said":
             // returning null here made `listen`'s `?: continue` re-read the
             // same dead recorder with no delay for ever, at full CPU and still
@@ -641,6 +648,7 @@ class LiveService : Service() {
             // `listen`'s own finally closes the recorder.
             if (!readFully(rec, buf)) throw MicStopped()
             ring.push(buf)
+            if (voice.audible) overSound = true
             if (count + buf.size > out.size) out = out.copyOf(minOf(maxSamples, out.size * 2))
             val take = minOf(buf.size, out.size - count)
             System.arraycopy(buf, 0, out, count, take)
@@ -680,10 +688,13 @@ class LiveService : Service() {
             }
         }
         if (!end.heardSpeech) return null
-        // Over a reply: sent only if it stopped the reply (the PC said the
-        // voice was the owner's). Anyone else's words go nowhere.
-        if (overReply && !voice.replyStopped()) return null
-        val whole = out.copyOf(count)
+        // Over anything Atlas said: sent only if the owner's voice stopped the
+        // reply during this window (the PC said the voice was the owner's).
+        // Anyone else's words - and Atlas's own - go nowhere.
+        if (!LiveEcho.maySend(overSound, ownerCut())) return null
+        // Over a reply, from where the owner started talking: what came before
+        // is Atlas.
+        val whole = out.copyOfRange(if (overReply) heardStart else 0, count)
         val kept = draft
         if (kept != null && end.voicedSteps == draftVoiced) {
             // Nothing was said after the draft: the draft IS the turn. Send
@@ -709,10 +720,10 @@ class LiveService : Service() {
      * the PC (the review's bug 1 - it used to be thrown away as soon as
      * Atlas went quiet).
      */
-    private fun stillOpen(overReply: Boolean): Boolean {
+    private fun stillOpen(overReply: Boolean, ownerCut: () -> Boolean): Boolean {
         val voice = JarvisRuntime.voice
-        val speaking = voice.phase.value == VoiceSession.Phase.SPEAKING || voice.lineSpeaking
-        if (speaking != overReply && !(overReply && voice.replyStopped())) return false
+        val speaking = voice.audible
+        if (speaking != overReply && !(overReply && ownerCut())) return false
         val may = LiveRules.listen(
             JarvisRuntime.liveStatus.value,
             stale = JarvisRuntime.stale.value || JarvisRuntime.liveLinkDown,
