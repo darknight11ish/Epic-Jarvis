@@ -384,12 +384,27 @@ object Limits {
     // ------------------------------------------------- TalkBack words ----
 
     /**
+     * The value to show under a row's title. A switch's own words from the PC
+     * are only its name again ("no: <name>" when off, the bare name when on),
+     * so it says On or Off instead; a switch with words of its own keeps them.
+     */
+    fun valueWords(r: Row): String {
+        val named = r.words.isBlank() || r.words == r.title || r.words == "no: ${r.title}"
+        if (r.kind == "bool" && named) return if (r.on) "On" else "Off"
+        return if (r.words.isNotBlank()) r.words else r.title
+    }
+
+    /** True when [valueWords] would only repeat the On/Off the switch row already draws. */
+    fun switchSaysItAll(r: Row): Boolean =
+        r.kind == "bool" && valueWords(r) == (if (r.on) "On" else "Off")
+
+    /**
      * What the screen reader says for a row's own value. The app's switches
      * carry their words deliberately (MannerSection's humour switch, the decks
      * stepper), so a control is never just "switch" or a bare symbol.
      */
     fun rowWords(r: Row): String {
-        val base = if (r.words.isNotBlank()) r.words else r.title
+        val base = valueWords(r)
         return "${r.title}: $base" + if (r.loosenUp) ". $ASKS_ON_PC" else ""
     }
 

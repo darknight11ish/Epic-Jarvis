@@ -1,0 +1,1 @@
+- **Phone: three layout faults fixed.** The "+" button in the Attention budget is back on screen; with large text the "Reminders" tab in My day moves to a new line instead of breaking mid-word; and the Modes popup now says "End incognito" instead of a bare "End".

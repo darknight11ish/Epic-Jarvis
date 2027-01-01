@@ -117,7 +117,14 @@ def upcoming(now=None, days: int = DEFAULT_DAYS) -> dict:
         if jid and jid in seen:
             continue
         seen.add(jid)
-        overdue.append(_entry(v, overdue=True))
+        # A timer that has rung is finished, not overdue (field test 2026-12-31).
+        if v.get("kind") == "timer" and v.get("state") == "fired":
+            continue
+        entry = _entry(v, overdue=True)
+        # Without words the apps drew the raw "2026-12-31T15:44:14".
+        if not entry.get("when") and entry.get("due_ts"):
+            entry["when"] = S.when_words(entry["due_ts"], now)
+        overdue.append(entry)
 
     for v in listed:
         due = v.get("due")

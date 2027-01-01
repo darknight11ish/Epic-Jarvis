@@ -472,6 +472,11 @@ def t_warning_quiet_sleep_and_lock():
           and L.phrase("give me twenty more minutes") == ("extend", 20))
     e.extend(20)
     check("extending clears it", e.status()["ending_soon"] is False)
+    # The first word is sometimes lost (field test 2026-12-31).
+    check("'me 20 more minutes' still extends",
+          L.phrase("Me 20 more minutes.") == ("extend", 20))
+    check("a sentence that only mentions more minutes does not",
+          L.phrase("it took me 20 more minutes") is None)
 
     w = World()
     e = w.engine

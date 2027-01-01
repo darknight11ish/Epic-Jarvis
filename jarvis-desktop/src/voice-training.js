@@ -685,7 +685,7 @@ export function introLines(plan, status) {
   } else if (p.add) {
     lines.push("Train more: these recordings are added to what Atlas already knows about your voice. Nothing it had is deleted.");
   } else {
-    lines.push(`Atlas only listens to your voice. This training records ${p.readCount} short phrases - chosen to cover the vowels, the hard consonant clusters, and short, medium and long sentences - and ${p.freeCount} prompts in your own words, across ${p.total} listening conditions.`);
+    lines.push(`This training teaches Atlas your voice, so it can check that it is you. Not every time: by default, Atlas Live started on an unlocked phone does not check it. It records ${p.readCount} short phrases - chosen to cover the vowels, the hard consonant clusters, and short, medium and long sentences - and ${p.freeCount} prompts in your own words, across ${p.total} listening conditions.`);
     if (readPer) {
       const free = p.freeCount ? `, and the first ${Math.min(3, p.total)} also ask one prompt in your own words` : "";
       lines.push(`Each round records ${readPer} of the phrases${free}. The fourth condition repeats ${readPer} phrases for its own sub-print.`);

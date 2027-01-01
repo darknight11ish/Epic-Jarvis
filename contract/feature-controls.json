@@ -12209,7 +12209,11 @@
         "remembering sensitive topics automatically",
         "also remember sensitive topics automatically",
         "sensitive topics automatically",
-        "auto-remembering sensitive topics"
+        "auto-remembering sensitive topics",
+        "remembering sensitive topics",
+        "remember sensitive topics",
+        "also remember sensitive topics",
+        "remember sensitive topics automatically"
       ],
       "section": "learning",
       "desktop_row": "learning-sensitive",

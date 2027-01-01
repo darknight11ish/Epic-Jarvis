@@ -2571,7 +2571,9 @@ private fun NumberStepper(
             valueWords,
             style = MaterialTheme.typography.titleSmall,
             color = chrome.textHi,
+            // Weighted so long words wrap here and "+" stays on screen.
             modifier = Modifier
+                .weight(1f, fill = false)
                 .padding(horizontal = 10.dp)
                 .semantics { contentDescription = valueWords },
         )

@@ -1820,6 +1820,21 @@ fun HomeScreen(
             if (peekChat) landOnNewest(listState)
         }
 
+        // A card that arrives while Atlas is still answering is shown from its
+        // TOP, and the reply is not followed while any card waits (field test
+        // 2026-12-31: following "Thinking" pushed the card's words off the
+        // screen, leaving only Deny and Approve). What is approved must be
+        // readable first.
+        val cardWaiting by rememberUpdatedState(state.pending.isNotEmpty())
+        val newestCard = state.pending.lastOrNull()?.id
+        LaunchedEffect(newestCard) {
+            val id = newestCard ?: return@LaunchedEffect
+            if (state.streaming && state.focusApproval == null) {
+                if (state.makeRoomForApprovals && fold == Fold.NONE) fold = Fold.APPROVALS
+                scrollToKey(listState, id, fromTop = true)
+            }
+        }
+
         val listPadPx = with(LocalDensity.current) { 14.dp.roundToPx() }
         LaunchedEffect(state.streaming, state.followReply, state.focusApproval) {
             if (!state.streaming || !state.followReply || state.focusApproval != null) {
@@ -1844,7 +1859,7 @@ fun HomeScreen(
                         (info.afterContentPadding - listPadPx).coerceAtLeast(0)
                 }
             }.collect { overhang ->
-                if (handsOn || overhang <= 0) return@collect
+                if (handsOn || overhang <= 0 || cardWaiting) return@collect
                 if (overhang == Int.MAX_VALUE) {
                     listState.scrollToItem(listState.layoutInfo.totalItemsCount - 1)
                 } else {
@@ -8257,7 +8272,7 @@ private fun HomeMoreModes(
         // marker still appears above the box while a temporary chat is on;
         // starting or ending it happens here now.
         MoreRow(
-            if (state.temporary) TemporaryChat.END else TemporaryChat.START,
+            if (state.temporary) TemporaryChat.END_NAMED else TemporaryChat.START,
             enabled = !state.streaming,
         ) { onDismiss(); actions.onToggleTemporary() }
 

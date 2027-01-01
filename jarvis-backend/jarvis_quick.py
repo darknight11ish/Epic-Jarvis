@@ -668,7 +668,10 @@ _VOICE_SPEED = re.compile(
     r"(?:speak|talk)\s+(?:a\s+(?:bit|little)\s+)?"
     r"(?P<way>faster|more\s+quickly|slower|more\s+slowly|normally|normal)")
 _VOICE_SPEED_AT_NORMAL = re.compile(
-    r"(?:speak|talk)\s+at\s+(?:the\s+)?normal\s+speed")
+    r"(?:speak|talk)\s+at\s+(?:(?:the|a)\s+)?normal\s+speed")
+#: "voice speed faster" - the setting's own name and then the value.
+_VOICE_SPEED_NAMED = re.compile(
+    r"(?:voice|speaking|speech)\s+speed\s+(?P<way>faster|slower|normal)")
 #: "make the voice faster", "make Atlas speak faster" (2026-10-26). The same
 #: setting the reflex above changes - a wording, not a second path - added
 #: because the owner's most natural sentence ("make the voice faster") missed
@@ -685,12 +688,25 @@ _SPEED_WAY = {"faster": "faster", "more quickly": "faster",
               "normally": "normal", "normal": "normal"}
 
 
+#: "A bit slower." on its own - what Atlas Live hears of "talk a bit slower"
+#: when it catches only the end (2026-12-31: the model then said "I'll slow
+#: down" and changed nothing). Needs "a bit"/"a little", so a bare "slower"
+#: stays with whatever was being talked about.
+_VOICE_SPEED_BIT = re.compile(r"a\s+(?:bit|little)\s+(?P<way>faster|slower)(?:\s+please)?")
+
+
 def _voice_speed(s: str) -> Optional[Intent]:
+    m = _VOICE_SPEED_BIT.fullmatch(s)
+    if m:
+        return Intent("voice_speed", {"speed": m.group("way")})
     m = _VOICE_SPEED.fullmatch(s)
     if m:
         return Intent("voice_speed", {"speed": _SPEED_WAY[m.group("way")]})
     if _VOICE_SPEED_AT_NORMAL.fullmatch(s):
         return Intent("voice_speed", {"speed": "normal"})
+    m = _VOICE_SPEED_NAMED.fullmatch(s)
+    if m:
+        return Intent("voice_speed", {"speed": m.group("way")})
     m = _VOICE_SPEED_MAKE.fullmatch(s)
     if m:
         way = m.group("way") or m.group("way2") or ""
@@ -6721,6 +6737,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _chat_picture_save(s)
     if got is not None:
         return got
+    got = _reminder_when_follow_up(s, said, now)
+    if got is not None:
+        return got
     got = _settings_adjust(s, said)
     if got is not None:
         return got
@@ -9973,6 +9992,22 @@ def _reminder(s: str, now: float) -> Optional[Intent]:
     when = parse_when(bare, now, "reminder")
     if when is not None:
         return Intent("reminder_set", {"text": "your reminder", "when": when})
+    # "remind me in 3 mins stretch" (field test 2026-12-31): a length of time
+    # and then the words, with no "to". This was left to the model, which made a
+    # TIMER of it. The longest run of words that is wholly a time wins.
+    words = bare.split()
+    if words[:1] == ["in"]:
+        for k in range(len(words) - 1, 1, -1):
+            when = parse_when(" ".join(words[:k]), now, "reminder")
+            if when is None:
+                continue
+            text = reminder_action_words(" ".join(words[k:]), now)
+            if (text and len(text) <= 300 and text not in (
+                    "it", "this", "that", "something", "things", "stuff", "time",
+                    "or so", "please", "ish")
+                    and words[k] not in ("to", "about", "that")):
+                return Intent("reminder_set", {"text": text, "when": when})
+            break
     # "set a reminder FOR <what> AT <when>" (2026-11-28, the owner's own shape).
     # The text comes BEFORE the time and there is no "to", so every branch above
     # missed it: "set a reminder for the meeting at 3 p.m." went to the model,
@@ -13084,7 +13119,6 @@ _DESCRIBE_TAIL = re.compile(r"\s+(?:personality|persona|preset|character|mode)$"
 #: treats it as one, a dial where it is really one of the four.
 _BE_MORE_PRESET = {
     "sarcastic": "dry_wit", "deadpan": "dry_wit", "witty": "dry_wit",
-    "funny": "dry_wit", "humorous": "dry_wit",
     "calm": "calm_stoic", "gentle": "calm_stoic", "zen": "calm_stoic",
     "formal": "classic_butler", "proper": "classic_butler", "butler": "classic_butler",
     "tactical": "tactical_ops", "direct": "tactical_ops", "brief": "tactical_ops",
@@ -13093,6 +13127,11 @@ _BE_MORE_PRESET = {
     "socratic": "socratic_mentor", "critical": "devils_advocate", "skeptical": "devils_advocate",
     "skeptic": "devils_advocate", "blunt": "devils_advocate", "challenging": "devils_advocate",
 }
+#: "be more funny" turns the humour dial up one step and leaves the chosen
+#: personality alone (the field test of 2026-12-31: it swapped in Dry &
+#: Deadpan).
+_P_FUNNIER = re.compile(
+    r"(?:please\s+)?be\s+(?:(?:a\s+(?:bit|little)\s+)?(?:more\s+(?:funny|humorous)|funnier)|funny)")
 _BE_MORE_DIAL = {
     "concise": ("brevity", "concise"), "short": ("brevity", "concise"),
     "balanced": ("brevity", "balanced"),
@@ -13191,6 +13230,8 @@ def _personality(s: str) -> Optional[Intent]:
         if word in _BE_MORE_DIAL:
             name, value = _BE_MORE_DIAL[word]
             return _personality_dial(name, value)
+    if _P_FUNNIER.fullmatch(s):
+        return Intent("personality_dial", {"name": "humor", "value": "more"})
     m = _P_HUMOR_SET.fullmatch(s)
     if m:
         return _personality_dial("humor", _clean_tail(m.group(1)))
@@ -14765,14 +14806,16 @@ def _recent_changes(s: str) -> Optional[Intent]:
     return None
 
 
+_SPAN = (r"(?:week|month|few days|couple of days|several (?:days|weeks)"
+         r"|(?:\d{1,3}|two|three|four|five|six|seven|ten) (?:days|weeks|months))")
 _RECENT_PERIOD = re.compile(
     r"(?:so )?(?:what(?:'s| is| has|s)?(?: been)? (?:new|changed|added|different)"
     r"|(?:is there )?(?:anything|any) new features?|any new features?|anything new"
     r"|what (?:was|got) (?:added|changed)|what did you (?:learn|get)(?: to do)?"
     r"|what have you (?:learned|learnt|added))"
     r"(?: (?:with|in|on) (?:you|atlas|the app|my app))?"
-    r"(?: (?:since|in|over|during) (?:the )?(?:last |past )?(?:week|month|few days|couple of days|yesterday)"
-    r"| this (?:week|month)| (?:in the )?(?:last|past) (?:week|month|few days|couple of days)"
+    r"(?: (?:since|in|over|during) (?:the )?(?:last |past )?(?:" + _SPAN + r"|yesterday)"
+    r"| this (?:week|month)| (?:in the )?(?:last|past) " + _SPAN +
     r"| today| yesterday| recently| lately)")
 
 
@@ -15250,6 +15293,20 @@ def _named_setting_in(text):
     if len(named) != 1:
         return None
     return named.pop()
+
+
+#: The model asking for a reminder's time: "When should I remind you?"
+_ASKED_WHEN = re.compile(r"(?:\bwhen\b|\bwhat time\b)[^.!]*\?", re.I)
+
+
+def _reminder_when_follow_up(s, said, now: float):
+    """"in 3 mins stretch" straight after Atlas asked when to remind (field
+    test 2026-12-31). It reached the model, which did nothing and said so.
+    Only after that question, so the sentence means nothing anywhere else."""
+    if not (said and s.startswith("in ") and "remind" in said.lower()
+            and _ASKED_WHEN.search(said)):
+        return None
+    return _reminder("remind me " + s, now)
 
 
 def _settings_follow_up(s, said):
@@ -50915,7 +50972,7 @@ def _run_personality_set(f: dict, conversation: Optional[str], temporary: bool) 
     return Result(said or f"Switched to {active['title']}.", n)
 
 
-def _run_personality_dial(f: dict) -> Result:
+def _run_personality_dial(f: dict, conversation: Optional[str] = None) -> Result:
     """"Set humour to dry" / "call me sir": one of the four dials, at once, no
     card - it changes wording only. Answered in the active preset's voice."""
     n = "personality_dial"
@@ -50924,11 +50981,23 @@ def _run_personality_dial(f: dict) -> Result:
     except Exception:
         return Result("Your PC's Atlas does not have personality presets yet - run "
                       "apply-patches.ps1 on the PC.", n)
-    ok, said = jarvis_manner.set_dial(str(f.get("name") or ""), f.get("value"))
+    name, value = str(f.get("name") or ""), f.get("value")
+    # Read BEFORE the write: the receipt once took both snapshots after it.
+    before = jarvis_manner.dials()
+    if name == "humor" and value == "more":
+        level = int(jarvis_manner.dials(conversation).get("humor") or 0)
+        if level >= 3:
+            return Result("Humour is already as high as it goes.", n)
+        value = level + 1
+    ok, said = jarvis_manner.set_dial(name, value)
     if ok:
-        _personality_receipt(
-            f"Set {f.get('name')} to {said}",
-            {"dials": jarvis_manner.dials()}, {"dials": jarvis_manner.dials()}, None)
+        after = jarvis_manner.dials()
+        word = after.get(name)
+        if name == "humor":
+            word = jarvis_manner._HUMOR_WORD.get(word, word)
+        elif name == "address":
+            word = jarvis_manner._ADDRESS_WORD.get(word, word)
+        _personality_receipt(f"Set {name} to {word}", {"dials": before}, {"dials": after}, None)
     return Result(said, n)
 
 
@@ -55069,7 +55138,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "personality_set":
         return _run_personality_set(f, conversation, temporary)
     if n == "personality_dial":
-        return _run_personality_dial(f)
+        return _run_personality_dial(f, conversation)
     if n == "personality_status":
         return _run_personality_status()
     if n == "personality_describe":

@@ -290,4 +290,14 @@ class ActivityPanelTest {
         val locked = ActivityPanel.overlayLines(chip, "Step 2 of 5: a click", rows, locked = true) { "t$it" }
         assertEquals(listOf("Working · 0:12", ActivityPanel.LOCKED_LINE), locked)
     }
+
+    @Test fun an_earlier_jobs_steps_are_not_shown_under_the_current_one() {
+        val log = listOf(
+            step("""{"phase":"tool_started","tool":"web_search"}""", 1_000L),
+            step("""{"phase":"tool_started","tool":"home_read"}""", 60_000L),
+        )
+        val now = ActivityPanel.ofRun(log, ActivityPanel.Run(startedMs = 50_000L))
+        assertEquals(1, ActivityPanel.rows(now, running = true).size)
+        assertEquals(emptyList<ActivityPanel.Entry>(), ActivityPanel.ofRun(log, null))
+    }
 }
