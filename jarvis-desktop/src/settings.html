@@ -117,7 +117,7 @@
         <h2 class="sr-only" id="settings-search-title">Search settings</h2>
         <div class="settings-search-row">
           <input
-            id="settings-search-input"
+            id="settings-search-input" data-voice-type
             class="settings-search-input"
             type="search"
             autocomplete="off"
@@ -3484,6 +3484,23 @@
             Off: they stay Atlas blue.
           </p>
         </div>
+        <!-- The start-up animation (2026-12-31, startup-anim.js). -->
+        <div class="field">
+          <span class="label" id="startup-anim-label">Start-up animation</span>
+          <div class="choices" id="startup-anim" role="group" aria-labelledby="startup-anim-label"></div>
+          <p class="note">
+            Plays when Atlas opens, while everything loads behind it. Click or tap to
+            skip. Stays off when this device asks for less motion. Or ask Atlas: "turn
+            off the startup animation".
+          </p>
+          <span class="label" id="startup-colour-label">Start-up colour</span>
+          <div class="choices" id="startup-colour" role="group" aria-labelledby="startup-colour-label"></div>
+          <label class="label" for="startup-speed">Start-up speed: <output id="startup-speed-value" for="startup-speed"></output></label>
+          <input type="range" id="startup-speed" min="0.25" max="2" step="0.05" />
+          <p class="note">
+            0.3x for the Atlas icon and 0.5x for the others until you move it.
+          </p>
+        </div>
 
         <!-- How switches move (2026-12-20, switch-style.js): this computer's own
              choice. Buttons like Glass look, built by settings.js from
@@ -5496,6 +5513,7 @@
     <script type="module" src="setup-settings.js"></script>
     <script type="module" src="welcome-settings.js"></script>
     <script type="module" src="skills-menu-settings.js"></script>
+    <script type="module" src="screen-target.js"></script>
     <script type="module" src="liquid-follow.js"></script>
   </body>
 </html>

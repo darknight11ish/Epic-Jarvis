@@ -542,6 +542,7 @@
   "jarvis_secret_handoff_wiring": "floor",
   "jarvis_secret_rules": "floor",
   "jarvis_secrets": "floor",
+  "jarvis_ability_check": "core",
   "jarvis_self_catalogue": "core",
   "jarvis_self_catalogue_data": "core",
   "jarvis_self_check": "core",

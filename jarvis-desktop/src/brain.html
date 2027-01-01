@@ -230,14 +230,14 @@
             <!-- Only while the link is down: asks the stream to reconnect now
                  rather than wait out its backoff, as the quickbar's does. -->
             <button class="btn ghost" type="button" id="reconnect-link" hidden>Reconnect</button>
-            <button class="btn ghost" type="button" id="refresh">Refresh</button>
+            <button class="btn ghost" type="button" id="refresh" data-voice-press>Refresh</button>
             <!-- The owner asked (2026-10-05) for a Settings door in the
                  program itself. Settings had only the tray icon's row, the
                  Atlas bar's jump list and the rail's "N hidden" button -
                  and that last one shows only while a menu IS hidden. So
                  this one is always here, and it opens Settings at the top
                  exactly as the tray row does. -->
-            <button class="btn ghost" type="button" id="open-settings">Settings</button>
+            <button class="btn ghost" type="button" id="open-settings" data-voice-press>Settings</button>
           </div>
         </header>
         <!-- "Open the card" (card-link.js): shown while an approval card waits -
@@ -269,7 +269,7 @@
                It used to draw /api/graph, whose fact dots were not hidden
                with the memory lists (privacy finding B1). -->
           <div class="galaxy-bar">
-            <input class="field search" id="graph-search" type="search"
+            <input class="field search" id="graph-search" data-voice-type type="search"
                    placeholder="Find a name…" spellcheck="false"
                    autocomplete="off" aria-label="Find a person or thing by name"
                    aria-describedby="graph-find" />
@@ -288,7 +288,7 @@
                   role="status" aria-live="polite"></span>
             <div class="galaxy-actions">
               <span class="stat mono" id="graph-stat">—</span>
-              <button class="btn ghost small" type="button" id="graph-refit">Fit</button>
+              <button class="btn ghost small" type="button" id="graph-refit" data-voice-press>Fit</button>
             </div>
           </div>
 
@@ -642,7 +642,7 @@
               </p>
               <!-- Filters the list already loaded (ease-of-use audit #7); asks
                    the PC nothing. Outside #memory-facts so a repaint keeps it. -->
-              <input class="field search memory-facts-filter" id="memory-facts-filter" type="search"
+              <input class="field search memory-facts-filter" id="memory-facts-filter" data-voice-type type="search"
                      placeholder="Filter this list…" spellcheck="false" autocomplete="off"
                      aria-label="Filter what Atlas knows about you" />
               <label class="memory-kind" id="memory-kind" hidden>Show
@@ -682,7 +682,7 @@
               <p class="deep-state" id="deep-state" role="status">Reading…</p>
               <div class="deep-ask" id="deep-ask" hidden>
                 <label class="deep-label" for="deep-question">Your question</label>
-                <textarea class="field deep-question" id="deep-question" rows="3"
+                <textarea class="field deep-question" id="deep-question" data-voice-type rows="3"
                           maxlength="4000" spellcheck="true"
                           aria-describedby="deep-count deep-said"></textarea>
                 <div class="row-actions deep-ask-row" id="deep-ask-row">
@@ -711,7 +711,7 @@
                 it, the save is refused and nothing is overwritten. No note is
                 created, renamed or deleted here.
               </p>
-              <input class="field search" id="notes-search" type="search"
+              <input class="field search" id="notes-search" data-voice-type type="search"
                      placeholder="Search your notes…" spellcheck="false"
                      autocomplete="off" aria-label="Search your notes" />
               <div id="notes"></div>
@@ -777,7 +777,7 @@
                    (JARVIS-API.md section 104) is the last row of the editor,
                    and the only thing here while the private lists are hidden. -->
               <div class="history-tagbar" id="history-tagbar" data-menu-id="brain.history.tags" hidden></div>
-              <input class="field search history-filter" id="history-filter" type="search"
+              <input class="field search history-filter" id="history-filter" data-voice-type type="search"
                      placeholder="Search what was said…" spellcheck="false" autocomplete="off"
                      aria-label="Search what was said in your chats" />
               <div id="history-list"></div>
@@ -828,7 +828,7 @@
               <h2>Scheduled</h2>
               <p class="note">Timers, alarms, reminders and repeating jobs are on My day, under Coming up.</p>
               <div class="row">
-                <button id="tasks-open-myday" class="btn small" type="button">Open My day</button>
+                <button id="tasks-open-myday" data-voice-press class="btn small" type="button">Open My day</button>
               </div>
             </div>
             <div class="card card-wide" data-tasks-part="history" id="task-history-card">
@@ -867,7 +867,7 @@
               <div id="today"></div>
               <h3 class="subhead">Add a card</h3>
               <form id="today-form" class="todo-form today-form" autocomplete="off">
-                <input id="today-text" class="field todo-text" type="text" maxlength="80"
+                <input id="today-text" data-voice-type class="field todo-text" type="text" maxlength="80"
                        placeholder="What the card says, like Gym bag" aria-label="What the card says">
                 <label class="standby-time">From
                   <input id="today-at" class="field" type="time" value="07:00" required>
@@ -940,7 +940,7 @@
               <h3 class="subhead">To-do list</h3>
               <div id="todo-list"></div>
               <form id="todo-form" class="todo-form" autocomplete="off">
-                <input id="todo-text" class="field todo-text" type="text" maxlength="300"
+                <input id="todo-text" data-voice-type class="field todo-text" type="text" maxlength="300"
                        placeholder="Add to the to-do list" aria-label="Add to the to-do list">
                 <button id="todo-add" class="btn small" type="submit">Add</button>
               </form>
@@ -1096,7 +1096,7 @@
               <p class="note" id="habits-note"></p>
               <div id="habits-list"></div>
               <form id="habits-new-form" class="todo-form" autocomplete="off">
-                <input id="habits-new-text" class="field todo-text" type="text" maxlength="300"
+                <input id="habits-new-text" data-voice-type class="field todo-text" type="text" maxlength="300"
                        placeholder="A habit, like Stretch for ten minutes" aria-label="A new habit, in your own words">
                 <button id="habits-new-add" class="btn small" type="submit">Add</button>
               </form>
@@ -1112,7 +1112,7 @@
                     <option value="since">Days since</option>
                     <option value="until">Days until</option>
                   </select>
-                  <input id="dc-name" class="field todo-text" type="text" maxlength="80"
+                  <input id="dc-name" data-voice-type class="field todo-text" type="text" maxlength="80"
                          placeholder="A name, like No soda or Trip to Japan" aria-label="The counter's name">
                   <input id="dc-date" class="field" type="date" aria-label="The day it counts from or to">
                   <button id="dc-add" class="btn small" type="submit">Add counter</button>
@@ -1150,7 +1150,7 @@
             <div class="card card-wide" id="stories-card" data-tab="study" data-menu-id="brain.work.stories">
               <h2>Story desk</h2>
               <p class="note">Record your family's stories and write them in your own words. It opens in its own window.</p>
-              <button id="stories-open" class="btn small" type="button">Open the Story desk</button>
+              <button id="stories-open" data-voice-press class="btn small" type="button">Open the Story desk</button>
               <p class="note" id="stories-open-note" role="status"></p>
             </div>
             <div class="card card-wide" id="widgets-card" data-tab="focus" data-menu-id="brain.work.widgets">
@@ -1189,10 +1189,10 @@
                     <select id="quiz-exercise" class="field"></select>
                   </div>
                   <label class="quiz-lab" for="quiz-topic">Topic (optional)</label>
-                  <input id="quiz-topic" class="field quiz-topic" type="text" maxlength="60" aria-describedby="quiz-topic-count">
+                  <input id="quiz-topic" data-voice-type class="field quiz-topic" type="text" maxlength="60" aria-describedby="quiz-topic-count">
                   <p class="note" id="quiz-topic-count" aria-live="polite">0 / 60</p>
                 </div>
-                <textarea id="quiz-text" class="field quiz-text" rows="6" spellcheck="true"
+                <textarea id="quiz-text" data-voice-type class="field quiz-text" rows="6" spellcheck="true"
                           placeholder="Paste the text here" aria-label="The text to be quizzed on"
                           aria-describedby="quiz-text-count"></textarea>
                 <p class="note" id="quiz-text-count" aria-live="polite">0 / 20,000 characters &middot; at least 200 needed</p>
@@ -1259,7 +1259,7 @@
               <div id="goals-list"></div>
               <h3 class="subhead">New goal</h3>
               <form id="goals-new-form" class="todo-form" autocomplete="off">
-                <input id="goals-new-text" class="field todo-text" type="text" maxlength="300"
+                <input id="goals-new-text" data-voice-type class="field todo-text" type="text" maxlength="300"
                        placeholder="What do you want to get done?" aria-label="A new goal, in your own words">
                 <button id="goals-new-add" class="btn small" type="submit">Add</button>
               </form>
@@ -1318,7 +1318,7 @@
                 whether it asks first and one real limit. It only reads.
               </p>
               <div class="row">
-                <button class="btn" id="open-features" type="button">Everything Atlas can do</button>
+                <button class="btn" id="open-features" data-voice-press type="button">Everything Atlas can do</button>
                 <span class="status" id="features-status" role="status"></span>
               </div>
             </section>
@@ -1431,6 +1431,7 @@
     <div class="toast" id="toast" hidden></div>
 
     <script type="module" src="brain.js"></script>
+    <script type="module" src="screen-target.js"></script>
     <script type="module" src="liquid-follow.js"></script>
   </body>
 </html>

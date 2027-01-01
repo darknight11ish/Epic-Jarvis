@@ -2689,6 +2689,8 @@ $SHIPPED = @(
     'jarvis_webarchive.py'       # the model's web_archive tool: an old or deleted page from the Wayback Machine, ONE card per lookup (web_archive, tier ask), archive.org only, no new dependency
     # --- "Show or hide menus" (2026-09-30, no patch) ---
     'jarvis_menus.py'            # the menus both apps may hide or fold, the feature groups, the never-hideable list and the words; jarvis_quick.py (already SHIPPED) calls it for "hide the finance menu" - no patch, no route, no card
+    # --- Voice and chat control of Atlas's own screens (2026-12-30, no patch) ---
+    'jarvis_own_screen.py'       # "close that", "scroll down", "type ...", "press History" on Atlas's own screens; jarvis_quick.py (already SHIPPED) calls it - no patch, no route, no card, no model tool
     # --- "open Notion", "open settings", "open Atlas settings" (2026-10-10, the owner's request; no patch) ---
     'jarvis_open.py'             # which app, Windows panel or Atlas Settings section the owner's own words name; jarvis_quick.py (already SHIPPED) calls it - no patch, no route, NO card, and no model tool, like jarvis_media.py
     # --- Per-model thinking levels (2026-10-01, Section 5.5) ---
@@ -3276,6 +3278,8 @@ $SHIPPED = @(
     # monkey face?" and "quiz yourself" (2026-12-21) - no patch.
     'jarvis_self_catalogue.py'
     'jarvis_self_catalogue_data.py'
+    # "What can't you do yet?" (jarvis_ability_check.py, 2026-12-31) - no patch.
+    'jarvis_ability_check.py'
 'jarvis_phone_apps.py'
     # The storage self-scan and the safe temporary-file cleanup
     # (jarvis_storage_health.py, 2026-11-03; the owner's own request: "take

@@ -317,8 +317,9 @@ def t_read_only():
           body.get("temporary") is True, body)
     check("and it is the one fixed question",
           body.get("messages") == [{"role": "user", "content": S.READY_QUESTION}], body)
-    check("Ollama: three reads, the one question, and the rules read (I134)",
-          len(ollama.gets) == 3 and len(ollama.posts) == 2, (ollama.gets, ollama.posts))
+    # Four reads: the fourth is "is it loaded already", asked before the question.
+    check("Ollama: four reads, the one question, and the rules read (I134)",
+          len(ollama.gets) == 4 and len(ollama.posts) == 2, (ollama.gets, ollama.posts))
     kinds = {url.rsplit("/", 1)[-1] for url, _sent in ollama.posts}
     check("the two POSTs are /api/chat and /api/show, nothing else",
           kinds == {"chat", "show"}, ollama.posts)
@@ -330,6 +331,28 @@ def t_read_only():
     show_sent = next(sent for url, sent in ollama.posts if url.endswith("/api/show"))
     check("the rules read asks only for the model's name - nothing generated, nothing unloaded",
           show_sent == {"model": MODEL}, show_sent)
+
+
+def t_the_check_unloads_only_what_it_loaded():
+    """2026-12-31: with OLLAMA_KEEP_ALIVE=-1 the check left its model in memory."""
+    for loaded, unloads in (([], 1), ([{"name": MODEL}], 0), (None, 0)):
+        ollama = FakeOllama()
+        real = ollama.fetch
+
+        def fetch(url, loaded=loaded, real=real):
+            if url.endswith("/api/ps"):
+                if loaded is None:
+                    raise OSError("no answer")
+                return {"models": loaded}
+            return real(url)
+
+        live, _fake, _o = _live(FakeJarvis(), ollama=ollama)
+        live.ollama = fetch
+        live.status = {"model": MODEL, "lane": "local"}
+        _run(live, only={"model"})
+        sent = [b for u, b in ollama.posts if u.endswith("/api/generate")]
+        check(f"loaded before={loaded!r}: {unloads} unload",
+              len(sent) == unloads and all(b.get("keep_alive") == 0 for b in sent), sent)
 
 
 def t_model_rules_freshness():

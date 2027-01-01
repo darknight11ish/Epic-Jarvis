@@ -53,6 +53,7 @@ import com.jarvis.client.ui.parts.Primary
 import com.jarvis.client.ui.parts.Quiet
 import com.jarvis.client.ui.parts.Secondary
 import com.jarvis.client.ui.parts.Section
+import com.jarvis.client.ui.voiceTypable
 import com.jarvis.client.ui.parts.TextInput
 import com.jarvis.client.ui.parts.liveStatus
 import com.jarvis.client.ui.theme.LocalChrome
@@ -278,7 +279,13 @@ internal fun RemindersScreen(
             } else {
                 null
             },
-            trailing = { Quiet("Refresh", onClick = { reads += 1 }) },
+            // Not on Today: each block there has its own Refresh, and this one
+            // does not re-read them.
+            trailing = if (tab == Reminders.TAB_TODAY) {
+                null
+            } else {
+                { Quiet("Refresh", onClick = { reads += 1 }) }
+            },
         )
 
         Column(
@@ -452,6 +459,7 @@ internal fun RemindersScreen(
                             value = todoText,
                             onValueChange = { todoText = it.take(Schedule.MAX_TEXT) },
                             placeholder = Schedule.ADD_HINT,
+                            modifier = Modifier.voiceTypable(),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = { add() }),
                         )
@@ -471,12 +479,6 @@ internal fun RemindersScreen(
                     // ---------------------------------------------- the reminders ---
                     Section(Schedule.TITLE) {
                         Plate {
-                            Text(
-                                Reminders.JOBS_UNDER,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = chrome.textLo,
-                            )
-                            Gap(6)
                             PhoneRingsRow()
                             Gap(6)
                             if (privateHidden) HiddenWordsRow(showPrivateBusy, onShowPrivate)
@@ -560,6 +562,14 @@ internal fun RemindersScreen(
                                     )
                                 }
                             }
+                            // The explanation goes under the list, so the times
+                            // and buttons are what you see first.
+                            Gap(8)
+                            Text(
+                                Reminders.JOBS_UNDER,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = chrome.textLo,
+                            )
                         }
                     }
                     // Place reminders (2026-12-12): kept and watched on this phone only.

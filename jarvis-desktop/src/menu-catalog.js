@@ -24,7 +24,16 @@ export const WORDS = {
   "group_hides": "Hides {members}",
   "collapse": "Fold",
   "expand": "Open",
-  "folded_line": "Folded. Tap Open to see it."
+  "folded_line": "Folded. Tap Open to see it.",
+  "edit": "Edit",
+  "done_editing": "Done",
+  "edit_help": "Pin what you use most, or hide what you don't. Stop, approvals, privacy and safety controls stay where they are.",
+  "pin": "Pin",
+  "unpin": "Unpin",
+  "hide": "Hide",
+  "show": "Show",
+  "pinned_title": "Pinned",
+  "hidden_title": "Hidden ({n})"
 };
 export const REPLIES = {
   "hide": "Done. On the devices that are open, the {title} menu is hidden. Nothing is turned off. Say \"show the {title} menu\" to bring it back.",
@@ -36,9 +45,13 @@ export const REPLIES = {
   "never": "That one stays visible so you can always reach it.",
   "empty": "There is no {title} menu yet.",
   "cannot_collapse": "That menu cannot be folded.",
-  "always": "That one is always visible."
+  "always": "That one is always visible.",
+  "pin": "Done. On the devices that are open, the {title} menu is pinned to the top.",
+  "unpin": "Done. On the devices that are open, the {title} menu is unpinned.",
+  "edit": "Opening edit mode on the devices that are open. Pin or hide anything that is not essential; Hidden lists what you hid.",
+  "cannot_pin": "Only things you can hide can be pinned. That one stays where it is."
 };
-export const ACTIONS = ["hide", "show", "collapse", "expand", "reset"];
+export const ACTIONS = ["hide", "show", "collapse", "expand", "reset", "pin", "unpin", "edit"];
 export const GROUPS = [
   {
     "id": "group.study",

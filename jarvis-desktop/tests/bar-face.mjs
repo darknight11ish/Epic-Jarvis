@@ -72,12 +72,12 @@ await check("nothing in the stylesheet still addresses the removed shapes", asyn
   }
 });
 
-await check("the face frame keeps the two things the mark's rules carried", async () => {
+await check("the face frame gets no added effects", async () => {
   const css = read("src/style.css");
-  // "Caught it" - the contraction on release - and the speech envelope.
-  assert.match(css, /\.reactor\.inhale #reactor-face/, "\"Caught it\" no longer reaches the frame");
-  assert.match(css, /#reactor-face[^}]*--voice-scale/s, "the speech envelope no longer reaches the frame");
-  assert.match(css, /#reactor-face[^}]*--voice-lift/s, "the brightness lift no longer reaches the frame");
+  // Nothing is added on or over the face (the owner, 2026-12-31).
+  for (const gone of ["reactor-inhale", ".reactor::after", "--voice-scale", "--voice-lift", "--core-glow"]) {
+    assert.ok(!css.includes(gone), `style.css still adds an effect on the face: \`${gone}\``);
+  }
   // The slot's size: 40 px in an 80 px bar (windows.rs QUICKBAR_BASE_HEIGHT).
   const size = css.match(/\.reactor\s*\{[^}]*width:\s*(\d+)px/s);
   assert.ok(size, "the slot has no width");

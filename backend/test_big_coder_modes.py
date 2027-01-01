@@ -352,6 +352,23 @@ def t_handle_post_still_runs_the_coding_mode_by_default():
             setattr(B, n, v)
 
 
+def t_the_servers_log_gives_a_plain_reason():
+    import io
+    import os
+    import tempfile
+    path = os.path.join(tempfile.mkdtemp(prefix="lane-log-"), "x.log")
+    mark = B.log_mark()
+    B._keep_log(io.BytesIO(b'level=ERROR msg="cudaMalloc failed: out of memory"\n'), path)
+    check("a memory failure is said in plain words",
+          "not enough graphics memory" in B.load_reason(mark), B.load_reason(mark))
+    check("and the log is on disk", "cudaMalloc" in open(path, encoding="utf-8").read())
+    check("an older failure is not blamed for a newer one", B.load_reason(B.log_mark()) == "")
+    big = b"".join(b"line %d\n" % i for i in range(30000))
+    B._keep_log(io.BytesIO(big), path)
+    check("the log stays small", os.path.getsize(path) <= B.LOG_MAX_BYTES + 1024,
+          os.path.getsize(path))
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in list(globals().items())
              if n.startswith("t_") and callable(f) and f.__module__ == "__main__"]

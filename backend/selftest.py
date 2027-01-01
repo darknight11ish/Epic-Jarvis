@@ -78,6 +78,7 @@ import traceback
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import Optional
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -1159,6 +1160,39 @@ def pf_handshake(live: Live) -> list:
     return rows
 
 
+def _ollama_send(live: Live, url: str, body: dict) -> dict:
+    """One POST to Ollama, through the test's stand-in when there is one."""
+    if live.ollama_post is not None:
+        return live.ollama_post(url, body)
+    req = urllib.request.Request(url, method="POST",
+                                 data=json.dumps(body).encode("utf-8"),
+                                 headers={"Content-Type": "application/json"})
+    with _no_proxy_open(req, 180) as r:
+        return json.loads(r.read().decode("utf-8", "replace"))
+
+
+def _is_loaded(live: Live, base: str, model: str) -> Optional[bool]:
+    """Whether Ollama holds `model` in memory right now; None if it cannot be told."""
+    try:
+        ps = (live.ollama or _get_json)(f"{base}/api/ps")
+        return any(_same_model(str(m.get("name") or m.get("model") or ""), model)
+                   for m in (ps or {}).get("models") or [] if isinstance(m, dict))
+    except Exception:
+        return None
+
+
+def _unload_if_ours(live: Live, base: str, model: str, loaded_before, rows: list) -> None:
+    """Take out of memory a model this check itself loaded (keep_alive 0)."""
+    if loaded_before is not False:
+        return
+    try:
+        _ollama_send(live, f"{base}/api/generate",
+                     {"model": model, "keep_alive": 0, "stream": False})
+    except Exception as exc:
+        rows.append((WARN, f"{model} could not be taken back out of graphics memory",
+                     f"{type(exc).__name__}. It may stay loaded until Ollama is restarted."))
+
+
 @preflight_check("model", "Is the model downloaded, loadable, and answering?")
 def pf_model(live: Live) -> list:
     model = None
@@ -1181,28 +1215,26 @@ def pf_model(live: Live) -> list:
         return rows
     # One fixed question, straight to Ollama: the model loads (if it was not
     # loaded) and answers. No tools are offered and no size is sent, so
-    # nothing is reloaded; nothing is unloaded.
+    # nothing is reloaded. A model this check had to load is put back out of
+    # memory afterwards: with OLLAMA_KEEP_ALIVE=-1 it stayed for good and took
+    # graphics memory the start-up preset needs (measured 2026-12-31). One that
+    # was already loaded, or cannot be told, is left alone.
+    loaded_before = _is_loaded(live, base, model)
     t0 = time.time()
     try:
-        post = live.ollama_post
         body = {"model": model, "stream": False,
                 "messages": [{"role": "user", "content": READY_QUESTION}],
                 "options": {"num_predict": 200}}
-        if post is not None:
-            got = post(f"{base}/api/chat", body)
-        else:
-            req = urllib.request.Request(f"{base}/api/chat", method="POST",
-                                         data=json.dumps(body).encode("utf-8"),
-                                         headers={"Content-Type": "application/json"})
-            with _no_proxy_open(req, 180) as r:
-                got = json.loads(r.read().decode("utf-8", "replace"))
+        got = _ollama_send(live, f"{base}/api/chat", body)
     except Exception as exc:
         rows.append((FAIL, f"{model} did not answer a one-word question",
                      f"{type(exc).__name__}. Atlas cannot answer anything until it "
                      f"does. Restart Ollama; if it keeps failing, the model may be too "
                      f"big for the card (docs/MODEL-TOPOLOGY.md)."))
+        _unload_if_ours(live, base, model, loaded_before, rows)
         return rows
     took = time.time() - t0
+    _unload_if_ours(live, base, model, loaded_before, rows)
     if isinstance(got, dict) and got.get("error"):
         rows.append((FAIL, f"Ollama refused to run {model}",
                      "Its own words: " + str(got.get("error"))[:200]))

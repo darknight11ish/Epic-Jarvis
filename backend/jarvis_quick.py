@@ -4876,6 +4876,11 @@ def match(text, now: Optional[float] = None,
     history keeps the old refusal.
     """
     now = time.time() if now is None else now
+    # "Type ..." first: the words to be typed are never read as a command
+    # ("type remind me to call Mum" types them). jarvis_own_screen.py.
+    typed = _screen_intent(text, "type")
+    if typed is not None:
+        return typed
     # "How do I end Atlas Live?" and the other whole-sentence questions about
     # newer features, and a typed goodbye while Live is on (2026-12-24). Exact
     # sentences only, so no other reader loses one. See `_howto_intent`.
@@ -4993,6 +4998,10 @@ def match(text, now: Optional[float] = None,
         got = None
     if got is not None and got.name in _ABILITY_ANSWERS and _holds_a_command(text, now):
         got = None
+    # "What can't you do yet?", and a setting nothing above could talk about
+    # (jarvis_ability_check.py).
+    if got is None or got.name in ("feature_unknown", "unknown_self_name"):
+        got = _ability(text) or got
     if got is not None and got.f.get("text"):
         got.f["text"] = _restore(text, got.f["text"])
     if got is not None and got.f.get("about"):
@@ -5007,6 +5016,11 @@ def match(text, now: Optional[float] = None,
             got.f["items"] = many
     if got is not None and got.f.get("items"):
         got.f["items"] = [_restore(text, i) for i in got.f["items"]]
+    # "Close that", "go back", "scroll down", "press History"
+    # (jarvis_own_screen.py, 2026-12-30). Only over a miss, so "press play"
+    # and every other sentence an older reader owns stays its own.
+    if got is None:
+        got = _screen_intent(text)
     # A list item's note (2026-12-13) is the owner's own words, shown back as
     # typed ("because his reviews are honest", "MKBHD"), and the item a note is
     # read for is restored the same way.
@@ -13214,9 +13228,10 @@ def _clean_tail(words: str) -> str:
 # --------------------------------------------------------------------------
 
 _MENU_ONE = re.compile(
-    r"(hide|unhide|show|collapse|expand)\s+(?:me\s+)?(?:the\s+|my\s+)?(.+?)\s+(menu|menus|section)")
+    r"(hide|unhide|show|collapse|expand|pin|unpin)\s+(?:me\s+)?(?:the\s+|my\s+)?(.+?)\s+(menu|menus|section|card)"
+    r"(?:\s+to\s+the\s+top)?")
 _MENU_VERB = {"hide": "hide", "unhide": "show", "show": "show", "collapse": "collapse",
-              "expand": "expand"}
+              "expand": "expand", "pin": "pin", "unpin": "unpin"}
 
 
 _CAPTURE = r"(?:screen ?capture|screen ?shots|screen sharing|remote screens)"
@@ -13243,6 +13258,9 @@ _APP_PACE = re.compile(
     r"(?:please )?(?:(?P<down>slow (?:down )?)|(?P<up>speed up ))(?:the |my )?animations"
     + _APP_TAIL
     + r"|(?:please )?make (?:the |my )?animations (?P<way>slower|faster)" + _APP_TAIL)
+#: "Make the startup animation slower" (2026-12-31): its own speed.
+_STARTUP_PACE = re.compile(
+    r"(?:please )?make (?:the |my )?start(?:[- ])?up animation (?P<way>slower|faster)" + _APP_TAIL)
 #: "Move the tabs to the bottom", "put the tab bar at the top" (2026-12-31):
 #: the phone's `tabs_position`, the only setting that is moved somewhere.
 _APP_MOVE = re.compile(
@@ -13357,6 +13375,9 @@ def _app_setting(s: str) -> Optional[Intent]:
         value = R.app_setting("text_font").options().get(_squash(word))
         if value is not None:
             return Intent("app_setting", {"key": "text_font", "value": value})
+    m = _STARTUP_PACE.fullmatch(s)
+    if m:
+        return Intent("app_setting", {"key": "startup_speed", "value": m.group("way")})
     m = _APP_PACE.fullmatch(s)
     if m:
         way = m.group("way") or ("slower" if m.group("down") else "faster")
@@ -13386,8 +13407,9 @@ def _app_setting(s: str) -> Optional[Intent]:
         setting = R.find_app_setting(m.group("name"))
         if setting is not None and setting.choices:
             value = setting.options().get(_squash(m.group("value")))
-            if value is None and setting.key == "unlock_method":
+            if value is None and setting.key in ("unlock_method", "startup_speed"):
                 # "to an Atlas PIN": a choice's own name, said with "a" or "an".
+                # "1.5x": the choice names drop the full stop.
                 value = setting.options().get(R._choice_key(m.group("value")))
             if value is not None:
                 return Intent("app_setting", {"key": setting.key, "value": value})
@@ -14275,6 +14297,26 @@ def _run_screenshot_block(f: dict) -> Result:
     return Result(SCREENSHOT_BLOCK_WORDS, "screenshot_block", open_settings="security")
 
 
+def _screen_intent(text, only: Optional[str] = None) -> Optional[Intent]:
+    try:
+        import jarvis_own_screen as OS
+        found = OS.parse(text)
+    except Exception:                       # noqa: BLE001 - an older PC
+        return None
+    if not found or (only and found["action"] != only):
+        return None
+    return Intent("screen_control", found)
+
+
+def _run_screen_control(f: dict, private: bool = False) -> "Result":
+    """No state here, no gate, no model: the route field asks the app that
+    heard the words to do it on its own screens. The words to be typed are
+    never put in the reply."""
+    import jarvis_own_screen as OS
+    said, actions = OS.answer(f, private=private)
+    return Result(said, "screen_control", screen_control=actions)
+
+
 def _menu_visibility(s: str) -> Optional[Intent]:
     try:
         import jarvis_menus as MV
@@ -14282,12 +14324,19 @@ def _menu_visibility(s: str) -> Optional[Intent]:
         return None
     if MV.ALL_MENUS_PHRASES.fullmatch(s):
         return Intent("menu_visibility", {"action": "reset", "name": ""})
+    if MV.EDIT_PHRASES.fullmatch(s):
+        return Intent("menu_visibility", {"action": "edit", "name": ""})
     m = _MENU_ONE.fullmatch(s)
     if not m:
         return None
     verb, name, suffix = m.group(1), m.group(2), m.group(3)
     action = _MENU_VERB[verb]
     known = MV.resolve(name) is not None
+    # "card" is only Pin's word, and pinning is never guessed: "pin chat to the
+    # second card" is the model lanes', and "hide the sim card" is nobody's.
+    if (suffix == "card" or action in ("pin", "unpin")) and not (
+            known and action in ("pin", "unpin")):
+        return None
     if action == "show" and not known:
         return None
     if verb == "show" and suffix == "section":
@@ -28164,6 +28213,26 @@ def _feature_light(raw) -> str:
     text = re.sub(r"[\s,]+(?:please|thanks|thank\s+you)\s*$", "", text)
     text = re.sub(r"\s+", " ", text)
     return text.strip(" ,;:.!?")
+
+
+def _ability(text) -> Optional[Intent]:
+    try:
+        import jarvis_ability_check as AC
+        got = AC.match(text)
+    except Exception:                       # noqa: BLE001 - an older PC
+        return None
+    return Intent(*got) if got else None
+
+
+def _with_news(result: Result) -> Result:
+    """"What's new?" also says what is new in Atlas after an update."""
+    try:
+        import jarvis_ability_check as AC
+        line = AC.news_line()
+    except Exception:                       # noqa: BLE001 - an older PC
+        return result
+    import dataclasses as _dc
+    return _dc.replace(result, reply=f"{result.reply}\n{line}") if line else result
 
 
 def _catalogue_words(text) -> str:
@@ -44848,7 +44917,10 @@ def _run_preset_switch(name, context=None) -> Result:
     _PRESET_JOB.update(job)
 
     def work() -> None:
-        _PRESET_JOB["words"] = _apply_and_say(preset, context)
+        words = _apply_and_say(preset, context)
+        # "ended" first: a reader that sees the words must see when they ended.
+        _PRESET_JOB["ended"] = time.time()
+        _PRESET_JOB["words"] = words
 
     worker = threading.Thread(target=work, name="preset-from-chat", daemon=True)
     worker.start()
@@ -44863,14 +44935,29 @@ def _run_preset_switch(name, context=None) -> Result:
 
 
 def _run_preset_status() -> Result:
-    if not _PRESET_JOB:
-        return Result("I have not been asked to load a preset from chat since I "
-                      "started. The Models screen shows what is loaded now.",
-                      "preset_status")
-    if _PRESET_JOB.get("words") is None:
+    # The presets module knows every load, start-up ones included (2026-12-31:
+    # "did not load" sent here, and only loads asked for in chat were known).
+    try:
+        import jarvis_presets as P
+        report = P.load_report()
+    except Exception:
+        report = None
+    if _PRESET_JOB and _PRESET_JOB.get("words") is None:
         return Result(f'Not yet - I am still applying the "{_PRESET_JOB["title"]}" '
                       "preset.", "preset_status")
-    return Result(str(_PRESET_JOB["words"]), "preset_status")
+    if report and report["state"] == "loading":
+        return Result(f'Not yet - I am still loading the "{report["title"]}" preset.',
+                      "preset_status")
+    if _PRESET_JOB and (not report or report["at"] <= _PRESET_JOB.get("ended", 0)):
+        return Result(str(_PRESET_JOB["words"]), "preset_status")
+    if report and report["state"] == "ready":
+        return Result(f'Yes - the "{report["title"]}" preset loaded.', "preset_status")
+    if report:
+        why = report.get("why") or "no reason was given"
+        return Result(f'No - the "{report["title"]}" preset did not load. '
+                      f"{why[0].upper()}{why[1:]}", "preset_status")
+    return Result("No preset has been loaded since I started. The Models screen "
+                  "shows what is loaded now.", "preset_status")
 
 
 def _run_preset_sizes(name) -> Result:
@@ -50997,6 +51084,10 @@ class Result:
     # "hide the finance menu" (jarvis_menus.py, 2026-09-30): {"action", "target"}
     # each app applies to its OWN menu list. None for every other answer.
     menu_visibility: Optional[dict] = None
+    # "close that", "scroll down", "type ..." (jarvis_own_screen.py): the
+    # actions the app that heard them performs on its own screens. A list, so
+    # two requests in one message are both done. Empty for every other answer.
+    screen_control: list = field(default_factory=list)
     # "hide atlas from screen capture" (2026-12-03): True/False for the PC app
     # that heard it to apply. None for every other answer.
     screen_hiding: Optional[bool] = None
@@ -54586,7 +54677,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "changes_made":
         return _run_changes_made(intent.f, now, conversation)
     if n == "recent_changes":
-        return _run_recent_changes(str(intent.f.get("asked") or ""), live=live)
+        return _with_news(_run_recent_changes(str(intent.f.get("asked") or ""), live=live))
     # The defect register's three questions (2026-11-18): read from
     # `docs/defect-register.tsv` with the repository's own checker as the
     # parser. Read-only and cardless - the register is opened for reading and
@@ -54630,6 +54721,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_screenshot_block(f)
     if n == "screenshot_set":
         return _run_screenshot_set(f)
+    if n == "screen_control":
+        return _run_screen_control(f)
     if n == "menu_visibility":
         return _run_menu_visibility(f)
     if n == "study_cards_ask":
@@ -54742,6 +54835,9 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_voicestudio_set(f)
     if n == "self_changes":
         return _run_self_changes(f)
+    if n == "ability_check" or n == "setting_about":
+        import jarvis_ability_check as AC
+        return Result(AC.answer() if n == "ability_check" else AC.about(f), n)
     if n == "changeable_overview":
         return _run_changeable_overview()
     if n == "self_inventory":
@@ -54973,7 +55069,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "learned_week":
         return _run_learned_week(f, conversation, now)
     if n == "missed":
-        return _run_missed(sched, now, seen)
+        return _with_news(_run_missed(sched, now, seen))
     if n == "snooze":
         return _run_snooze(f, sched, now)
     if n == "undo":
@@ -56030,7 +56126,8 @@ _PRIVATE_DETERMINISTIC_READS = frozenset({
     # Wave 8.2 (2026-11-07): the same rule one step further. The model cannot
     # know this PC's preset, benchmark rows, switch states or change journal,
     # so a private chat answers these from the local code, never the model.
-    "preset_current", "bench_history", "bench_progress", "self_changes",
+    "preset_current", "bench_history", "bench_progress", "self_changes", "ability_check",
+    "setting_about",
     "preset_models", "preset_best", "preset_best_all", "model_before", "bench_how",
     # The desktop companion's READS (2026-11-12): each answers from this PC's
     # own preferences file in fixed local words and writes nothing, so a private
@@ -56266,7 +56363,8 @@ READ_ONLY_INTENTS = frozenset({
     # Wave 8.2's self-awareness reads (2026-11-07): every one reads this PC's
     # own state and changes nothing, so none may clear what "cancel that"
     # would take back.
-    "preset_current", "bench_history", "bench_progress", "self_changes",
+    "preset_current", "bench_history", "bench_progress", "self_changes", "ability_check",
+    "setting_about",
     "changeable_overview", "self_inventory", "tool_switches_on_off",
     "tool_switch_state", "desktop_row_info", "setting_named_read",
     "area_overview",
@@ -56478,7 +56576,7 @@ READ_ONLY_INTENTS = frozenset({
     "honest_chat", "local_calendar_read", "honest_state",
     "features_group", "features_list", "focus_status", "identity_help", "list_clear",
     "lists_which", "lockdown_status", "trusted_status", "trusted_left", "github_loosen_status", "media_next", "media_now", "media_pause",
-    "media_play", "media_previous", "missed", "news_list", "news_read", "ai_news", "note_read", "note_search", "note_open",
+    "ability_check", "setting_about", "media_play", "media_previous", "missed", "news_list", "news_read", "ai_news", "note_read", "note_search", "note_open",
     # "is my workout log note pinned / favourited?" (2026-11-16): it reads the
     # note's own front matter and changes nothing, so it must not clear what
     # "cancel that" would undo. The pin/favourite CHANGES (`note_customize`) are
@@ -57710,8 +57808,10 @@ def answer(text, *, sched=None, now: Optional[float] = None,
     # goes to the model, which can redraw it (2026-12-26).
     if not private and not temporary and _changes_a_card(text, conversation):
         return None
-    # "I'm new, where do I start" is one question, not two jobs.
-    if (not private and _about_word_question(text) is None
+    # "I'm new, where do I start" is one question, not two jobs. "Type hello
+    # and goodbye" is one order: its words are never split into requests.
+    if (not private and _screen_intent(text, "type") is None
+            and _about_word_question(text) is None
             and _multi_clauses(text) and not _one_subscription(text)):
         try:
             multi = _answer_multi(text, now=t, conversation=conversation, private=private,
@@ -58348,6 +58448,11 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
     _off = _switched_off_addon(intent.name)
     if _off:
         return Result(ADDON_OFF_SAID.format(name=_off), "addon_off")
+    if private and intent.name == "screen_control":
+        # A private chat may close, go back and scroll; never type or press.
+        res = _run_screen_control(intent.f, private=True)
+        res.private = True
+        return res
     if private and intent.name not in _PRIVATE_DETERMINISTIC_READS:
         # private-chat.patch: the whole fast path is OFF in a private chat,
         # except the deterministic reads the local code can answer itself
@@ -59571,6 +59676,8 @@ def route_fields(res: Result) -> dict:
         # app that hears this applies it to its own menu list. Additive, like
         # open_settings; only present when there is something to apply.
         out["menu_visibility"] = dict(res.menu_visibility)
+    if res.screen_control:
+        out["screen_control"] = [dict(a) for a in res.screen_control]
     if res.face_tuning:
         # Sharpness or frame rate (jarvis_animal.DEVICE_CHANGES, 2026-09-28):
         # per device, so the app that asked applies it to itself - the same

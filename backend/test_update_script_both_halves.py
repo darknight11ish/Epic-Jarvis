@@ -61,6 +61,7 @@ function Install-DesktopFromRelease($Release, $Repo, [switch]$DryRun) {
 }
 function Build-AndInstallDesktop($Repo, [switch]$DryRun) { Note 'build'; return $false }
 function Find-Python { return @{ Exe = '__PYTHON__'; Via = 'the test' } }
+function Restore-MissingEnvironment { return @() }
 """
 
 

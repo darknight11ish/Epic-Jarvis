@@ -111,6 +111,9 @@ import com.jarvis.client.service.AvatarOverlayService
 import com.jarvis.client.service.EventService
 import com.jarvis.client.service.WakeWordService
 import com.jarvis.client.net.WakeWord
+import com.jarvis.client.net.MenuLogic
+import com.jarvis.client.net.ScreenAction
+import com.jarvis.client.ui.ScreenControl
 import com.jarvis.client.voice.BargeIn
 import com.jarvis.client.voice.WakeRules
 import com.jarvis.client.ui.BottomReserve
@@ -320,6 +323,9 @@ class MainActivity : FragmentActivity() {
 
     /** Set when the runtime itself failed to start. Shown instead of the app. */
     private val startupError = mutableStateOf<String?>(null)
+
+    /** The start-up animation is waiting to play, or playing. */
+    private val startupPending = mutableStateOf(false)
 
     /** The previous run's crash, read once at launch. */
     private val lastCrash = mutableStateOf<String?>(null)
@@ -1104,6 +1110,15 @@ class MainActivity : FragmentActivity() {
         // after the owner has switched listening off.
         if (savedInstanceState == null) readResumeListeningIntent(intent)
         readTileSettingsIntent(intent)
+
+        // The start-up animation: only when Atlas is opened from its icon, once
+        // a run - never in the way of a share, a widget tap or a shortcut.
+        if (savedInstanceState == null && !startupPlayed &&
+            intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true
+        ) {
+            startupPending.value = true
+        }
+        startupPlayed = true
 
         setContent { App() }
 
@@ -2607,8 +2622,52 @@ class MainActivity : FragmentActivity() {
         val menuChangeTarget by chat.menuChange.collectAsState()
         LaunchedEffect(menuChangeTarget) {
             val change = menuChangeTarget ?: return@LaunchedEffect
-            JarvisRuntime.menus.apply(change.action, change.target)
+            if (change.action == MenuLogic.ACTION_EDIT) {
+                JarvisRuntime.menus.setEditing(true)
+                nav.go(Screen.SETTINGS)
+            } else {
+                JarvisRuntime.menus.apply(change.action, change.target)
+            }
             chat.consumeMenuChange()
+        }
+        // "Close that", "go back", "scroll down", "type ...", "press ..."
+        // (X-Jarvis-Route `screen_control`): this app's own screens only, never
+        // while the link is stale or something else is asking on top.
+        val screenWish by chat.screenActions.collectAsState()
+        LaunchedEffect(screenWish) {
+            val actions = screenWish
+            if (actions.isEmpty()) return@LaunchedEffect
+            chat.consumeScreenActions()
+            // Atlas was away when they came: too late to move the screen now.
+            if (!ScreenAction.stillWanted(chat.screenActionsAtMs, System.nanoTime() / 1_000_000)) {
+                return@LaunchedEffect
+            }
+            val said = actions.map { what ->
+                when {
+                    JarvisRuntime.stale.value || JarvisRuntime.link.value != LinkState.CONNECTED ->
+                        "Not done: Atlas has lost the live link to the PC, so it is not touching the screen."
+                    locked -> "Not done: Atlas is locked."
+                    !window.decorView.hasWindowFocus() ->
+                        "Not done: something else is asking on top of the screen."
+                    what.action == "close" || what.action == "back" -> {
+                        val named = when (what.name) {
+                            "settings" -> Screen.SETTINGS
+                            "brain" -> Screen.BRAIN
+                            else -> null
+                        }
+                        when {
+                            what.name.isNotEmpty() && nav.current != named -> "That is not open."
+                            nav.canGoBack || onBackPressedDispatcher.hasEnabledCallbacks() -> {
+                                onBackPressedDispatcher.onBackPressed()
+                                if (what.action == "close") "Closed it." else "Went back."
+                            }
+                            else -> "You are already on the first screen."
+                        }
+                    }
+                    else -> ScreenControl.perform(window.decorView, what)
+                }
+            }
+            JarvisRuntime.setNotice(said.joinToString(" "))
         }
         // "Allow screenshots" / "block screenshots again" (X-Jarvis-Route
         // `screenshots`, ScreenshotRoute): applied to this phone's own Security
@@ -2850,6 +2909,28 @@ class MainActivity : FragmentActivity() {
                     val want = nowLook.motionChoice.copy(themeColours = change.value == "on")
                     if (want == nowLook.motionChoice) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(motionChoice = want))
+                }
+                "startup_animation" -> {
+                    val nowLook = appearance.look.value
+                    val want = com.jarvis.client.ui.theme.StartupStyle.byId(change.value)
+                    if (nowLook.startupAnimation == want) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(startupAnimation = want))
+                }
+                "startup_colour" -> {
+                    val nowLook = appearance.look.value
+                    val want = com.jarvis.client.ui.theme.StartupColour.byId(change.value)
+                    if (nowLook.startupColour == want) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(startupColour = want))
+                }
+                "startup_speed" -> {
+                    val nowLook = appearance.look.value
+                    val want = com.jarvis.client.ui.theme.StartupStyle.chosenSpeed(
+                        change.value, nowLook.startupSpeed, nowLook.startupAnimation,
+                    )
+                    if (want != null) {
+                        if (want == nowLook.startupSpeed) JarvisRuntime.setNotice(already)
+                        else appearance.setLook(nowLook.copy(startupSpeed = want))
+                    }
                 }
                 "animation_rate" -> {
                     val want = if (change.value == "60") {
@@ -3645,6 +3726,17 @@ class MainActivity : FragmentActivity() {
             motionChoice = look.motionChoice,
             liquid = com.jarvis.client.ui.theme.Liquid(look.liquid, look.liquidClear, bend = look.clearGlass),
         ) {
+            // Android's own splash stays a plain background while Atlas's
+            // animation is on (themes.xml), so there is never a second splash.
+            LaunchedEffect(look.startupAnimation) {
+                splashScreen.setSplashScreenTheme(
+                    if (look.startupAnimation == com.jarvis.client.ui.theme.StartupStyle.OFF) {
+                        R.style.Theme_Jarvis_IconSplash
+                    } else {
+                        R.style.Theme_Jarvis
+                    },
+                )
+            }
             val root = Modifier
                 .fillMaxSize()
                 // The theme's faded colour, not `chrome` from outside the
@@ -6702,6 +6794,21 @@ class MainActivity : FragmentActivity() {
             // What changed in the last update, once (2026-12-27). Never over a
             // waiting approval card. Not reached while the app is locked.
             com.jarvis.client.ui.screens.WhatsNewPopupHost(wait = pending.isNotEmpty())
+            // Last, so it lies over everything while it plays (under a second).
+            if (startupPending.value) {
+                val motionNow = LocalMotion.current
+                val style = look.startupAnimation
+                if (style == com.jarvis.client.ui.theme.StartupStyle.OFF || motionNow.reduced ||
+                    com.jarvis.client.ui.theme.MotionArea.PAGES in motionNow.held || pipNow.value
+                ) {
+                    startupPending.value = false
+                } else {
+                    val speed = com.jarvis.client.ui.theme.StartupStyle.speed(look.startupSpeed, style)
+                    com.jarvis.client.ui.StartupAnimation(style, speed, look.startupColour) {
+                        startupPending.value = false
+                    }
+                }
+            }
         }
     }
 
@@ -7701,6 +7808,9 @@ class MainActivity : FragmentActivity() {
          * [onSaveInstanceState]. Namespaced like the actions below, and it
          * carries no note text: only whether the sheet is open.
          */
+        /** Once a run of the app: a second window or a return does not replay it. */
+        private var startupPlayed = false
+
         private const val STATE_QUICK_NOTE_OPEN = "com.jarvis.client.state.QUICK_NOTE_OPEN"
 
         /** Fired by [com.jarvis.client.widget.QuickLinkWidget]'s Mic action. */

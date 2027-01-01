@@ -4774,3 +4774,18 @@ html:not([data-tabs="all"]) .tab-off {
 .view .panes > [data-tab] {
   scroll-margin-top: 72px;
 }
+/* Edit mode (menu-edit.js): Pin and Hide on each non-essential card. */
+.menu-edit-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.menu-edit-panel ul { list-style: none; padding: 0; }
+.menu-edit-panel li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+}

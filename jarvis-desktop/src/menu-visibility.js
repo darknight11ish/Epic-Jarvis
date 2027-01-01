@@ -100,21 +100,24 @@ export function titleOf(id) {
 }
 
 export class State {
-  constructor(hidden = new Set(), collapsed = new Set()) {
+  constructor(hidden = new Set(), collapsed = new Set(), pinned = []) {
     this.hidden = new Set(hidden);
     this.collapsed = new Set(collapsed);
+    this.pinned = [...pinned]; // newest first
   }
 
   as_dict() {
-    return {
+    const out = {
       hidden: [...this.hidden].sort(),
       collapsed: [...this.collapsed].sort(),
     };
+    if (this.pinned.length) out.pinned = [...this.pinned];
+    return out;
   }
 
   static of(d) {
     if (!d) return new State();
-    return new State(d.hidden || [], d.collapsed || []);
+    return new State(d.hidden || [], d.collapsed || [], d.pinned || []);
   }
 }
 
@@ -133,7 +136,21 @@ export function sanitize(state, app = null) {
     const m = _BY_ID.get(i);
     if (m && m.collapse && has(m, app)) collapsed.add(i);
   }
-  return new State(hidden, collapsed);
+  const out = new State(hidden, collapsed);
+  for (const i of state.pinned || []) {
+    const m = _BY_ID.get(i);
+    if (pinnable(m) && has(m, app) && !out.pinned.includes(i) && !isHidden(out, i)) out.pinned.push(i);
+  }
+  return out;
+}
+
+/** Only something that can be hidden AND has a place on a page. */
+export function pinnable(m) {
+  return Boolean(m && m.hide && ["card", "plate", "row"].includes(m.kind));
+}
+
+function dropHiddenPins(state) {
+  state.pinned = state.pinned.filter((i) => !isHidden(state, i));
 }
 
 export function isHidden(state, id, visit = new Set()) {
@@ -185,12 +202,14 @@ export function hide(state, id, app = null) {
     for (const mem of members(id, null)) {
       state.hidden.delete(mem);
     }
+    dropHiddenPins(state);
     return "ok";
   }
   const m = _BY_ID.get(id);
   if (!m || !has(m, app)) return "unknown";
   if (!m.hide) return "never";
   state.hidden.add(id);
+  dropHiddenPins(state);
   return "ok";
 }
 
@@ -264,6 +283,23 @@ export function reset(state) {
   return "ok";
 }
 
+export function pin(state, id, app = null) {
+  if (isGroupId(id)) return members(id, app).length ? "cannot" : "unknown";
+  const m = _BY_ID.get(id);
+  if (!m || !has(m, app)) return "unknown";
+  if (!pinnable(m)) return "cannot";
+  if (isHidden(state, id)) show(state, id, app);
+  state.pinned = [id, ...state.pinned.filter((i) => i !== id)];
+  return "ok";
+}
+
+export function unpin(state, id, app = null) {
+  const m = _BY_ID.get(id);
+  if (!m || !has(m, app)) return "unknown";
+  state.pinned = state.pinned.filter((i) => i !== id);
+  return "ok";
+}
+
 export function apply(state, action, id = "", app = null) {
   switch (action) {
     case "hide":
@@ -276,6 +312,12 @@ export function apply(state, action, id = "", app = null) {
       return expand(state, id, app);
     case "reset":
       return reset(state);
+    case "pin":
+      return pin(state, id, app);
+    case "unpin":
+      return unpin(state, id, app);
+    case "edit":
+      return "ok";
     default:
       return "unknown";
   }
@@ -285,6 +327,8 @@ export function visitSet(id) {
   if (!_BY_ID.has(id)) return new Set();
   return new Set([id, ...ancestors(id)]);
 }
+
+export const PINNED_KEY = "jarvis.menus.pinned";
 
 export function loadState(storage = (typeof localStorage !== "undefined" ? localStorage : null), app = "desktop") {
   if (!storage) return new State();
@@ -297,7 +341,10 @@ export function loadState(storage = (typeof localStorage !== "undefined" ? local
     const cRaw = storage.getItem(DEFAULTS.storage.desktop.collapsed_key);
     const hArr = hRaw ? JSON.parse(hRaw) : [];
     const cArr = cRaw ? JSON.parse(cRaw) : [];
-    const raw = new State(Array.isArray(hArr) ? hArr : [], Array.isArray(cArr) ? cArr : []);
+    const pRaw = storage.getItem(PINNED_KEY);
+    const pArr = pRaw ? JSON.parse(pRaw) : [];
+    const raw = new State(Array.isArray(hArr) ? hArr : [], Array.isArray(cArr) ? cArr : [],
+      Array.isArray(pArr) ? pArr : []);
     return sanitize(raw, app);
   } catch {
     return new State();
@@ -311,6 +358,7 @@ export function saveState(state, storage = (typeof localStorage !== "undefined" 
     storage.setItem(DEFAULTS.storage.desktop.version_key, String(VERSION));
     storage.setItem(DEFAULTS.storage.desktop.hidden_key, JSON.stringify([...clean.hidden].sort()));
     storage.setItem(DEFAULTS.storage.desktop.collapsed_key, JSON.stringify([...clean.collapsed].sort()));
+    storage.setItem(PINNED_KEY, JSON.stringify(clean.pinned));
   } catch {
     /* storage failure, ignore */
   }
@@ -417,6 +465,18 @@ export function createMenuManager(deps = {}) {
     reset() {
       const res = reset(state);
       visit.clear();
+      saveState(state, storage, app);
+      notify();
+      return res;
+    },
+    pin(id) {
+      const res = pin(state, id, app);
+      saveState(state, storage, app);
+      notify();
+      return res;
+    },
+    unpin(id) {
+      const res = unpin(state, id, app);
       saveState(state, storage, app);
       notify();
       return res;

@@ -455,6 +455,40 @@ raise SystemExit(7)
     }
 }
 
+# --- the environment Atlas is started with ------------------------------------
+
+# 2026-12-31: a phone update started Atlas with the update helper's short list of
+# variables, so every OLLAMA_* setting was missing. Both halves of the fix:
+foreach ($name in @('Restore-MissingEnvironment', 'Start-DesktopApp')) {
+    $body = Get-ScriptFunction $text $name
+    Assert-That ([bool]$body) "the updater has $name"
+    if ($body) { Invoke-Expression $body }
+}
+$probe = 'JARVIS_TEST_ENV_' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+$kept = "${probe}_KEPT"
+$secret = "${probe}_TOKEN"
+try {
+    Set-Item -LiteralPath "Env:$kept" -Value 'mine'
+    $added = @(Restore-MissingEnvironment -Machine @{ $probe = 'pc'; $kept = 'theirs'; $secret = 'x'; USERNAME = 'SYSTEM' } -User @{ $probe = 'account' })
+    Assert-That ([Environment]::GetEnvironmentVariable($probe) -eq 'account') "a missing setting is put back, the account's value first"
+    Assert-That ([Environment]::GetEnvironmentVariable($kept) -eq 'mine') 'a setting that is already there is never changed'
+    Assert-That ($null -eq [Environment]::GetEnvironmentVariable($secret)) 'a name that looks like a secret is not handed on'
+    Assert-That ($added -contains $probe -and $added.Count -eq 1) 'only what was added is reported' ($added -join ', ')
+
+    $script:SeenByApp = $null
+    function Start-Process { param($FilePath) $script:SeenByApp = @{ Patcher = $env:JARVIS_INSIDE_PATCHER; Mine = [Environment]::GetEnvironmentVariable($probe) } }
+    $env:JARVIS_INSIDE_PATCHER = '1'
+    if ($null -eq [Environment]::GetEnvironmentVariable('JARVIS_INSIDE_PATCHER', 'User')) {
+        Start-DesktopApp 'fake.exe'
+        Assert-That (-not $script:SeenByApp.Patcher) 'the app is not told it is still inside the patcher'
+        Assert-That ($script:SeenByApp.Mine -eq 'account') 'the app gets the restored settings'
+        Assert-That ($env:JARVIS_INSIDE_PATCHER -eq '1') 'the updater keeps its own settings afterwards'
+    }
+    Remove-Item -LiteralPath Function:\Start-Process -ErrorAction SilentlyContinue
+} finally {
+    foreach ($n in @($probe, $kept, $secret, 'JARVIS_INSIDE_PATCHER')) { Remove-Item -LiteralPath "Env:$n" -ErrorAction SilentlyContinue }
+}
+
 Write-Host ""
 Write-Host "$($script:Passed) passed, $($script:Failed) failed" -ForegroundColor Cyan
 if ($script:Failed -gt 0) { exit 1 }
