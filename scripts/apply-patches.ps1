@@ -2547,7 +2547,6 @@ $SHIPPED = @(
     'jarvis_private_view.py'     # the one hook the three private-view reads merge with: a request's app_locked/hide_memory_lists can only ADD withholding, never unlock; absent means unlocked in-process; the live HUD must eventually pass its state
     # --- "remind me next time I talk about X" and "ring my phone" (2026-09-28) ---
     'jarvis_next_time.py'        # a reminder with no time of its own, brought up beside the question; a kind on jarvis_schedule.py, no patch
-    'jarvis_close_apps.py'       # closing apps on the phone the owner listed, one card per close; no patch
     'jarvis_find_phone.py'       # "ring my phone": ONE ring_phone event the phone rings for, no card, no patch
     # --- smarter memory dates, "Where did I put ...?" (2026-09-28) ---
     'jarvis_places.py'           # "where is my passport?" answered from the places the owner said, no model; jarvis_quick.py and jarvis_auto_learn.py call it, no patch
@@ -3597,6 +3596,7 @@ $SHIPPED = @(
     'jarvis_chat_meaning.py'     # "find old chats by meaning": sealed fingerprints of kept chats, on this PC only
     'jarvis_setting_preview.py'  # what would this sentence change (the Settings search box); reads only (2026-12-22)
 
+    'jarvis_close_apps.py'       # closing apps on the phone the owner listed, one card per close; no patch
     'jarvis_routines.py'         # routines you say once: a name for a few of the owner's own fast-path sentences, each run as if typed (2026-12-13)
     'jarvis_timeline.py'         # timeline: what was I doing on Tuesday, read on request from chats, habits and mood, nothing kept (2026-12-08)
     'jarvis_memory_fix.py'       # corrects an everyday fact at once, with Undo, and the everyday memory sentences (2026-12-22)
