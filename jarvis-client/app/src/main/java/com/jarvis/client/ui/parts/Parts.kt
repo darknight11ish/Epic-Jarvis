@@ -52,6 +52,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import com.jarvis.client.LinkState
 import com.jarvis.client.net.MenuWords
 import com.jarvis.client.ui.theme.LocalAccent
@@ -268,11 +272,23 @@ fun Plate(
  * rather than as a label — the desktop tracks its kickers 0.4–0.7px and the
  * phone tracked them not at all.
  */
+/**
+ * The tracked, semi-bold look of a section label or a pill. Only for a few
+ * words: sentences use `labelSmall` as it is.
+ */
+@Composable
+private fun kickerStyle(): TextStyle = MaterialTheme.typography.labelSmall.copy(
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 11.5.sp,
+    lineHeight = 15.sp,
+    letterSpacing = 0.09.em,
+)
+
 @Composable
 fun Kicker(text: String, modifier: Modifier = Modifier, color: Color? = null) {
     Text(
         text.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
+        style = kickerStyle(),
         color = color ?: LocalChrome.current.textLo,
         modifier = modifier,
     )
@@ -298,7 +314,7 @@ fun Pill(
     val c = color ?: chrome.textMid
     Text(
         text,
-        style = MaterialTheme.typography.labelSmall,
+        style = kickerStyle(),
         color = if (filled) chrome.surface0 else c,
         modifier = modifier
             .clip(shape)
@@ -1038,7 +1054,12 @@ fun Toggle(
         ) {
             Text(
                 if (checked) "ON" else "OFF",
-                style = com.jarvis.client.ui.theme.JarvisType.telemetry,
+                // Sized in dp: the track is a fixed size, so at a large font
+                // size the word ran under the thumb.
+                style = com.jarvis.client.ui.theme.JarvisType.telemetry.copy(
+                    fontSize = with(LocalDensity.current) { 11.dp.toSp() },
+                    lineHeight = with(LocalDensity.current) { 14.dp.toSp() },
+                ),
                 color = word,
                 modifier = Modifier
                     // On: the word on the left, thumb on the right. Off: the
