@@ -3,7 +3,7 @@
 The owner's feature list, as data: 216 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 927a356768627c096b0273bdf39274b1cb38e5e12de1323ff0b4ad4de3e57050); the apps' Features pages read their own
+`features/features.json` (sha256 4f57a41f450ed9bb0ec12134015d83d9834750e7181c5a06d7dd57a9f6c6b6fe); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "927a356768627c096b0273bdf39274b1cb38e5e12de1323ff0b4ad4de3e57050"
+SOURCE_SHA256 = "4f57a41f450ed9bb0ec12134015d83d9834750e7181c5a06d7dd57a9f6c6b6fe"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1773,7 +1773,7 @@ FEATURES = (
         "limit": "This hides menus on this device only, and the system-tray menu is not affected.",
         "surface": "both",
         "aliases": ["menu visibility", "show or hide menus"],
-        "covers": ["settings.menu-visibility", "brain"],
+        "covers": ["settings.menu-visibility", "brain", "entry.dictate", "entry.voice-draft", "entry.tidy-up"],
     },
     {
         "id": "shortcuts",

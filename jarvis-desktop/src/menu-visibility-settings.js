@@ -203,6 +203,35 @@ export function renderMenuList() {
     container.appendChild(fs);
   }
 
+  // 4. Buttons outside Settings and Brain (the chat bar's Dictate and Tidy up).
+  const buttonRows = MENUS.filter(
+    (m) => has(m, "desktop") && m.hide && m.area === "entry" && !m.group
+  );
+  if (buttonRows.length > 0) {
+    const fs = document.createElement("fieldset");
+    fs.className = "menu-visibility-group";
+    const legend = document.createElement("legend");
+    legend.textContent = "Buttons";
+    fs.appendChild(legend);
+
+    for (const m of buttonRows) {
+      const row = createSwitchRow(
+        m.title,
+        m.about,
+        !menuManager.isHidden(m.id),
+        (on) => {
+          if (on) menuManager.show(m.id);
+          else menuManager.hide(m.id);
+          applyVisibility();
+          renderMenuList();
+        },
+        { key: m.id }
+      );
+      fs.appendChild(row);
+    }
+    container.appendChild(fs);
+  }
+
   // Put the keyboard back on the switch the owner just flipped. Done last, so
   // the whole list is in the document before focus moves.
   if (focusedId) document.getElementById(focusedId)?.focus();

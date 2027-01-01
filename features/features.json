@@ -3062,8 +3062,11 @@
     ],
     "covers": [
       "settings.menu-visibility",
-      "brain"
-    ],
+      "brain",
+        "entry.dictate",
+        "entry.voice-draft",
+        "entry.tidy-up"
+      ],
     "must_mention": [
       "show or hide menus"
     ],
