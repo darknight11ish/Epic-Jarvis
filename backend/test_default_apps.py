@@ -20,7 +20,7 @@ FAILED = []
 
 
 def check(name, cond, extra=""):
-    print(("  ok   " if cond else "  FAIL ") + name + ("" if cond else f"  {extra}"))
+    print(("ok    " if cond else "FAIL  ") + name + ("" if cond else f"  {extra}"))
     if not cond:
         FAILED.append(name)
 
@@ -143,5 +143,5 @@ def test_fast_path():
 if __name__ == "__main__":
     for fn in [v for k, v in dict(globals()).items() if k.startswith("test_")]:
         fn()
-    print("FAILED: " + ", ".join(FAILED) if FAILED else "all passed")
+    print(f"\n{len(FAILED)} failed")
     raise SystemExit(1 if FAILED else 0)
