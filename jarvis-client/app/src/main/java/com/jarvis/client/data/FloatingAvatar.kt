@@ -142,6 +142,7 @@ object FloatingTalk {
     const val LOCKED = "Unlock the phone to talk to Atlas."
     const val APP_LOCK = "App lock is on. Open Atlas and unlock it, then talk."
     const val NO_MIC = "Allow the microphone first: open Atlas and tap its mic button once."
+    const val NO_PC = "Atlas can\u2019t reach your PC right now, so it can\u2019t hear you."
     const val BLOCKED =
         "Android would not let Atlas use the microphone from here. Open Atlas and use its mic button."
 
@@ -159,11 +160,16 @@ object FloatingTalk {
         pcAnswered: Boolean,
         canTalk: Boolean,
         cannotWhy: String,
+        // The same gate as Home's talk button: a link that is down takes
+        // nothing, unless this phone hears the words itself while the PC is away.
+        linkUp: Boolean = true,
+        phoneHearsAway: Boolean = false,
     ): String? = when {
         phoneLocked -> LOCKED
         appWouldLock -> APP_LOCK
         !micAllowed -> NO_MIC
-        pcAnswered && !canTalk -> cannotWhy.ifBlank { "Talking to Atlas is not set up on your PC." }
+        !linkUp && !phoneHearsAway -> NO_PC
+        linkUp && pcAnswered && !canTalk -> cannotWhy.ifBlank { "Talking to Atlas is not set up on your PC." }
         else -> null
     }
 
@@ -179,6 +185,28 @@ object FloatingTalk {
 
     /** What the figure is doing in Atlas Live. */
     enum class Live { LISTENING, THINKING, SPEAKING, WAITING }
+
+    /**
+     * What the figure acts out outside Atlas Live, from what this phone itself
+     * knows (the field test of 2026-12-31: after a hold-to-talk it did not
+     * change). Null: nothing of this phone's is going on, so the PC's own
+     * state shows. [calm]: the PC says nothing that must not be covered - no
+     * card, no error, no cut link.
+     */
+    fun working(calm: Boolean, hearing: Boolean, thinking: Boolean, speaking: Boolean): Live? = when {
+        !calm -> null
+        speaking -> Live.SPEAKING
+        thinking -> Live.THINKING
+        hearing -> Live.LISTENING
+        else -> null
+    }
+
+    /**
+     * Whether the service behind the floating figure still has a reason to be
+     * up. [hanging]: "Hang out on my screen", null while it is not read yet.
+     */
+    fun stillWanted(canDraw: Boolean, iconOn: Boolean, hanging: Boolean?, hangClosed: Boolean): Boolean =
+        canDraw && (iconOn || (hanging != false && !hangClosed))
 
     /** [micOpen]: Live has the microphone open on this phone right now. */
     fun live(speaking: Boolean, thinking: Boolean, micOpen: Boolean): Live = when {
