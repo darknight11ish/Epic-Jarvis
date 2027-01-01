@@ -1,5 +1,6 @@
 package com.jarvis.client.ui.theme
 
+import com.jarvis.client.ui.parts.HoldFastScreen
 import com.jarvis.client.platform.AnimationClock
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.SideEffect
@@ -451,6 +452,7 @@ fun JarvisTheme(
         fade = ThemeFade(chrome, chrome, 1f)
     }
     val shown = fade.shown()
+    HoldFastScreen(fade.t < 1f)
 
     // The accent is derived from each END of the fade and the two are mixed,
     // rather than derived from the half-way colours: `accentFor` walks the

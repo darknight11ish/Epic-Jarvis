@@ -4998,6 +4998,10 @@ def match(text, now: Optional[float] = None,
         got = None
     if got is not None and got.name in _ABILITY_ANSWERS and _holds_a_command(text, now):
         got = None
+    # "What can't you do yet?", and a setting nothing above could talk about
+    # (jarvis_ability_check.py).
+    if got is None or got.name in ("feature_unknown", "unknown_self_name"):
+        got = _ability(text) or got
     if got is not None and got.f.get("text"):
         got.f["text"] = _restore(text, got.f["text"])
     if got is not None and got.f.get("about"):
@@ -13254,6 +13258,9 @@ _APP_PACE = re.compile(
     r"(?:please )?(?:(?P<down>slow (?:down )?)|(?P<up>speed up ))(?:the |my )?animations"
     + _APP_TAIL
     + r"|(?:please )?make (?:the |my )?animations (?P<way>slower|faster)" + _APP_TAIL)
+#: "Make the startup animation slower" (2026-12-31): its own speed.
+_STARTUP_PACE = re.compile(
+    r"(?:please )?make (?:the |my )?start(?:[- ])?up animation (?P<way>slower|faster)" + _APP_TAIL)
 #: "Move the tabs to the bottom", "put the tab bar at the top" (2026-12-31):
 #: the phone's `tabs_position`, the only setting that is moved somewhere.
 _APP_MOVE = re.compile(
@@ -13368,6 +13375,9 @@ def _app_setting(s: str) -> Optional[Intent]:
         value = R.app_setting("text_font").options().get(_squash(word))
         if value is not None:
             return Intent("app_setting", {"key": "text_font", "value": value})
+    m = _STARTUP_PACE.fullmatch(s)
+    if m:
+        return Intent("app_setting", {"key": "startup_speed", "value": m.group("way")})
     m = _APP_PACE.fullmatch(s)
     if m:
         way = m.group("way") or ("slower" if m.group("down") else "faster")
@@ -13397,8 +13407,9 @@ def _app_setting(s: str) -> Optional[Intent]:
         setting = R.find_app_setting(m.group("name"))
         if setting is not None and setting.choices:
             value = setting.options().get(_squash(m.group("value")))
-            if value is None and setting.key == "unlock_method":
+            if value is None and setting.key in ("unlock_method", "startup_speed"):
                 # "to an Atlas PIN": a choice's own name, said with "a" or "an".
+                # "1.5x": the choice names drop the full stop.
                 value = setting.options().get(R._choice_key(m.group("value")))
             if value is not None:
                 return Intent("app_setting", {"key": setting.key, "value": value})
@@ -28204,6 +28215,26 @@ def _feature_light(raw) -> str:
     return text.strip(" ,;:.!?")
 
 
+def _ability(text) -> Optional[Intent]:
+    try:
+        import jarvis_ability_check as AC
+        got = AC.match(text)
+    except Exception:                       # noqa: BLE001 - an older PC
+        return None
+    return Intent(*got) if got else None
+
+
+def _with_news(result: Result) -> Result:
+    """"What's new?" also says what is new in Atlas after an update."""
+    try:
+        import jarvis_ability_check as AC
+        line = AC.news_line()
+    except Exception:                       # noqa: BLE001 - an older PC
+        return result
+    import dataclasses as _dc
+    return _dc.replace(result, reply=f"{result.reply}\n{line}") if line else result
+
+
 def _catalogue_words(text) -> str:
     """The sentence without a leading "Atlas," / "hey Jarvis"."""
     return re.sub(r"^\s*(?:hey\s+|ok\s+|okay\s+)?(?:atlas)\b[\s,:]*", "",
@@ -36358,9 +36389,21 @@ _NOTE_VAGUE_TEXT = frozenset({
     "it", "some words", "a few words", "words", "text"})
 
 
+def _note_unquote(text: str) -> str:
+    """`"- [ ] x"` as `- [ ] x`: quotes around the whole of the words mark
+    where they start and end, and are not part of them. Words with quotes
+    inside are left as they are."""
+    said = str(text or "").strip()
+    for a, b in (('"', '"'), ("\u201c", "\u201d"), ("'", "'"), ("\u2018", "\u2019")):
+        if len(said) > 2 and said[0] == a and said[-1] == b \
+                and a not in said[1:-1] and b not in said[1:-1]:
+            return said[1:-1].strip()
+    return said
+
+
 def _note_append_text(raw: str, now: float):
     """`(text, ask)` - the words to add, or ("", True) when none were given."""
-    said = " ".join(str(raw or "").split()).strip()
+    said = _note_unquote(" ".join(str(raw or "").split()).strip())
     if said.lower() in _NOTE_VAGUE_TEXT:
         return "", True
     return (_note_date_body(said, now) or said), False
@@ -38602,6 +38645,15 @@ _NOTE_REPLACE = re.compile(
     r"(?:replace|change)\s+(?P<old>.+?)\s+(?:with|to)\s+(?P<new>.+?)"
     r"\s+in\s+(?:my|the)\s+(?P<name>.+?)\s*$")
 
+#: The note named first: "in my Trip note, change Friday to Monday" (field
+#: test, 2026-12-31: it matched nothing, so the model promised and did nothing).
+_NOTE_REPLACE_LEAD = re.compile(
+    r"in\s+(?:my|the)\s+(?P<name>.+?)(?:\s+note\b\s*[,:]?|\s*[,:])\s+"
+    r"(?:(?:please|can\s+you|could\s+you)\s+)*(?:change|replace|update)\s+"
+    r"(?P<old>.+?)\s+(?:with|to)\s+(?P<new>.+?)\s*[.!?]?", re.I)
+#: "the dentist line from Friday": which line, then the words on it.
+_NOTE_ON_LINE = re.compile(r"(?P<what>.+?)\s+from\s+(?P<old>.+)", re.I)
+
 NOTE_SURGICAL_HIDDEN = (
     "Your lists are hidden on this PC, so I did not open or change a note. "
     "Tap Show and confirm it is you, then ask again.")
@@ -38635,7 +38687,7 @@ def _run_note_insert(f: dict) -> Result:
         return Result(why, "note_insert_refused")
     mode = str(f.get("mode") or "under_heading")
     target = str(f.get("target") or "").strip()
-    text = str(f.get("text") or "").strip()
+    text = _note_unquote(f.get("text"))
     _remember_touched(str(f.get("name") or ""))
     if not text or not target:
         return Result('Say what to add and where, like "add stretch under the Warm-up '
@@ -38681,6 +38733,38 @@ def _run_note_format(f: dict) -> Result:
     return _note_write_result(body, "note_formatted", "note_format_waiting", "note_format_refused")
 
 
+def _note_line_change(path: str, old: str, new: str):
+    """`(old, new, why)`. "the dentist from Friday" -> the one line that holds
+    both, changed. Anything else comes back as it was."""
+    m = _NOTE_ON_LINE.fullmatch(old)
+    if not m:
+        return old, new, ""
+    try:
+        text = _note_text_of(path)
+    except Exception:                       # noqa: BLE001 - the replace says why
+        return old, new, ""
+    if old.lower() in text.lower():
+        return old, new, ""
+    word = m.group("old").strip()
+    hint = re.sub(r"^(?:the|my)\s+|\s+(?:line|entry|item)$", "",
+                  m.group("what").strip(), flags=re.I).lower().split()
+    found = re.compile(r"(?<!\w)" + re.escape(word) + r"(?!\w)", re.I)
+    lines = [ln for ln in text.splitlines() if found.search(ln)]
+    picked = [ln for ln in lines if all(w in ln.lower() for w in hint)] or lines
+    if not picked:
+        return word, new, ""
+    if len(picked) > 1:
+        return old, new, (f'"{word}" is on {len(picked)} lines of that note, so nothing '
+                          "was changed. Say which line, using other words on it.")
+    return picked[0], found.sub(lambda _: new, picked[0], count=1), ""
+
+
+def _note_text_of(path: str) -> str:
+    import jarvis_notes_edit as E
+    code, body = E._chat_read(path)
+    return str(body.get("text") or "") if code == 200 else ""
+
+
 def _run_note_replace(f: dict) -> Result:
     if _notes_write_hidden():
         return Result(NOTE_SURGICAL_HIDDEN, "note_write_hidden")
@@ -38692,6 +38776,10 @@ def _run_note_replace(f: dict) -> Result:
     if not old or (not new and not f.get("remove")):
         return Result('Say it as "replace squats with lunges in my workout log".',
                       "note_replace_refused")
+    if not f.get("remove"):
+        old, new, why = _note_line_change(path, old, new)
+        if why:
+            return Result(why, "note_replace_refused")
     try:
         import jarvis_notes_edit as E
         code, body = E.handle_replace({"path": path, "old": old, "new": new,
@@ -39958,11 +40046,11 @@ def _note_asking(s: str, now: Optional[float] = None) -> Optional[Intent]:
         return Intent("note_format", {"name": m.group("name").strip(),
                                       "target": m.group("target").strip(),
                                       "style": style, "action": "remove"})
-    m = _NOTE_REPLACE.fullmatch(s)
+    m = _NOTE_REPLACE_LEAD.fullmatch(s) or _NOTE_REPLACE.fullmatch(s)
     if m:
         return Intent("note_replace", {"name": m.group("name").strip(),
-                                       "old": m.group("old").strip(),
-                                       "new": m.group("new").strip()})
+                                       "old": _note_unquote(m.group("old")),
+                                       "new": _note_unquote(m.group("new"))})
     # "remove milk from my shopping note" is words taken OUT of a note, never
     # "delete a note called 'milk from my shopping'" (2026-12-10).
     m = _NOTE_REMOVE_WORDS.fullmatch(s)
@@ -54571,7 +54659,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "changes_made":
         return _run_changes_made(intent.f, now, conversation)
     if n == "recent_changes":
-        return _run_recent_changes(str(intent.f.get("asked") or ""), live=live)
+        return _with_news(_run_recent_changes(str(intent.f.get("asked") or ""), live=live))
     # The defect register's three questions (2026-11-18): read from
     # `docs/defect-register.tsv` with the repository's own checker as the
     # parser. Read-only and cardless - the register is opened for reading and
@@ -54729,6 +54817,9 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_voicestudio_set(f)
     if n == "self_changes":
         return _run_self_changes(f)
+    if n == "ability_check" or n == "setting_about":
+        import jarvis_ability_check as AC
+        return Result(AC.answer() if n == "ability_check" else AC.about(f), n)
     if n == "changeable_overview":
         return _run_changeable_overview()
     if n == "self_inventory":
@@ -54960,7 +55051,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "learned_week":
         return _run_learned_week(f, conversation, now)
     if n == "missed":
-        return _run_missed(sched, now, seen)
+        return _with_news(_run_missed(sched, now, seen))
     if n == "snooze":
         return _run_snooze(f, sched, now)
     if n == "undo":
@@ -56017,7 +56108,8 @@ _PRIVATE_DETERMINISTIC_READS = frozenset({
     # Wave 8.2 (2026-11-07): the same rule one step further. The model cannot
     # know this PC's preset, benchmark rows, switch states or change journal,
     # so a private chat answers these from the local code, never the model.
-    "preset_current", "bench_history", "bench_progress", "self_changes",
+    "preset_current", "bench_history", "bench_progress", "self_changes", "ability_check",
+    "setting_about",
     "preset_models", "preset_best", "preset_best_all", "model_before", "bench_how",
     # The desktop companion's READS (2026-11-12): each answers from this PC's
     # own preferences file in fixed local words and writes nothing, so a private
@@ -56253,7 +56345,8 @@ READ_ONLY_INTENTS = frozenset({
     # Wave 8.2's self-awareness reads (2026-11-07): every one reads this PC's
     # own state and changes nothing, so none may clear what "cancel that"
     # would take back.
-    "preset_current", "bench_history", "bench_progress", "self_changes",
+    "preset_current", "bench_history", "bench_progress", "self_changes", "ability_check",
+    "setting_about",
     "changeable_overview", "self_inventory", "tool_switches_on_off",
     "tool_switch_state", "desktop_row_info", "setting_named_read",
     "area_overview",
@@ -56465,7 +56558,7 @@ READ_ONLY_INTENTS = frozenset({
     "honest_chat", "local_calendar_read", "honest_state",
     "features_group", "features_list", "focus_status", "identity_help", "list_clear",
     "lists_which", "lockdown_status", "trusted_status", "trusted_left", "github_loosen_status", "media_next", "media_now", "media_pause",
-    "media_play", "media_previous", "missed", "news_list", "news_read", "ai_news", "note_read", "note_search", "note_open",
+    "ability_check", "setting_about", "media_play", "media_previous", "missed", "news_list", "news_read", "ai_news", "note_read", "note_search", "note_open",
     # "is my workout log note pinned / favourited?" (2026-11-16): it reads the
     # note's own front matter and changes nothing, so it must not clear what
     # "cancel that" would undo. The pin/favourite CHANGES (`note_customize`) are
@@ -61415,10 +61508,16 @@ _NOTE_TASKS = re.compile(
     r"(?:(?:go|look)\s+through\s+my\s+notes?\s+and\s+(?:determine|tell\s+me|work\s+out|figure\s+out|find)\s+"
     r"what\s+(?:should\s+be|is|needs\s+to\s+be)\s+on\s+my\s+(?:near[\s-]term\s+)?to[\s-]?do\s+list"
     r"|what(?:'s|\s+is|\s+should\s+be)\s+on\s+my\s+(?:near[\s-]term\s+)?to[\s-]?do\s+list\s+(?:in|from)\s+my\s+notes?"
-    r"|(?:what|show|list|find)(?:\s+me)?(?:\s+(?:are|the))?(?:\s+open)?\s+(?:to[\s-]?dos|tasks)\s+"
+    r"|(?:what|show|list|find)(?:\s+me)?(?:\s+(?:all|are|is|the|my))*(?:\s+open)?\s+(?:to[\s-]?dos|tasks)\s+"
     r"(?:are\s+)?(?:in|from)\s+my\s+(?:notes?|vault|obsidian)"
     r"|what\s+do\s+my\s+notes\s+say\s+i\s+(?:need|have)\s+to\s+do)"
-    r"(?:\s+next|\s+soon|\s+this\s+week|\s+please)?")
+    r"(?:\s+next|\s+soon|\s+this\s+week|\s+please)?"
+    # ", and which three should I do first?" (field test, 2026-12-31: it was
+    # answered with Notion-import help).
+    r"(?P<rank>,?\s*(?:and\s+)?(?:which|what)\s+(?P<first>one|two|three|four|five|\d)?"
+    r"\s*(?:ones?\s+|of\s+them\s+)?should\s+i\s+(?:do|tackle|start\s+with)"
+    r"(?:\s+first|\s+next)?)?")
+_NOTE_FIRST_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
 _NOTE_TASKS_SCAN = re.compile(
     r"(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?"
     r"(?:(?:find|look\s+for|show\s+me)\s+(?:the\s+)?(?:hidden|unwritten)\s+(?:to[\s-]?dos|tasks)\s+in\s+my\s+notes?"
@@ -61456,8 +61555,17 @@ def _run_notes_todo(intent: Intent) -> Result:
     if not rows:
         said = "I found no unticked boxes in your notes."
     else:
+        first = min(int(intent.f.get("first") or 0), len(lines))
+        if first:
+            word = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five"}.get(first, str(first))
+            head = (f"Do these {word} first:\n" if first > 1 else "Do this one first:\n")
+            body = head + "\n".join(lines[:first])
+            if lines[first:]:
+                body += "\nThen:\n" + "\n".join(lines[first:])
+        else:
+            body = "The most pressing:\n" + "\n".join(lines)
         said = (f"Your notes hold {out['open']} open to-do{'' if out['open'] == 1 else 's'}. "
-                "The most pressing:\n" + "\n".join(lines)
+                + body
                 + "\nSay \"add 1 and 3 to my to-do list\" to keep any of these.")
     if found["running"]:
         said += f"\nStill reading for unwritten ones: {found['read']} of {found['of']} notes."
@@ -61701,8 +61809,13 @@ def _tool_question_round2(s: str) -> Optional[Intent]:
         return None
     if _NOTE_TASKS_SCAN.fullmatch(text):
         return Intent("notes_todo_scan")
-    if _NOTE_TASKS.fullmatch(text):
-        return Intent("notes_todo")
+    m = _NOTE_TASKS.fullmatch(text)
+    if m is not None:
+        if not m.group("rank"):
+            return Intent("notes_todo")
+        first = m.group("first") or "three"
+        return Intent("notes_todo",
+                      {"first": _NOTE_FIRST_WORDS.get(first) or int(first) or 3})
     m = _NOTE_TASKS_ADD.fullmatch(text)
     # "add 2 to my to-do list" is a to-do called "2" unless a notes list was
     # just shown, or the words name the notes.

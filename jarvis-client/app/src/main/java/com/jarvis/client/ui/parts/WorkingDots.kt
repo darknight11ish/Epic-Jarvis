@@ -22,6 +22,7 @@ import com.jarvis.client.ui.theme.LocalMotion
  */
 @Composable
 fun WorkingDots(colour: Color, modifier: Modifier = Modifier) {
+    HoldFastScreen(!LocalMotion.current.reduced)
     val turn = if (LocalMotion.current.reduced) {
         0f
     } else {

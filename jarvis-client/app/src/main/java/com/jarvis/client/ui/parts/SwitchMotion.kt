@@ -72,6 +72,7 @@ fun rememberSwitchMove(checked: Boolean, big: Boolean): SwitchMove {
     val style = LocalSwitchStyle.current
     val still = LocalMotion.current.switchesStill
     val last = remember { booleanArrayOf(checked) }
+    HoldFastScreen(move.progress.isRunning)
     LaunchedEffect(checked) {
         if (last[0] == checked) {
             move.seen = checked

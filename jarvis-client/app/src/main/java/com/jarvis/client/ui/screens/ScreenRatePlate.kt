@@ -145,7 +145,7 @@ internal fun ScreenRateSection(
             Text(
                 if (note.isBlank()) {
                     if (chosen == ScreenRate.FULL) {
-                        "Asking for the screen's full rate while Atlas is on screen."
+                        "Asking for the screen's full rate while something is moving."
                     } else if (chosen == null) {
                         "Atlas is leaving the screen's refresh rate to your phone."
                     } else {

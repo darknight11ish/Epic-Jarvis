@@ -129,6 +129,7 @@ internal fun Modifier.scifiTrace(
     val motion = LocalMotion.current
     val tint = LocalAnimTint.current
     val edge = remember { Animatable(2f) }
+    HoldFastScreen(edge.isRunning)
     var shown by remember { mutableStateOf<Any?>(if (onArrival) null else key) }
     val bounds = remember { arrayOf(Rect.Zero) }
     // Typing is not acting on a group: with the keyboard up, a section that

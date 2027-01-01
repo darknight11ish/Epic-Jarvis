@@ -1,0 +1,1 @@
+- **Ask "what can't you do yet?"** After an update Atlas tries its own example sentences for every tool, setting and feature, typed and as Live hears them; "what's new?" also names what was added, and chat can now talk about the settings each app keeps itself.

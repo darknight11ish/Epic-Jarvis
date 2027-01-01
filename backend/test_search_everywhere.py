@@ -190,7 +190,7 @@ def t_notes_match_every_word():
     saved = NE._chat_notes_meta, NE._chat_read
     texts = {"house.md": "Book the service for the boiler in March.",
              "van.md": "The van needs a service."}
-    NE._chat_notes_meta = lambda: ([{"path": "house.md", "title": "House"},
+    NE._chat_notes_meta = lambda limit=None: ([{"path": "house.md", "title": "House"},
                                     {"path": "van.md", "title": "Van"}], "")
     NE._chat_read = lambda path: (200, {"text": texts[path]})
     try:

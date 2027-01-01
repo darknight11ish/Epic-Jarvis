@@ -271,6 +271,9 @@ def t_the_instant_email_connection_closes():
         code, _out = AF.request_lockdown(True)
         check("turning Lockdown on closes it at once", code == 200 and conn.closed.wait(2.0),
               watch.status())
+        # The closed connection's thread may still be finishing: let it end, so
+        # ensure() really decides afresh (and this is not a timing race).
+        watch.join(5.0)
         watch.ensure(T.Deps(idle_connect=lambda _p: FakeImap(), standby=lambda: False), None)
         check("... and it does not open again while Lockdown is on",
               not (watch.thread and watch.thread.is_alive()), watch.status())

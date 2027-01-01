@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.jarvis.client.ui.parts.HoldFastScreen
 import com.jarvis.client.net.StoryDesk
 import com.jarvis.client.platform.PowerWatch
 import com.jarvis.client.ui.theme.LocalChrome
@@ -111,10 +112,11 @@ fun StoryTree(
             val now = withFrameNanos { it }
             p = ((now - begun) / 1_000_000.0 / StoryTreeShape.GROW_MS).coerceIn(0.0, 1.0)
             val next = start + (stage - start) * StoryTreeShape.smooth(p)
-            // a new drawing every few hundredths of a stage is smooth enough, and cheaper
-            if (p >= 1.0 || next - g > 0.03) g = next
+            g = next
         }
     }
+
+    HoldFastScreen(mayMove && moving && g < stage)
 
     val drawing = remember(tree, g, dark, thumb) { painted(StoryTreeShape.build(tree, g, thumb, dark)) }
 

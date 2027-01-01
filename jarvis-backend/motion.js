@@ -23,7 +23,8 @@
  * carry a second number. Windows' and Atlas's own "less motion" still win.
  * The frame rate is the screen's own unless "60 a second" is picked or
  * Windows' battery (energy) saver is on; then CSS animations are stepped at
- * 60. Faces are not touched here: they have their own settings.
+ * 60, endless loops too. Faces are not touched here: they have their own
+ * settings.
  *
  * Pure apart from what it is handed, so node runs it (tests/motion.mjs).
  */
@@ -159,6 +160,22 @@ export function saveThemeColours(on, storage = globalThis.localStorage,
 /** Whether CSS animations are held to 60 a second. */
 export function capsAt60(motion, energySaver = false) {
   return energySaver || motion.rate === "60";
+}
+
+/** For a loop drawn in script: whether to hold it to 60 a second right now. */
+export function heldTo60(win = globalThis.window, storage = globalThis.localStorage) {
+  return capsAt60(readMotion(storage), Boolean(win?.__atlasEnergySaver));
+}
+
+/** A loop's own pacer: given the frame's time, whether to draw on this one. */
+export function makePacer(win = globalThis.window, storage = globalThis.localStorage) {
+  let due = 0;
+  return (now) => {
+    if (!heldTo60(win, storage)) return true;
+    const pace = pace60(due, now);
+    due = pace.due;
+    return pace.step;
+  };
 }
 
 /** True when Windows asks for less motion. */
@@ -379,12 +396,25 @@ export function startClock(win = globalThis.window, storage = globalThis.localSt
     else a.playbackRate = factor;
   };
 
+  // Loops held to 60: their own rate is 0, so CSS can still pause them.
+  const loops = new Set();
+  const release = (a, factor) => {
+    held.delete(a);
+    rate(a, factor);
+    if (!loops.delete(a)) a.play();
+  };
+
   const step = (now) => {
     frame = 0;
     if (resting()) {
-      // They are short and unseen: end them, and stop asking for frames.
-      for (const a of held.keys()) if (a.playState !== "idle") a.finish();
+      // Unseen: end the short ones, hand the loops back to CSS, and stop
+      // asking for frames. The next retune holds the loops again.
+      for (const [a, factor] of held) {
+        if (loops.delete(a)) rate(a, factor);
+        else if (a.playState !== "idle") a.finish();
+      }
       held.clear();
+      seen = "";
     } else {
       const pace = pace60(due, now);
       if (pace.step) {
@@ -392,7 +422,12 @@ export function startClock(win = globalThis.window, storage = globalThis.localSt
         last = now;
         due = pace.due;
         for (const [a, factor] of held) {
-          if (a.playState === "idle" || a.playState === "finished") { held.delete(a); continue; }
+          if (a.playState === "idle" || a.playState === "finished") {
+            held.delete(a);
+            loops.delete(a);
+            continue;
+          }
+          if (loops.has(a) && a.playState !== "running") continue;
           const end = a.effect.getComputedTiming().endTime;
           const next = (a.currentTime ?? 0) + gone * factor;
           if (next >= end) { held.delete(a); a.finish(); } else a.currentTime = next;
@@ -404,8 +439,12 @@ export function startClock(win = globalThis.window, storage = globalThis.localSt
   };
 
   const tune = (a, factor, cap) => {
-    if (cap && ends(a) && a.playState === "running" && !resting()) {
-      a.pause();
+    if (cap && a.playState === "running" && !resting()) {
+      if (ends(a)) a.pause();
+      else {
+        rate(a, 0);
+        loops.add(a);
+      }
       held.set(a, factor);
       if (!frame) frame = win.requestAnimationFrame(step);
     } else rate(a, factor);
@@ -425,10 +464,12 @@ export function startClock(win = globalThis.window, storage = globalThis.localSt
       if (!el || el.closest?.(FACE_SELECTOR)) continue;
       if (!held.has(a)) tune(a, factor, cap);
       else if (cap) held.set(a, factor);
-      else { held.delete(a); rate(a, factor); a.play(); }
+      else release(a, factor);
     }
   };
   win.addEventListener?.("atlas-motion", retune);
+  // For the loops drawn in script (the HUD's map, the story tree).
+  win.__atlasPacer = () => makePacer(win, storage);
 
   // Groups that change without a page change: cards arriving, a panel opened.
   const seenGroups = new WeakMap();
@@ -523,6 +564,7 @@ export function startClock(win = globalThis.window, storage = globalThis.localSt
     doc.removeEventListener("pointerdown", onAct, true);
     doc.removeEventListener("keydown", onAct, true);
     if (frame) win.cancelAnimationFrame(frame);
+    for (const a of [...loops]) release(a, SPEED_FACTOR[readMotion(storage).speed]);
     held.clear();
     clocks.delete(doc);
   };

@@ -2,8 +2,11 @@ package com.jarvis.client
 
 import com.jarvis.client.platform.DisplayRate
 import com.jarvis.client.platform.SmoothMotion
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
@@ -14,6 +17,13 @@ import org.junit.Test
  * ERROR. These pin the narrower rule in [DisplayRate.wantsHigh].
  */
 class DisplayRatePolicyTest {
+
+    @Test
+    fun fullRateIsAskedOnlyWhileSomethingMoves() {
+        assertEquals(120f, DisplayRate.onDemandHz(moving = true, faceHigh = false, top = 120f), 0f)
+        assertEquals(120f, DisplayRate.onDemandHz(moving = false, faceHigh = true, top = 120f), 0f)
+        assertEquals(0f, DisplayRate.onDemandHz(moving = false, faceHigh = false, top = 120f), 0f)
+    }
 
     private val prefs = SmoothMotion.values()
 

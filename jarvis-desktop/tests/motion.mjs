@@ -91,7 +91,9 @@ await check("chat changes it through app_setting", async () => {
 });
 await check("every page with its own theme wears the setting", () => {
   for (const f of readdirSync(SRC).filter((n) => n.endsWith(".html"))) {
-    if (f === "jarvis_hud.html" || !read(f).includes('href="theme.css"')) continue;
+    // splash.html: the start-up animation keeps its own under-a-second timing
+    // (Animation speed would double it) and reads Still itself (splash.js).
+    if (f === "jarvis_hud.html" || f === "splash.html" || !read(f).includes('href="theme.css"')) continue;
     assert.ok(read(f).includes('href="motion.css"'), `${f} has no motion.css`);
     assert.ok(read(f).includes('src="motion-on.js"'), `${f} has no motion-on.js`);
   }
@@ -213,6 +215,16 @@ await check("60 a second really is 60 on 75, 90, 144 and 165 Hz screens", () => 
     assert.ok(Math.abs(steps / 10 - 60) < 1, `${hz} Hz gave ${steps / 10}`);
   }
 });
+await check("a script loop's pacer draws 60 a second only while held", () => {
+  const drawn = (win) => {
+    const pace = M.makePacer(win, store());
+    let n = 0;
+    for (let i = 1; i <= 750; i += 1) if (pace(1000 + (i * 1000) / 75)) n += 1;
+    return n / 10;
+  };
+  assert.equal(drawn({}), 75);
+  assert.ok(Math.abs(drawn({ __atlasEnergySaver: true }) - 60) < 1);
+});
 await check("never a line round the whole screen", () => {
   assert.equal(M.groupBox([{ left: 0, top: 0, width: 800, height: 590 }], 800, 600), null);
 });
@@ -245,8 +257,16 @@ await check("the cap leaves endless loops and sleeping pages alone, and changes 
   const stop = M.startClock(win, st);
   on.animationstart({ target: el });
   assert.equal(short.playState, "paused", "the short one is stepped by hand");
-  assert.equal(loop.playState, "running", "the endless one is left to CSS");
-  assert.equal(loop.playbackRate, 0.5);
+  assert.equal(loop.playState, "running", "the endless one stays running, so CSS can pause it");
+  assert.equal(loop.playbackRate, 0, "and is stepped by hand too under battery saver");
+  step(100);
+  step(120);
+  assert.ok(loop.currentTime > 0, "the loop moves on");
+  const at = loop.currentTime;
+  loop.playState = "paused"; // as a CSS animation-play-state does
+  step(140);
+  assert.equal(loop.currentTime, at, "a paused loop is not moved");
+  loop.playState = "running";
   M.saveAnimationSpeed("full", st, root());
   win.__atlasEnergySaver = false;
   on["atlas-motion"]();
@@ -261,6 +281,7 @@ await check("the cap leaves endless loops and sleeping pages alone, and changes 
   step = null;
   asked(100);
   assert.equal(short.playState, "finished");
+  assert.equal(loop.playbackRate, 1, "the loop is handed back to CSS");
   assert.equal(step, null, "no more frames while asleep");
   stop();
 });

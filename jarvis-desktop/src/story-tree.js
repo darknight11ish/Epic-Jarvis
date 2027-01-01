@@ -959,7 +959,7 @@
       return;
     }
     let began = null;
-    let last = -1000;
+    const pace = window.__atlasPacer?.();
     paint(holder, build(t, from, look), false);
     const step = (now) => {
       if (began === null) began = now;
@@ -969,8 +969,8 @@
         paint(holder, build(t, stage, look), true);
         return;
       }
-      if (now - last >= 30) {
-        last = now;
+      // Every screen refresh; 60 a second when that is picked or under battery saver.
+      if (!pace || pace(now)) {
         paint(holder, build(t, lerp(from, stage, smooth(p)), look), false);
       }
       running.set(svg, requestAnimationFrame(step));

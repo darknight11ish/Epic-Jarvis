@@ -526,8 +526,16 @@ def _last_sentence(line: str) -> str:
     return parts[-1] if parts else line
 
 
+#: A "Rule: ..." line the model copies from its instructions onto the end of
+#: an answer (field test, 2026-12-31). It is not part of the question.
+_RULE_LINE = re.compile(r"^\s*[*_>]*\s*rule\s*:", re.I)
+
+
 def _lines(text: str) -> list:
-    return [ln for ln in (text or "")[-TAIL_CHARS:].splitlines() if ln.strip()]
+    out = [ln for ln in (text or "")[-TAIL_CHARS:].splitlines() if ln.strip()]
+    while out and _RULE_LINE.match(out[-1]):
+        out.pop()
+    return out
 
 
 def _choices(lines: list) -> Optional[dict]:

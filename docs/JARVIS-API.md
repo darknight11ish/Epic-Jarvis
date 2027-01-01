@@ -1015,13 +1015,20 @@ Android's "less motion" still win. Desktop: `motion.js` sets each CSS animation'
 `playbackRate`; phone: Compose's `MotionDurationScale` (`platform/AnimationClock.kt`).
 **`animation_rate`** (2026-12-30), on both apps: `"screen"` (the default: the screen's own
 rate) or `"60"`. Battery saver holds it to 60. On the phone this is the Screen refresh rate
-pick (which also keeps "Follow the phone" and each rate the screen offers); the desktop
-steps CSS animations at 60. Endless loops (spinners, the waiting hourglass) are not held
-to 60 on the PC.
+pick (which also keeps "Follow the phone" and each rate the screen offers). Under
+`"screen"` the phone asks for the fast rate only while something moves (a touch or an
+animation) and for two seconds after (2026-12-31). The desktop draws at the monitor's rate
+and, for `"60"`, steps CSS animations (endless loops too), the HUD's flat map and the story
+tree at 60.
 **`animation_theme_colours`** (2026-12-30), on/off on both apps, on by default: sparks,
 status pictures and the Sci-fi line use the colour theme, or stay Atlas blue.
 With `motion` `"scifi"`, a change of panel or tab draws ONE line round the part that changed (never the whole screen),
 never one round each box, and none where a face is shown (nothing is drawn on or over the face). No card, nothing leaves the device.
+**`startup_animation`** (2026-12-31), `"ribbon"` (the default, the Atlas icon), `"sky"`, `"map"`,
+`"pleiades"` or `"off"`; **`startup_colour`**, `"theme"` or `"change"` (a new colour each start); and
+**`startup_speed`**, `"x025"`, `"x030"`, `"x050"`, `"x075"`, `"x100"`, `"x125"`, `"x150"`, `"x175"`,
+`"x200"`, `"faster"`, `"slower"` or `"default"`. On both apps: the picture that plays when the app
+opens while everything loads behind it. Each app keeps its own; it stays off under reduced motion.
 **`toggle_style`** (2026-12-20), on both apps: `"importance"` (the default), `"charge"`,
 `"drop"` or `"plain"` - how switches move ("make my switches plain", "use the sparks
 everywhere", "turn off switch animations" means `"plain"`). Each app keeps its own: the
