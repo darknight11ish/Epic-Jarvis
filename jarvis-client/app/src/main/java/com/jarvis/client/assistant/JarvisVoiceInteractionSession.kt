@@ -2,7 +2,11 @@ package com.jarvis.client.assistant
 
 import com.jarvis.client.HeadsetActivity
 import com.jarvis.client.InternalLaunch
+import com.jarvis.client.voice.AssistantRoute
 import com.jarvis.client.voice.WayAction
+import com.jarvis.client.voice.WaysIn
+import com.jarvis.client.ui.Haptics
+import android.widget.Toast
 import com.jarvis.client.platform.DeviceSecure
 import android.content.Context
 import android.content.Intent
@@ -12,23 +16,20 @@ import android.os.Looper
 import android.service.voice.VoiceInteractionSession
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.MainActivity
-import com.jarvis.client.data.PhoneExtras
 import com.jarvis.client.net.ScreenLook
 
 /**
  * The session a long-press of home, or an OEM's assist gesture, creates.
  *
- * Since 2026-12-27, with "Small panel over other apps" on (off by default), it
- * opens [AssistPanelActivity] instead of [MainActivity]; everything else below
- * is unchanged.
- *
- * WHAT IT DOES: opens [MainActivity], as it always has - and, only when the
- * owner turned on "Let the assistant gesture read the screen" (Settings,
- * Security; off by default, and turning it on asked for the fingerprint or
- * PIN), it first waits for Android to hand over the screen in front, so the
+ * WHAT IT DOES is the owner's choice, "When I call the assistant (power
+ * button)" (voice/WaysIn.kt): the small listening panel (the default), Atlas
+ * Live, or just open Atlas. Only when the owner turned on "Let the assistant
+ * gesture read the screen" (Settings, Security; off by default, and turning it
+ * on asked for the fingerprint or PIN), and the choice is the panel or Open
+ * Atlas, it first waits for Android to hand over the screen in front, so the
  * next question can be about it ("Look at this", the owner's decision of
- * 2026-09-28, docs/SCREEN-DESIGN.md section 3). It listens to nothing, draws
- * no window and records no audio: "rule: no client-side speech-to-text" holds
+ * 2026-09-28, docs/SCREEN-DESIGN.md section 3). This class itself records no
+ * audio and draws no window: "rule: no client-side speech-to-text" holds
  * exactly as before.
  *
  * THE WAIT. The system delivers the screen AFTER [onShow], through
@@ -98,10 +99,10 @@ class JarvisVoiceInteractionSession(
         waiting = false
         firstSeen = null
         askedByApp = (showFlags and (SHOW_SOURCE_APPLICATION or SHOW_SOURCE_ACTIVITY)) != 0
+        runCatching { JarvisRuntime.initialize(appContext) }
         val withScreen = (showFlags and SHOW_WITH_ASSIST) != 0
-        if (!LookGate.readingOn()) {
-            // As before this feature: open Atlas and end at once.
-            openJarvis(withLook = false)
+        if (!LookGate.readingOn() || !WaysIn.readsScreen(chosen(), askedByApp)) {
+            open(withLook = false)
             finish()
             return
         }
@@ -109,7 +110,7 @@ class JarvisVoiceInteractionSession(
             // Reading is on, but Android is not handing screens to this
             // assistant: say so, instead of a silent nothing.
             JarvisRuntime.setNotice(LookGate.NO_SCREEN)
-            openJarvis(withLook = true)
+            open(withLook = true)
             finish()
             return
         }
@@ -146,14 +147,17 @@ class JarvisVoiceInteractionSession(
         if (state == null) {
             // Nothing came within the wait.
             JarvisRuntime.setNotice(LookGate.NO_SCREEN)
-            openJarvis(withLook = true)
+            open(withLook = true)
             finish()
             return
         }
         val outcome = LookGate.decide(appContext, structure)
+        // Atlas itself in front: nothing to read and nothing to say about it,
+        // just do what the button was set to.
+        val ownScreen = outcome is LookGate.Outcome.Refused && outcome.own
         when (outcome) {
             is LookGate.Outcome.Off -> Unit
-            is LookGate.Outcome.Refused -> JarvisRuntime.setNotice(outcome.said)
+            is LookGate.Outcome.Refused -> if (!ownScreen) JarvisRuntime.setNotice(outcome.said)
             is LookGate.Outcome.Looked -> ScreenLook.hold(
                 app = outcome.app,
                 words = outcome.words.text,
@@ -161,17 +165,41 @@ class JarvisVoiceInteractionSession(
                 shown = false, // Atlas shows the chip once it is open and unlocked
             )
         }
-        openJarvis(withLook = outcome !is LookGate.Outcome.Off)
+        open(withLook = outcome !is LookGate.Outcome.Off && !ownScreen)
         finish()
     }
 
-    /** Opens Atlas; [withLook] tells it a look (or the reason for none) is waiting on Home. */
-    private fun openJarvis(withLook: Boolean) {
-        if (!withLook && !askedByApp && openChosen()) return
-        if (openPanel()) return
-        val intent = Intent(appContext, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        if (withLook) intent.action = MainActivity.ACTION_OPEN_LOOK
+    /** The owner's choice; [WayAction.CHAT] (just open) when it cannot be read. */
+    private fun chosen(): WayAction =
+        runCatching { JarvisRuntime.settings.security.value.assistantAction }.getOrDefault(WayAction.CHAT)
+
+    /** Does what was chosen; [withLook] tells Atlas a look (or the reason for none) is waiting on Home. */
+    private fun open(withLook: Boolean) {
+        val route = runCatching {
+            WaysIn.assistant(
+                chosen = chosen(),
+                askedByApp = askedByApp,
+                panelOk = AssistPanelActivity.mayShow(appContext),
+                liveOk = !JarvisRuntime.settings.security.value.appLock && !DeviceSecure.isLocked(appContext),
+            )
+        }.getOrDefault(AssistantRoute.APP)
+        val main = Intent(appContext, MainActivity::class.java)
+        val intent = when (route) {
+            AssistantRoute.PANEL_LISTEN -> AssistPanelActivity.listenIntent(appContext)
+            AssistantRoute.PANEL_QUIET -> AssistPanelActivity.listenIntent(appContext, listen = false)
+            AssistantRoute.LIVE_SCREEN -> main.setAction(MainActivity.ACTION_OPEN_LIVE)
+            AssistantRoute.LIVE_BACKGROUND ->
+                InternalLaunch.stamp(appContext, Intent(appContext, HeadsetActivity::class.java))
+                    .putExtra(HeadsetActivity.EXTRA_FROM_ASSISTANT, true)
+            AssistantRoute.APP -> if (withLook) main.setAction(MainActivity.ACTION_OPEN_LOOK) else main
+        }
+        // With Atlas already on screen, opening it changes nothing to see:
+        // say that the button was heard.
+        val opensAtlas = route == AssistantRoute.APP || route == AssistantRoute.LIVE_SCREEN
+        if (opensAtlas && Haptics.appVisible) {
+            runCatching { Toast.makeText(appContext, ALREADY_OPEN, Toast.LENGTH_SHORT).show() }
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         // startAssistantActivity is the documented way for a voice
         // interaction session to hand off to a real activity - a plain
         // startActivity from here would not carry the assistant's own
@@ -181,51 +209,10 @@ class JarvisVoiceInteractionSession(
             .onFailure { runCatching { appContext.startActivity(intent) } }
     }
 
-    /**
-     * What the owner chose for this button (voice/WaysIn.kt). Only their own
-     * gesture, never an app's request. False: carry on as before.
-     */
-    private fun openChosen(): Boolean = runCatching {
-        JarvisRuntime.initialize(appContext)
-        val security = JarvisRuntime.settings.security.value
-        val free = !security.appLock && !DeviceSecure.isLocked(appContext)
-        val intent = when (security.assistantAction) {
-            WayAction.CHAT -> return@runCatching false
-            WayAction.LIVE_SCREEN -> Intent(appContext, MainActivity::class.java)
-                .setAction(MainActivity.ACTION_OPEN_LIVE)
-            WayAction.LISTEN -> if (free) AssistPanelActivity.listenIntent(appContext) else return@runCatching false
-            WayAction.BACKGROUND -> if (free) {
-                InternalLaunch.stamp(appContext, Intent(appContext, HeadsetActivity::class.java))
-                    .putExtra(HeadsetActivity.EXTRA_FROM_ASSISTANT, true)
-            } else {
-                return@runCatching false
-            }
-        }
-        startAssistantActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
-        true
-    }.getOrDefault(false)
-
-    /**
-     * The small panel over the app in front, when the owner turned it on and
-     * nothing has to be passed first ([AssistPanelRules]). False: open the app.
-     */
-    private fun openPanel(): Boolean = runCatching {
-        JarvisRuntime.initialize(appContext)
-        if (!AssistPanelActivity.mayShow(appContext)) return@runCatching false
-        val listen = AssistPanelRules.listenAtOnce(
-            on = JarvisRuntime.settings.extraOn(PhoneExtras.Switch.PANEL_LISTEN),
-            askedByApp = askedByApp,
-        )
-        startAssistantActivity(
-            Intent(appContext, AssistPanelActivity::class.java)
-                .putExtra(AssistPanelActivity.EXTRA_LISTEN, listen)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-        )
-        true
-    }.getOrDefault(false)
-
     private companion object {
         /** How long the screen may take to arrive before Atlas opens without it. */
         const val WAIT_MS = 2_000L
+
+        const val ALREADY_OPEN = "Atlas is already open."
     }
 }

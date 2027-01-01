@@ -660,7 +660,7 @@ object SettingsSearch {
                 "share; share sheet; highlight text; " +
                 "select text; Ask Atlas; tile; widget; app icon",
             quotes = listOf(
-                "Hold the home or power button", "Small panel over other apps", "Atlas reads to you",
+                "Hold the home or power button", "Choose what it does", "Atlas reads to you",
                 "Atlas in Android Auto", "Lock screen",
                 "Share from any app", "Highlight words",
             ),
