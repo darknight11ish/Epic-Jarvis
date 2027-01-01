@@ -448,6 +448,13 @@ permissions = [
   "allow-open-fix-place",
 ]
 
+[[set]]
+identifier = "screen-close"
+description = "Close the calling window when the owner says \"close that\". It takes no window name, so a page can close only itself."
+permissions = [
+  "allow-screen-close-window",
+]
+
 # ---------------------------------------------------------------------------
 # The spotlight. Streaming, its own geometry, the clipboard, and the shell-free
 # external link opener.

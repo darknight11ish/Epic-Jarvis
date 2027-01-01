@@ -34,6 +34,7 @@ import com.jarvis.client.ui.parts.Section
 import com.jarvis.client.ui.parts.Toggle
 import com.jarvis.client.ui.parts.liveStatus
 import com.jarvis.client.ui.theme.LocalChrome
+import com.jarvis.client.ui.voicePressable
 
 /**
  * "Show or hide menus" (docs/MENU-VISIBILITY-DESIGN.md, docs/JARVIS-API.md section 109; the
@@ -200,7 +201,96 @@ internal fun MenuFrame(view: MenuView, id: String, content: @Composable () -> Un
             VisitBanner(id)
             Gap(8)
         }
+        if (view.editing) EditTools(view, id)
         CompositionLocalProvider(LocalMenuFold provides fold) { content() }
+    }
+}
+
+/** Pin and Hide on one card, while edit mode is on. Nothing essential gets them. */
+@Composable
+private fun EditTools(view: MenuView, id: String) {
+    val m = MenuLogic.menu(id)?.takeIf { it.hide } ?: return
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (MenuLogic.pinnable(m)) {
+            val on = id in view.state.pinned
+            val word = if (on) MenuWords.UNPIN else MenuWords.PIN
+            Quiet(
+                word,
+                modifier = Modifier.semantics { contentDescription = "$word ${m.title}" },
+                onClick = { if (on) JarvisRuntime.menus.unpin(id) else JarvisRuntime.menus.pin(id) },
+            )
+        }
+        Quiet(
+            MenuWords.HIDE,
+            modifier = Modifier.semantics { contentDescription = "${MenuWords.HIDE} ${m.title}" },
+            onClick = { JarvisRuntime.menus.hide(id) },
+        )
+    }
+}
+
+/**
+ * The top of Settings and the Brain: the Edit button, the pinned menus (a tap goes to one)
+ * and, while editing, "Hidden (n)" with a way back. [onJump] answers false when the menu is
+ * not on this screen.
+ */
+@Composable
+internal fun EditBlock(view: MenuView, onThisScreen: (String) -> Boolean, onJump: (String) -> Unit) {
+    val chrome = LocalChrome.current
+    Column(Modifier.fillMaxWidth()) {
+        Quiet(
+            if (view.editing) MenuWords.DONE_EDITING else MenuWords.EDIT,
+            modifier = Modifier.voicePressable(),
+            onClick = { JarvisRuntime.menus.setEditing(!view.editing) },
+        )
+        if (view.editing) {
+            Text(MenuWords.EDIT_HELP, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+        }
+        val pinned = view.state.pinned.filter { view.editing || onThisScreen(it) }
+        if (pinned.isNotEmpty()) {
+            Gap(8)
+            Text(MenuWords.PINNED_TITLE, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
+            for (id in pinned) {
+                val title = MenuLogic.menu(id)?.title ?: continue
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Secondary(
+                        title,
+                        modifier = Modifier.weight(1f),
+                        enabled = onThisScreen(id),
+                        onClick = { onJump(id) },
+                    )
+                    if (view.editing) {
+                        Quiet(
+                            MenuWords.UNPIN,
+                            modifier = Modifier.semantics { contentDescription = "${MenuWords.UNPIN} $title" },
+                            onClick = { JarvisRuntime.menus.unpin(id) },
+                        )
+                    }
+                }
+            }
+        }
+        if (view.editing) {
+            val hidden = MenuCatalog.GROUPS.filter { it.id in view.state.hidden }.map { it.id to it.title } +
+                MenuCatalog.MENUS.filter {
+                    it.phone && it.hide && it.id in view.state.hidden &&
+                        (it.group == null || it.group !in view.state.hidden)
+                }.map { it.id to it.title }
+            Gap(8)
+            Text(
+                MenuWords.HIDDEN_TITLE.replace("{n}", hidden.size.toString()),
+                style = MaterialTheme.typography.titleSmall,
+                color = chrome.textHi,
+            )
+            for ((id, title) in hidden) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, style = MaterialTheme.typography.bodyMedium, color = chrome.textMid, modifier = Modifier.weight(1f))
+                    Quiet(
+                        MenuWords.SHOW,
+                        modifier = Modifier.semantics { contentDescription = "${MenuWords.SHOW} $title" },
+                        onClick = { JarvisRuntime.menus.show(id) },
+                    )
+                }
+            }
+        }
     }
 }
 

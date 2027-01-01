@@ -39,6 +39,7 @@ import com.jarvis.client.ui.parts.TextInput
 import com.jarvis.client.ui.parts.Toggle
 import com.jarvis.client.ui.parts.liveStatus
 import com.jarvis.client.ui.theme.LocalChrome
+import com.jarvis.client.ui.voiceTypable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -261,6 +262,7 @@ private fun NoteList(
     TextInput(
         value = query,
         onValueChange = onQuery,
+        modifier = Modifier.voiceTypable(),
         label = "Search your notes",
         placeholder = "Part of a note's name or folder",
         singleLine = true,
@@ -366,6 +368,7 @@ private fun NoteEditor(
     Gap(4)
     TextInput(
         value = box,
+        modifier = Modifier.voiceTypable(),
         onValueChange = {
             cursor = it
             if (it.text != draft) onDraft(it.text)

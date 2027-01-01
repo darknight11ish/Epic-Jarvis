@@ -53,6 +53,7 @@ import com.jarvis.client.ui.parts.Primary
 import com.jarvis.client.ui.parts.Quiet
 import com.jarvis.client.ui.parts.Secondary
 import com.jarvis.client.ui.parts.Section
+import com.jarvis.client.ui.voiceTypable
 import com.jarvis.client.ui.parts.TextInput
 import com.jarvis.client.ui.parts.liveStatus
 import com.jarvis.client.ui.theme.LocalChrome
@@ -452,6 +453,7 @@ internal fun RemindersScreen(
                             value = todoText,
                             onValueChange = { todoText = it.take(Schedule.MAX_TEXT) },
                             placeholder = Schedule.ADD_HINT,
+                            modifier = Modifier.voiceTypable(),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = { add() }),
                         )

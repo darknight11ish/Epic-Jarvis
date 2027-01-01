@@ -16,6 +16,7 @@ import {
   known,
   has,
 } from "./menu-visibility.js";
+import { EDIT_KEY, installEditMode } from "./menu-edit.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -350,10 +351,42 @@ export function showForVisit(menuId, cardElement) {
   }
 }
 
+let editMode = null;
+
+/** The Edit button, the Pinned and Hidden lists, and pinned cards on top. */
+function startEditMode() {
+  const host = document.querySelector(".settings-more");
+  const bar = $("menus-hidden-bar");
+  if (!host || !bar) return;
+  const panel = document.createElement("div");
+  panel.id = "menu-edit-panel";
+  panel.className = "menu-edit-panel";
+  panel.hidden = true;
+  bar.after(panel);
+  const idOf = (card) => card.dataset.menuId || (card.id ? `settings.${card.id}` : null);
+  const cards = () => [...document.querySelectorAll("section.card")];
+  editMode = installEditMode({
+    doc: document,
+    manager: menuManager,
+    toggleHost: host,
+    panel,
+    cards,
+    idOf,
+    cardFor: (id) => cards().find((card) => idOf(card) === id),
+    topOf: () => ({ parent: panel.parentNode, before: panel.nextSibling }),
+    refresh: () => {
+      applyVisibility();
+      renderMenuList();
+    },
+  });
+  editMode.takeRequest(localStorage);
+}
+
 // Initialise
 function init() {
   applyVisibility();
   renderMenuList();
+  startEditMode();
 
   $("btn-show-hidden-menus")?.addEventListener("click", () => {
     const card = $("menu-visibility");
@@ -367,13 +400,17 @@ function init() {
     menuManager.reset();
     applyVisibility();
     renderMenuList();
+    editMode?.paint();
   });
 
   window.addEventListener("storage", (e) => {
-    if (e.key && e.key.startsWith("jarvis.menus.")) {
+    if (e.key === EDIT_KEY) {
+      editMode?.takeRequest(localStorage);
+    } else if (e.key && e.key.startsWith("jarvis.menus.")) {
       menuManager.reload();
       applyVisibility();
       renderMenuList();
+      editMode?.paint();
     }
   });
 }

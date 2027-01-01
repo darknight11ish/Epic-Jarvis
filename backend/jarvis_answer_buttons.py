@@ -608,6 +608,12 @@ def buttons_for(text: str, *, spoken: bool = False, crisis: bool = False,
     found = _raw_buttons(text)
     if not found:
         return None
+    # A tap on a button sends its words as the owner's own. A model-written
+    # option that would drive Atlas's screen ("press History", "type ...")
+    # gets no button: only what the owner types or says may do that
+    # (jarvis_own_screen.py).
+    if found["kind"] == "choices" and any(_drives_screen(o) for o in found.get("options", [])):
+        return None
     if p.get("kinds") == "choices" and found["kind"] != "choices":
         return None
     if found["kind"] == "choices":
@@ -618,6 +624,14 @@ def buttons_for(text: str, *, spoken: bool = False, crisis: bool = False,
     if p.get("layout") in ("row", "list"):
         found["layout"] = p["layout"]
     return found
+
+
+def _drives_screen(words) -> bool:
+    try:
+        import jarvis_own_screen
+        return jarvis_own_screen.parse(words) is not None
+    except Exception:                                    # noqa: BLE001 - older PC
+        return False
 
 
 def _prefs_or_defaults() -> dict:

@@ -24848,6 +24848,18 @@ The "Things you can say" list is **not** changed (the owner's Q3 answer: no; `ja
 
 `tools/gen_menu_cases.py` writes `jarvis-desktop/tests/fixtures/menu-cases.json` and `jarvis-client/app/src/test/resources/contract/menu-cases.json` (byte-identical; `python3 tools/gen_menu_cases.py --check`): `words`, `replies`, `actions`, `menus`, `groups` (members per app, and whether each app lists them), `never_hide`, `aliases`, `defaults` (with each app's storage keys), `migration` rules, `state_cases` (worked cases of hide/show/fold/groups/parents/visits/counts, outputs made by the real reference code), `sanitize_cases`, `route_cases` (header strings and what an app must read from them) and `voice_cases`. The phone's `MenuVisibilityTest.kt` and the backend's `test_menu_visibility.py` read it; the desktop's `tests/menu-visibility.mjs` must.
 
+### 109.6 Edit mode: pin and hide (2026-12-31)
+
+`menu_visibility.action` may also be `pin`, `unpin` or `edit` (`edit` has
+target `all`). Said or typed: "pin the goals card", "unpin the quiz menu",
+"edit mode", "what's hidden". Only hideable cards, plates and rows can be
+pinned, so nothing essential gets a Pin or Hide button. Pins are kept per
+device like the hidden list (PC: `localStorage` `jarvis.menus.pinned`; phone:
+`jarvis_menus` key `pinned`), newest first; hiding unpins; "show everything"
+keeps pins. No route, no card, nothing sent. The PC moves a pinned card to the
+top of its page; the phone lists pinned ones at the top of Settings and the
+Brain, where a tap goes to it.
+
 ### 109.5 Not built, or not measured
 
 * The desktop half (the list card, `menu-visibility.js`, the rail's roving tabindex over visible tabs, badge folding for hidden tabs, Work-card hiding, jump-link filtering, `goToPlace`).
@@ -48889,3 +48901,26 @@ main, never forced, and the owner's working files are not touched.
 - **The phone's free cloud card** shows every word that will be sent and names
   every service that may get it; a yes covers only those. Words read from the
   phone's screenshots are refused on every cloud path.
+
+## 294. Atlas's own screens by voice and chat (added 2026-12-30)
+
+No new route. A chat answer's `X-Jarvis-Route` may carry:
+
+```
+"screen_control": [{"action": "scroll", "dir": "down"}]
+```
+
+`action` is `close`, `back`, `scroll` (`dir`: `up`, `down`, `top`, `bottom`),
+`type` (`text`, 300 characters at most) or `press` (`name`, 40 at most).
+`close` and `back` may carry `name` ("settings", "brain", "story desk"). Three
+at most; anything else is dropped by each client.
+
+- Only `backend/jarvis_own_screen.py`'s fixed sentences produce it, only from
+  the owner's own typed or spoken words (fast path). There is no model tool,
+  and no web page, email, note, file or model answer can ask for it.
+- A Private chat gets `close`, `back` and `scroll` only.
+- Clients do it only on their own windows, never while the event stream is
+  stale, and press or type only what is on an allow-list: tabs, fold-outs and
+  controls and text boxes marked for it. Approval cards, password, key and
+  token boxes are never on it. Typed words are put in the box, never sent.
+- The client says what it did or why not.

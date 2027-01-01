@@ -50,7 +50,11 @@ class MenuVisibilityTest {
     private fun JsonObject.s(k: String): String = this[k]!!.jsonPrimitive.content
     private fun JsonObject.opt(k: String): String? = this[k]?.takeIf { it !is JsonNull }?.jsonPrimitive?.content
     private fun JsonObject.strings(k: String): List<String> = this[k]!!.jsonArray.map { it.jsonPrimitive.content }
-    private fun JsonObject.state(): MenuState = MenuState(strings("hidden").toSet(), strings("collapsed").toSet())
+    private fun JsonObject.state(): MenuState = MenuState(
+        strings("hidden").toSet(),
+        strings("collapsed").toSet(),
+        if (containsKey("pinned")) strings("pinned") else emptyList(),
+    )
 
     // ---------------------------------------------------------------- the list itself
 
@@ -419,7 +423,7 @@ class MenuVisibilityTest {
         // the walk that Find anything's rows run looks up; drawn bare, it was
         // invisible to that walk and the row landed at the top of Brain.
         val fixed = setOf("rush", "freshness", "notice", "group-now", "group-memory", "group-model-pc",
-            "menus-hidden", "tail", "attention", "memory-hidden", "wiki-hidden", "memory-as-of-hidden",
+            "menus-hidden", "edit-menus", "tail", "attention", "memory-hidden", "wiki-hidden", "memory-as-of-hidden",
             "deep-questions-hidden")
         // The screen's `item(key = ...)` lines as the list really holds them, and
         // the plate NAMES they stand for (this map and `fixed` are written in

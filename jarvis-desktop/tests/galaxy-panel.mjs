@@ -118,7 +118,9 @@ await check("CONTROL: only memory_used is read; no other route, no library, no n
   // motion-on.js (tests/motion.mjs) too: the page-wide Motion setting.
   // font-choice.js too: the page-wide Font setting.
   // liquid-follow.js (tests/liquid-glass.mjs) is the Liquid Glass theme's.
-  const pageWide = ["glass-follow.js", "liquid-follow.js", "switches-on.js", "motion-on.js", "font-choice.js"];
+  const pageWide = ["glass-follow.js", "liquid-follow.js", "switches-on.js", "motion-on.js", "font-choice.js",
+    // screen-target.js (tests/screen-control.mjs): voice and chat screen control.
+    "screen-target.js"];
   assert.deepEqual(scripts.filter((s) => !pageWide.includes(s)), ["brain.js"],
     "brain.html gained a script src");
   const brain = read("src/brain.js");
