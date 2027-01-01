@@ -3,7 +3,7 @@ title: Fewer stray chats, never merged without asking
 status: done
 area: chat
 aliases: chat count, tidy chats
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Fewer stray chats, never merged without asking
@@ -14,7 +14,7 @@ Smarter handling of many small chats, without mindless merging.
 
 ## Where it stands
 
-Merged into main (PR #2175), and chats can be renamed and merged with an Undo. Not tried on a device as far as the field-test records show.
+Merged into main (PR #2175), and chats can be renamed and merged with an Undo. On the PC on 31 December, "Merge with..." and "Rename" in the History panel under the chat did nothing. A fix has merged since; not retried.
 
 ## Links
 

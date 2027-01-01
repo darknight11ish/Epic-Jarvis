@@ -35,11 +35,33 @@ object Roadmap {
         val links: List<Link>,
         val attachments: List<Attachment>,
         val pending: Boolean,
+        val topic: String,
     )
 
     data class Group(val label: String, val ideas: List<Idea>)
 
-    data class View(val groups: List<Group>, val problem: String)
+    data class Topic(val id: String, val label: String)
+
+    data class View(val groups: List<Group>, val problem: String, val topics: List<Topic>) {
+        private val all get() = groups.flatMap { it.ideas }
+
+        /** The topic buttons: "All", then the PC's own topics with their counts. */
+        fun choices(): List<Topic> = if (topics.isEmpty()) {
+            emptyList()
+        } else {
+            listOf(Topic("", "All (${all.size})")) +
+                topics.map { t -> Topic(t.id, "${t.label} (${all.count { it.topic == t.id }})") }
+        }
+
+        /** [groups] with only [topic]'s ideas ("" is all), empty ones left out. */
+        fun inTopic(topic: String): List<Group> =
+            if (topic.isEmpty()) {
+                groups
+            } else {
+                groups.map { g -> g.copy(ideas = g.ideas.filter { it.topic == topic }) }
+                    .filter { it.ideas.isNotEmpty() }
+            }
+    }
 
     /** One attachment: [text] for a text file, [bytes] for anything else. */
     data class File(val mime: String, val text: String?, val bytes: ByteArray?)
@@ -66,6 +88,7 @@ object Roadmap {
         links = o["links"].objects().map { Link(it["label"].text(), it["url"].text()) }.filter { webLink(it.url) },
         attachments = o["attachments"].objects().map { Attachment(it["name"].text(), it["kind"].text()) },
         pending = (o["pending"] as? JsonPrimitive)?.booleanOrNull == true,
+        topic = o["topic"].text(),
     )
 
     /** The ideas under each status, in the PC's order; null when the answer is not the list. */
@@ -75,7 +98,8 @@ object Roadmap {
         val groups = o["statuses"].objects()
             .map { s -> Group(s["label"].text(), ideas.filter { it.status == s["id"].text() }) }
             .filter { it.ideas.isNotEmpty() }
-        return View(groups, o["error"].text())
+        val topics = o["topics"].objects().map { Topic(it["id"].text(), it["label"].text()) }
+        return View(groups, o["error"].text(), topics)
     }
 
     /** One device's record. A missing one is "not tried", never a pass. */
