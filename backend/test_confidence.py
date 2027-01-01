@@ -32,6 +32,13 @@ fact_q = "What is the population of Norway?"
 mem = C.after_answer(fact_q, "About five million.")
 check("a fact answered from memory says so, with the reason", mem.startswith("Unsure") or mem.startswith("Not sure"), mem)
 check("...and the reason is the plain one", "from memory, I didn't look it up" in mem, mem)
+# A sum needs no looking up, in digits or in the words speech-to-text writes.
+for _sum in ("What is 12x13?", "What is three plus four?", "what's twenty-one times two",
+             "How much is a hundred and five minus seven?"):
+    check(f"plain sum carries no memory line: {_sum}",
+          C._PLAIN_ARITHMETIC.fullmatch(_sum) is not None)
+for _other in ("What is one of them?", "Who is number one?", "What is three plus the tax?"):
+    check(f"not a plain sum: {_other}", C._PLAIN_ARITHMETIC.fullmatch(_other) is None)
 check("a looked-up answer to an ordinary question shows nothing",
       C.after_answer(fact_q, "About five million.", ok_tool) == "")
 check("a chatty answer shows nothing", C.after_answer("hi", "Hello there!") == "")

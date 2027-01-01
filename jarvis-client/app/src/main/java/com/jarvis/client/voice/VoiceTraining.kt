@@ -80,10 +80,27 @@ object VoiceTraining {
      */
     const val MAX_TOTAL_SECONDS = 80.0f
 
+    /** Quiet this long after speech ends one take. Long enough for a comma or a breath. */
+    const val STOP_AFTER_QUIET_SECONDS = 1.5f
+
+    /** The end of one take: speech, then [STOP_AFTER_QUIET_SECONDS] of quiet. Never before speech. */
+    fun autoStop(): TurnEnd = TurnEnd(
+        graceSeconds = MAX_SECONDS,
+        maxPauseSeconds = STOP_AFTER_QUIET_SECONDS,
+        maxSeconds = MAX_SECONDS,
+        useModel = false,
+    )
+
+    /** One buffer of a take: true when the sentence has been said and the take may end. */
+    fun saidIt(end: TurnEnd, level: Float, seconds: Float): Boolean =
+        end.push(level, seconds) == TurnEnd.Step.END && end.heardSpeech
+
     /** The first screen, word for word. */
     const val INTRO =
-        "Atlas only listens to your voice. Read these 12 short sentences so it learns what you " +
-            "sound like, and how you say \"" + OrtWakeModels.WAKE_PHRASE + "\". It takes about two minutes."
+        "Read these 12 short sentences so Atlas learns what you sound like, and how you say \"" +
+            OrtWakeModels.WAKE_PHRASE + "\", and can check that it is you. Not every time: by " +
+            "default, Atlas Live started on an unlocked phone does not check (Voice settings, " +
+            "\"Checking your voice\"). It takes about two minutes."
 
     const val INTRO_DETAIL =
         "Find a quiet spot and speak normally, at the distance you usually hold the phone. " +

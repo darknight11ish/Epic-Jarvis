@@ -1195,12 +1195,42 @@ def voice_change(item) -> str:
         return ""
 
 
+#: The receipts whose summary is Atlas's own fixed words about a setting, so
+#: it may be named on the card and on the lock screen. A file or note change
+#: can carry the owner's own names and stays unnamed.
+_NAMEABLE_UNDOS = ("change_setting", "personality")
+
+
+def _undo_change(item, notice: dict) -> dict:
+    """The Undo card's title with WHICH change it puts back (the field test of
+    2026-12-31). The words come from the card's own prompt line."""
+    try:
+        if str(item.get("action") or "") != "undo_action":
+            return notice
+        detail = item.get("detail")
+        if isinstance(detail, str):
+            detail = json.loads(detail)
+        if str(detail.get("tool_name") or "") not in _NAMEABLE_UNDOS:
+            return notice
+        m = re.search(r"(?m)^Atlas: (.+)$", str(item.get("prompt") or ""))
+        what = m.group(1).strip()[:90] if m else ""
+        if not what:
+            return notice
+        return dict(notice, title='Atlas wants to put back: "%s"' % what,
+                    summary="Atlas wants to put back: %s." % what.rstrip("."))
+    except Exception:                               # noqa: BLE001
+        return notice
+
+
 def name_the_model(item, notice: dict) -> dict:
     """`notice` with what the card is about in the title and the short line:
     the new model on the switch card (the owner's choice, 2026-12-22: it also
     shows on the lock screen), and the setting and its change on a settings
     card asked for in chat (field test 2026-12-31). Anything that is not one of
     our own plain names leaves it unchanged."""
+    undo = _undo_change(item, notice)
+    if undo is not notice:
+        return undo
     try:
         change = setting_change(item)
         if change:

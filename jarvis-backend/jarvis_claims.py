@@ -1064,6 +1064,17 @@ _IN_PROGRESS = re.compile(
     re.I)
 
 
+#: "I'll let you know when the time is up." with no timer set and nothing
+#: extended (field test 2026-12-31, Atlas Live). A promise about LATER, so
+#: _PROMISE_LATER would excuse it - but only a running timer could keep it.
+_TIME_UP_PROMISE = re.compile(
+    r"\bi(?:'ll|\u2019ll|\s+will)\s+(?:let\s+you\s+know|tell\s+you|alert\s+you|"
+    r"ping\s+you|remind\s+you)\s+(?:when|once)\s+"
+    r"(?:(?:the|your|that)\s+(?:time|timer)|time|(?:the\s+)?[\w-]+\s+minutes?)"
+    r"(?:\s+(?:is|are|has|have)|'s|\u2019s)?\s+(?:up|over|done|passed|finished|elapsed)\b",
+    re.I)
+
+
 def promised_but_not_done(text: str, steps, cards=None) -> bool:
     """True when the answer ends on "I'll <do a tool-shaped thing>" and the
     turn ran no tool and raised no card.
@@ -1089,6 +1100,8 @@ def promised_but_not_done(text: str, steps, cards=None) -> bool:
     if sentences[-1].rstrip().endswith("?"):      # waiting on the owner's answer
         return False
     for sentence in sentences[-2:]:
+        if _TIME_UP_PROMISE.search(sentence) and not _NOT_A_CLAIM.search(sentence):
+            return True
         if sentence.endswith(":"):                # opens content that follows
             continue
         if not (_PROMISE.search(sentence) or _IN_PROGRESS.search(sentence)):
