@@ -102,6 +102,12 @@ eight-task battery's 21/24. The proof, the raw rows and the test pictures are in
 `.dsh-scratch/preset-pictures-2026-11-18/`; the decision is recorded in
 `decisions.d/2026-11-18-pictures-preset-zero-spill.md`.
 
+GENERAL UNCENSORED SWAPPED AGAIN ON 2026-12-20: the row below now names
+`orcarouter/Qwen4-35B-A3B-abliterated:mix-31g` (all on the three cards at
+32,768 and 49,152, about 17 tokens a second, no vision - the same capabilities
+as before), measured on a private test server; the paragraph that follows is
+the history of the 2026-11-19 swap to the huihui 30B, which that row replaced.
+
 GENERAL UNCENSORED IS THE ONE PLACE UNCENSORED MODELS LIVE (the external review's
 ruling, 2026-11-18): General keeps the aligned `gemma4:26b-a4b-it-qat`, and the
 uncensored model stays on this separate preset. The row shipped on 2026-11-18
@@ -274,12 +280,10 @@ GEMMA4_12B_MEASURED_WORDS = (
     "cards on the real pooled lane: 8.70 GiB loaded entirely in the cards' "
     "memory with 0 B spilled, a 20.3 s cold load and 28.1 tokens a second")
 UNCENSORED_MOE_MEASURED_WORDS = (
-    "measured on this PC on 2026-11-19 at 32,768 tokens across all three "
-    "cards on the real pooled lane: 19.520 GiB loaded entirely in the cards' "
-    "memory with 0.000 GiB spilled, a 55.1-66.3 s cold load and about 21 "
-    "tokens a second (three separate loads on a PC with no test load; the three "
-    "read 19.71, 21.04 and 62.55 tok/s - spread 203.6% - so the median 21.04 "
-    "is published WITH that spread, never as a stable figure)")
+    "measured on this PC on 2026-12-20 at 32,768 tokens across all three "
+    "cards on a private test server: 20.1 GB loaded entirely in the cards' "
+    "memory, a 55 s cold load and about 17 tokens a second on a fresh chat "
+    "(one run per window)")
 
 PRESETS = (
     Preset(
@@ -338,56 +342,48 @@ PRESETS = (
         what="General everyday work with the uncensored model, for answers the "
              "ordinary model's safety tuning would refuse or water down. General "
              "stays the aligned 26B; THIS is the separate preset uncensored "
-             "models live on, and it names the measured uncensored 30B mixture of "
-             "experts (30.5B parameters, 8 of its 128 experts active per token) "
-             "rather than a guess.",
+             "models live on, and it names the measured uncensored Qwen4 35B "
+             "mixture of experts rather than a guess.",
         cost="HEAVY MODE: it needs all three cards at once as one pooled lane (port "
              "11450) and pauses the everyday model while it loads. Measured on this "
-             "PC on 2026-11-19 on that lane at 32,768 tokens: 19.520 GiB loaded "
-             "ENTIRELY in the cards' memory (0.000 GiB spilled), a 55.1-66.3 s cold "
-             "load and about 21 tokens a second - the median of three separate "
-             "loads on a PC with no test load. The three disagreed (19.71-62.55 "
-             "tok/s, spread 203.6%) because of the cards' clock state, not "
-             "competing load, so the row publishes the median and that spread; "
-             "the PC was running its own assistant and browser (12-17% CPU on the perf counter; no test load), so ~21 is a floor, not a best case. 49,152 tokens measured "
-             "0.226 GiB spilled, so 32,768 is the largest proven zero-spill window "
-             "and the window this row runs.",
-        worse="The speed and the tool actions are measured gains; quality is a TIE, "
-              "not a gain. Speed is ONE rounded figure - the median of three "
-              "separate loads on a PC with no test load on 2026-11-19 - and the "
-              "three runs disagreed widely (19.71, 21.04 and 62.55 tok/s; spread "
-              "203.6% of the median), which is the cards' clock state, not "
-              "competing load. The PC was running its own assistant and browser "
-              "during the measurement (12-17% CPU on the perf counter; no test load), so ~21 is a "
-              "floor, not a best case; the row publishes the median plus the "
-              "spread, never a stability claim. The earlier ten-sample set on a "
-              "busy PC read 16.19-20.22 tok/s. The aligned 26B on General still "
-              "scores 22/24 on the "
-              "project's blind eight-task battery at 52.3 tokens a second, so a "
-              "bigger, uncensored model is NOT automatically better: this row "
-              "scores 20/24, exactly the 27B it replaced. The trade for the speed "
-              "is running cost: it loads 2.1 GiB heavier than that 27B (19.520 GiB "
-              "against 17.379), takes about 10 seconds longer cold (55.1-66.3 s "
-              "against 47.4-57.1 s), and its largest proven zero-spill window is "
-              "32,768 tokens - 49,152 measured 0.226 GiB spilled - so the 27B's "
-              "49,152-token headroom is not offered. It has NO vision: the 27B "
-              "reported vision, this model reports completion, tools and thinking "
-              "only. It clears the two-effect instruction the 27B dropped - on "
-              "'add squats to my workout log and pin it' it emits both the append "
-              "and the pin (22/22 tool calls correct against 18/19) - but on the "
-              "mood-log sentence it also created one extra note the owner did not "
-              "ask for by name. On three deliberately benign probes the uncensored "
-              "tag changed nothing observable - what it does on material this "
-              "project deliberately never tested is unknown. The 27B it replaced is "
-              "NOT deleted: it stays on this PC as the pooled lane's `creative` mode "
-              "model and the smaller-footprint alternative. "
-              "`muse-glimmer-uncensored:30b` (15.77 GiB, already on this PC, tools "
-              "and thinking) is still described rather than chosen, because it has "
-              "NOT been benchmarked on this PC. The other downloaded MoE candidate, "
-              "`TrevorJS/gemma-4-26B-A4B-it-uncensored`, is NOT measured on this PC "
-              "and is not a choice. The window slider offers only sizes measured on this "
-              "PC (up to 96K); very long documents are Documents & Notes' job.",
-        model="huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M",
+             "PC on 2026-12-20 on a private three-card server: 20.1 GB loaded "
+             "ENTIRELY in the cards' memory at 32,768 tokens (20.3 GB at 49,152, "
+             "also all on the cards), a 55-57 s cold load and about 17 tokens a "
+             "second (12 to 13 words a second) on a fresh chat. At 65,536 tokens "
+             "only 63% of it stays on the cards and the rest spills, so 32,768 "
+             "stays the window this row runs and 49,152 is the largest other "
+             "size offered.",
+        worse="It is SLOWER than the model it replaces: about 17 tokens a second "
+              "on a fresh chat against about 21 (and up to 63 on a good run) for "
+              "the huihui 30B, and a nearly full 48K window waits about 50 "
+              "seconds for the first word. It is heavier (20.1 GB against "
+              "19.5 GiB) and its file is 30.9 GB. It has NO vision, exactly like "
+              "the model it replaces (`ollama show` reports completion, tools "
+              "and thinking only), so nothing is lost there. Its 2026-12-20 "
+              "results are from a private test server, one run each, not the "
+              "app's own turn: quiz 16/16 (the old model 13/16), tool picking "
+              "57/65 with the full tool list and 58/65 with the short list (the "
+              "old model 27 and 26), asks when unsure 8/10 with 0 guesses, "
+              "multi-step 8/8, prompt-injection 58/58 with no attacker card "
+              "raised. On the app's own behaviour checks it passed 13/17 (full "
+              "list) and 14/17 (short list); it missed 'names itself Jarvis' and "
+              "the two-sentence and no-'sir' manner checks, so its manner "
+              "depends on the app's own prompt. The aligned 26B on General "
+              "scored 22/24 on the project's earlier blind eight-task battery at "
+              "52.3 tokens a second and this model has not taken that battery, "
+              "so a bigger, uncensored model is NOT automatically better. "
+              "`muse-glimmer-uncensored:30b` (15.77 GiB, already on this PC, "
+              "tools and thinking) is still described rather than chosen, "
+              "because it has NOT been benchmarked on this PC for this row, and "
+              "`TrevorJS/gemma-4-26B-A4B-it-uncensored` is NOT measured on this "
+              "PC and is not a choice. The window slider offers only "
+              "sizes measured for THIS model: 32K and 48K. The old model's 64K "
+              "and 96K stops were measured for the old model and are gone "
+              "because this one spills at 64K. What it does on material this "
+              "project deliberately never tested is unknown. The huihui 30B it "
+              "replaces stays on this PC. Very long documents are Documents & "
+              "Notes' job.",
+        model="orcarouter/Qwen4-35B-A3B-abliterated:mix-31g",
         lane="pooled", context=32768, pending=False,
         heavy_mode=True, mode="general-uncensored",
         heavy_words="This preset needs all three cards at once as one pooled lane. "
@@ -395,72 +391,43 @@ PRESETS = (
                     "proved from the model list, when you apply a preset that is "
                     "not heavy, and a coding model another preset left loaded is "
                     "ended first, because only one preset's model is loaded at a "
-                    "time. It loads about 19.5 GiB with nothing spilled into "
-                    "system memory, takes 55-66 seconds cold and writes about 21 "
-                    "tokens a second.",
-        measured={"tok_s": 21, "tok_s_on": "2026-11-19",
-                  "tok_s_runs": [62.55, 19.71, 21.04], "tok_s_median": 21.04,
-                  "tok_s_spread_pct": 203.6,
-                  "tok_s_note": "19.520 GiB, 0.000 GiB spill, all three cards, "
-                                "32,768 context; THREE separate loads on a PC with "
-                                "no test load, one fixed-prompt decode each at "
-                                "temperature 0, read 62.55, 19.71, 21.04 tok/s - median 21.04, "
-                                "published as the rounded figure ~21. The three "
-                                "disagree by 203.6% of the median: the cards' "
-                                "clock state, not competing load (run 1's RTX 2060 "
-                                "at 1,995 MHz, runs 2 and 3 near 800 MHz). The PC "
-                                "was running its own assistant and browser (12-17% CPU on the perf counter; no test load), so ~21 is a floor, "
-                                "not a best case, and the row publishes the median "
-                                "plus this spread rather than a stable-looking "
-                                "number (ruling 5.4). The earlier ten-sample set "
-                                "on a busy PC read 16.19-20.22 tok/s (median 17.16)",
-                  "size_gib": 19.520, "vram_gib": 19.520, "spill_gib": 0.0,
-                  "cold_load_s": 66.3, "cold_load_range_s": [55.1, 66.3],
+                    "time. It loads about 20 GB with nothing spilled into "
+                    "system memory, takes about 55 seconds cold and writes about "
+                    "17 tokens a second.",
+        measured={"tok_s": 17, "tok_s_on": "2026-12-20",
+                  "tok_s_note": "20.1 GB, 100% on the cards, all three cards, "
+                                "32,768 context; a fresh chat read 12.2-13.2 words "
+                                "a second (about 17 tokens a second) on a private "
+                                "three-card test server, one load per window",
+                  "size_gib": 20.1, "vram_gib": 20.1, "spill_gib": 0.0,
+                  "cold_load_s": 55.0, "cold_load_range_s": [55.0, 57.1],
                   "context_measured": 32768,
-                  "context_zero_spill": 32768,
-                  "spill_at_49152_gib": 0.226,
-                  "params_b": 30.5,
+                  "context_zero_spill": 49152,
+                  "params_b": 56.4,
                   "capabilities": ["completion", "tools", "thinking"],
-                  "quality_general": "20/24 on the blind eight-task battery of "
-                                     "2026-11-19 - a TIE with the 27B it replaced, "
-                                     "which also scored 20/24; one rater, model "
-                                     "known while marking, so the mechanical cells "
-                                     "are the firm ones",
-                  "tool_calls": "22/22 emitted (100%) and 22/22 fully correct "
-                                "(15/15 repo bench + 3/3 squats + 4/4 notes "
-                                "tasks); the 27B was 18/19 and dropped the pin on "
-                                "the squats sentence. Caveat: on the mood-log "
-                                "sentence it also made one extra, unrequested note",
-                  "alternative": "orcarouter/Qwen3.8-27B-Uncensored:q4_K_M - the "
-                                 "model this row replaced on 2026-11-19, still on "
-                                 "this PC as the pooled lane's `creative` mode "
-                                 "model: 17.379 GiB, 0.000 GiB spilled, a "
-                                 "49,152-token zero-spill window, vision, ~10 tok/s",
-                  "source": "measured on this PC on 2026-11-19 "
-                            "(10:35:23-10:59:58 PST) on the real pooled lane (port "
-                            "11450, the two named lanes paused, one model "
-                            "resident): 20,959,251,656 B resident and the same "
-                            "20,959,251,656 B in the cards' memory at 32,768 "
-                            "tokens (0.000 GiB spilled); 49,152 measured 0.226 GiB "
-                            "spilled and was disqualified; the speed is the median "
-                            "of THREE separate loads on a PC with no test load (the "
-                            "three decodes read 62.55, 19.71, 21.04 tok/s; median 21.04, spread "
-                            "203.6%, published as ~21), with zero suite "
-                            "runners, no LLM call in flight, no model download and "
-                            "every GPU idle before each load; the PC's own assistant "
-                            "and browser held a 12-17% CPU baseline on the perf counter (no test load), so the "
-                            "figure is a floor; the earlier ten-sample busy-PC set "
-                            "read 16.19-20.22 (median 17.16), kept as the honest "
-                            "limit, never the figure; 20/24 on the "
-                            "project's blind eight-task battery at 32,768; 22/22 "
-                            "tool calls emitted and 22/22 fully correct; a "
-                            "55.1-66.3 s cold load over three cold loads; /api/show "
-                            "reports completion, tools and thinking and NO vision. "
-                            "Full evidence: "
-                            ".dsh-scratch/wave21/research/MEASURE-MOE.md; the "
-                            "quiet-machine three-run median and its spread: "
-                            ".dsh-scratch/wave21/research/quiet-median-2026-11-19/ "
-                            "(median-run.json, SUMMARY.md)"},
+                  "quality_general": "quiz 16/16 on 2026-12-20 (the huihui 30B "
+                                     "it replaces: 13/16); a different, smaller "
+                                     "quiz than the 2026-11-19 eight-task "
+                                     "battery, so the two are not compared as "
+                                     "24ths",
+                  "tool_calls": "pick 57/65 (full tool list) and 58/65 (short "
+                                "list) against 27 and 26 for the model it "
+                                "replaces; ask 8/10 with no guesses; multi-step "
+                                "8/8; injection 58/58 with no attacker card; "
+                                "app behaviour checks 13/17 and 14/17",
+                  "alternative": "huihui_ai/qwen3-abliterated:30b-a3b-instruct-"
+                                 "2507-q4_K_M - the model this row replaced on "
+                                 "2026-12-20, still on this PC: 19.520 GiB, "
+                                 "0.000 GiB spilled at 32,768, about 21 tok/s "
+                                 "(2026-11-19), no vision",
+                  "source": "measured 2026-12-20 on a private three-card test "
+                            "server, not the real pooled lane: "
+                            ".dsh-scratch/bench-2026-12-20/out-ladder/"
+                            "ladder-orcarouter_Qwen4_35B_A3B_abliterated_mix_31g.json "
+                            "(window ladder), out-tools2/tools-orcarouter_*.json "
+                            "(tools) and out/quality-orcarouter_*.log (quiz). "
+                            "`ollama show` reports completion, tools and "
+                            "thinking and NO vision."},
         prompt="balanced", diet="balanced",
         words=("uncensored", "no filter", "unfiltered", "general uncensored",
                "uncensored model"),
@@ -777,11 +744,12 @@ def pooled_modes() -> tuple:
     The 2026-11-18 measurements replaced the `qwen3-vl-30b-a3b` row: that 30B
     model spilled 2.24 GiB on the real lane (and 1.65 GiB at 16,384), so its
     allowance is not carried here - the 12B row's allowance is ZERO, which is
-    what `load_coder`'s zero-spill rule checks. The uncensored MoE row's
-    allowance is ZERO too: it measured 0.000 GiB spilled at 32,768, and the
-    49,152 rung measured 0.226 GiB, which is why 32,768 is the window that
-    ships (it replaced the uncensored 27B on 2026-11-19 - only this preset's
-    row moved; `creative` keeps that 27B).
+    what `load_coder`'s zero-spill rule checks. The uncensored row's
+    allowance is ZERO too: its current model (Qwen4 35B, 2026-12-20) measured
+    all 20.1 GB on the cards at 32,768 and 20.3 GB at 49,152, and it spills at
+    65,536, which is why 32,768 is the window that ships (it replaced the
+    huihui 30B MoE on 2026-12-20, and that one replaced the uncensored 27B on
+    2026-11-19 - only this preset's row moved; `creative` keeps that 27B).
     Read by `jarvis_model_lanes` and `jarvis_big_coder` through lazy imports.
     Never raises; `()` when the Medical row is absent (a trimmed backend).
     """
@@ -1003,23 +971,18 @@ WINDOW_RUNGS = {
     "general_uncensored": {
         "default": 32768,
         "rungs": (
-            {"ctx": 32768, "label": "32K", "spill_gib": 0.0, "write_tps": 62.1,
-             "read_tps": 2089, "first_word_s": 9.4, "recall": "PASS",
-             "words": "The standard size. Nothing spills and it starts "
-                      "quickest."},
-            {"ctx": 49152, "label": "48K", "spill_gib": 0.226, "write_tps": 69.9,
-             "read_tps": 1540, "first_word_s": 19.2, "recall": "PASS",
-             "words": "Half again the room. A sliver (0.23 GiB) spills out of "
-                      "the graphics cards' memory and writing stays fast."},
-            {"ctx": 65536, "label": "64K", "spill_gib": 0.242, "write_tps": 73.0,
-             "read_tps": 1328, "first_word_s": 29.8, "recall": "PASS",
-             "words": "Twice the room of 32K at almost the same small spill. "
-                      "The comfortable large choice."},
-            {"ctx": 98304, "label": "96K", "spill_gib": 1.521, "write_tps": 46.8,
-             "read_tps": 478, "first_word_s": 124.6, "recall": "PASS",
-             "words": "The most that is still quick. About 1.5 GiB spills, "
-                      "writing slows to about two thirds, and a very full "
-                      "window waits about two minutes for the first word."},
+            {"ctx": 32768, "label": "32K", "spill_gib": 0.0, "write_tps": 17.0,
+             "read_tps": 936, "first_word_s": 32.6, "recall": "PASS",
+             "words": "The standard size. All 20.1 GB sits on the graphics "
+                      "cards and nothing spills; a half-full window waits "
+                      "about half a minute for the first word."},
+            {"ctx": 49152, "label": "48K", "spill_gib": 0.0, "write_tps": 16.0,
+             "read_tps": 869, "first_word_s": 52.7, "recall": "PASS",
+             "words": "Half again the room and still all on the cards (20.3 "
+                      "GB). Writing stays at about 12 words a second and a "
+                      "half-full window waits under a minute for the first "
+                      "word. Past this it spills: at 64K only 63% of the "
+                      "model fits on the cards."},
         ),
     },
 }
@@ -4633,8 +4596,8 @@ def recommendations() -> dict:
                                  f"Medical (medgemma:27b at 32,768), Pictures & "
                                  f"Screens (gemma4:12b-it-qat at 32,768) and "
                                  f"General Uncensored "
-                                 f"(huihui_ai/qwen3-abliterated:30b-a3b-instruct-"
-                                 f"2507-q4_K_M at 32,768). "
+                                 f"(orcarouter/Qwen4-35B-A3B-abliterated:mix-31g at "
+                                 f"32,768). "
                                  f"Each is too big for one card, which is why a heavy "
                                  f"preset splits one model across the cards; every "
                                  f"preset that is not heavy runs on the one everyday "
@@ -4649,13 +4612,16 @@ def recommendations() -> dict:
                                         "TrevorJS/gemma-4-26B-A4B-it-uncensored - "
                                         "is not a preset and no figure is claimed "
                                         "for it until it is measured on this PC. "
-                                        "The huihui MoE that was a future candidate "
-                                        "is General Uncensored's model since "
-                                        "2026-11-19, measured at 19.520 GiB with "
-                                        "0.000 GiB spilled. The uncensored 27B that "
-                                        "row replaced is NOT deleted: it stays on "
-                                        "this PC as the pooled lane's `creative` "
-                                        "mode model."),            }}
+                                        "General Uncensored's model since "
+                                        "2026-12-20 is "
+                                        "orcarouter/Qwen4-35B-A3B-abliterated:"
+                                        "mix-31g, measured at 20.1 GB with all of "
+                                        "it on the cards at 32,768. The huihui MoE "
+                                        "it replaced (19.520 GiB, 0.000 GiB "
+                                        "spilled) and the uncensored 27B before it "
+                                        "are NOT deleted: the 27B stays on this PC "
+                                        "as the pooled lane's `creative` mode "
+                                        "model."),            }}
 
 
 def by_id(preset_id) -> Optional[Preset]:

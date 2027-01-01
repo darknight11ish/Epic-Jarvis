@@ -334,7 +334,7 @@ def t_no_preset_default_is_changed():
           and B.mode_profile("creative").model
           == "orcarouter/Qwen3.8-27B-Uncensored:q4_K_M"
           and gu.model
-          == "huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M"
+          == "orcarouter/Qwen4-35B-A3B-abliterated:mix-31g"
           and gu.mode != "creative"
           and B.mode_profile(gu.mode).model == gu.model
           and gu.id not in B.MODE_KEYS,

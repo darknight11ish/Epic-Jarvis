@@ -169,7 +169,7 @@ def t_no_preset_default_is_changed():
           "the creative mode key, which keeps the 27B",
           gu.model != B.mode_profile("creative").model
           and gu.model
-          == "huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M"
+          == "orcarouter/Qwen4-35B-A3B-abliterated:mix-31g"
           and gu.mode != "creative"
           and gu.id not in B.MODE_KEYS)
 
