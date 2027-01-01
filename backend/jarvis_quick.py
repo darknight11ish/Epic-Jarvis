@@ -45621,7 +45621,7 @@ def _run_apps(n: str, f: dict, peer, local, client_surface: Optional[str]) -> Re
         if not name and category == "maps":
             return Result("Windows has no maps app of its own, so I'm opening Google Maps "
                           "in your web browser.", "open_app",
-                          open_app="https://www.google.com/maps", open_app_kind="maps",
+                          open_app=DA.MAPS_HOME, open_app_kind="maps",
                           open_app_built=True)
         if not name:
             return Result(f"I could not tell which program Windows uses for {title}. Say "

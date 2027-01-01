@@ -62,7 +62,8 @@ DEFAULT_MODE = ASK
 #: The most places one trip may carry: a destination and 9 waypoints, which is
 #: what Google's web link documents outside a mobile browser.
 MAX_STOPS = 10
-MAPS_PREFIX = "https://www.google.com/maps/dir/?api=1"
+MAPS_HOME = "https://www.google.com/maps"
+MAPS_PREFIX = MAPS_HOME + "/dir/?api=1"
 
 _LOCK = threading.RLock()
 

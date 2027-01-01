@@ -177,6 +177,12 @@ GATE = "check_egress"
 #: fixtures and its transport is replaced; a production sender the audit found
 #: is listed only with the honest reason that it is not wired yet.
 ALLOWED = {
+    # Default apps and directions (2026-12-31): the maps link text. Nothing
+    # here opens it or reads from it.
+    "backend/jarvis_default_apps.py":
+        "a Google Maps link handed to the owner's own browser or phone, only from their own words; it sends nothing itself",
+    "jarvis-backend/jarvis_default_apps.py":
+        "a Google Maps link handed to the owner's own browser or phone, only from their own words; it sends nothing itself",
     # The play queue (2026-12-27): search-page addresses it opens in the
     # owner's own browser, only from the owner's own words. It sends nothing
     # itself.
