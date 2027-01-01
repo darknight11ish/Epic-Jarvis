@@ -324,7 +324,9 @@ class FindAnythingTest {
             // 151 -> 152 (2026-12-29): `settings.free-space`, the Free up space card.
             // 152 -> 153 (2026-12-30): `settings.atlas-status`, What's built and tested.
             // 153 -> 154 (2026-12-30): `brain.tab.privacy`, the PC's Privacy page.
-            154,
+            // 154 -> 157 (2026-12-31): the Dictate, Voice draft and Tidy up buttons can be
+            // hidden, so each is a catalogue entry (they live under More, so no row of their own).
+            157,
             MenuCatalog.MENUS.size,
         )
         assertTrue(

@@ -456,9 +456,35 @@ def t_fixture_current():
         check(f"fixture case replays: {c['name']}", st.as_dict() == c["end"])
 
 
+def t_chat_buttons():
+    """The buttons by the chat box (2026-12-31): hide, show and explain."""
+    import jarvis_quick as Q
+    for said, target in (("hide the dictate button", "entry.dictate"),
+                         ("hide voice draft", "entry.voice-draft"),
+                         ("unhide the tidy up button", "entry.tidy-up")):
+        got = Q.match(said)
+        check(f"{said!r} changes {target}",
+              got is not None and got.name == "menu_visibility"
+              and M.resolve(got.f["name"]) == target, got and (got.name, got.f))
+    reply, route = M.voice_change("hide", "dictate")
+    check("the reply says button, not menu", "button" in reply and "menu" not in reply, reply)
+    for said, word in (("what does the dictate button do?", "does not send"),
+                       ("what is voice draft", "in pieces"),
+                       ("what does tidy up do", "Undo"),
+                       ("what does the mic button do", "sent"),
+                       ("explain these buttons", "turns the speech into words")):
+        got = Q.match(said)
+        check(f"{said!r} is answered from fixed words",
+              got is not None and got.name == "chat_buttons" and word in got.f["said"],
+              got and (got.name, got.f))
+    check("explaining changes nothing", "chat_buttons" in Q.READ_ONLY_INTENTS)
+    got = Q.match("hide the mic button")
+    check("the mic is never hidden", got is not None and got.name == "chat_buttons", got and got.name)
+
+
 def main():
     for fn in (t_catalogue_shape, t_never_hide, t_markup_matches, t_state_machine,
-               t_quick_intent, t_words_and_docs, t_fixture_current):
+               t_quick_intent, t_chat_buttons, t_words_and_docs, t_fixture_current):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

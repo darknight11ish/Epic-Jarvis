@@ -3596,6 +3596,7 @@ $SHIPPED = @(
     'jarvis_chat_meaning.py'     # "find old chats by meaning": sealed fingerprints of kept chats, on this PC only
     'jarvis_setting_preview.py'  # what would this sentence change (the Settings search box); reads only (2026-12-22)
 
+    'jarvis_close_apps.py'       # closing apps on the phone the owner listed, one card per close; no patch
     'jarvis_routines.py'         # routines you say once: a name for a few of the owner's own fast-path sentences, each run as if typed (2026-12-13)
     'jarvis_timeline.py'         # timeline: what was I doing on Tuesday, read on request from chats, habits and mood, nothing kept (2026-12-08)
     'jarvis_memory_fix.py'       # corrects an everyday fact at once, with Undo, and the everyday memory sentences (2026-12-22)

@@ -999,6 +999,19 @@ MENUS: tuple = (
        hide=False, collapse=False, why="Settings and Help themselves always stay reachable.",
        names=("settings", "the settings button")),
 
+    # ---- The buttons under the chat box (2026-12-31: the phone shows only the
+    # microphone there and keeps these in More). Hiding one takes it out of More
+    # (phone) or off the chat bar (PC); the microphone is not on this list.
+    _m("entry.dictate", "Dictate button",
+       "Speak, and your words are typed into the chat box, not sent.",
+       area="entry", kind="entry", names=("dictate", "dictate button", "dictation button")),
+    _m("entry.voice-draft", "Voice draft button",
+       "Record a message in pieces, play them back, then type it into the chat box.",
+       (PHONE,), area="entry", kind="entry", names=("voice draft", "voice draft button")),
+    _m("entry.tidy-up", "Tidy up button",
+       "Fix spelling, grammar and punctuation of the words in the chat box.",
+       area="entry", kind="entry", names=("tidy up", "tidy up button", "tidy button")),
+
     # ---- Safety areas that are not menus but are listed so nobody hides them
     _m("safety.approvals", "Approvals", "Approval cards, the widget, the notification.",
        area="safety", kind="answer", hide=False, collapse=False,
@@ -1042,6 +1055,9 @@ MENUS = tuple(_finish(m) for m in MENUS)
 _BY_ID = {m.id: m for m in MENUS}
 _GROUP_BY_ID = {g.id: g for g in GROUPS}
 GROUP_PREFIX = "group."
+
+#: The buttons by the chat box (2026-12-31): "menu" reads "button" for these.
+CHAT_BUTTON_IDS = ("entry.dictate", "entry.voice-draft", "entry.tidy-up")
 
 #: The fixed never-hideable list: (id, reason), in menu order.
 NEVER_HIDE: tuple = tuple((m.id, m.why) for m in MENUS if not m.hide)
@@ -1510,8 +1526,10 @@ def voice_change(action: str, name: str) -> tuple:
             return (REPLIES["never"] if not m.hide else REPLIES["cannot_collapse"]), None
         if action == "expand" and not m.collapse:
             return REPLIES["always"], None
-    return (REPLIES[action].format(title=spoken),
-            {"action": action, "target": target})
+    said = REPLIES[action].format(title=spoken)
+    if target in CHAT_BUTTON_IDS:  # a button by the chat box, not a menu
+        said = said.replace(" menu", " button")
+    return said, {"action": action, "target": target}
 
 
 def route_ok(route) -> bool:

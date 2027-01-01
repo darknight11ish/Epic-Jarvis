@@ -231,3 +231,6 @@
 # whole package keeps its names.
 -keep class com.google.ai.edge.litertlm.** { *; }
 
+
+# "Close apps": Shizuku starts this class by name in its own process.
+-keep class com.jarvis.client.platform.CloseService { *; }

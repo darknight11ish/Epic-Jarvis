@@ -3304,6 +3304,70 @@ export const MENUS = [
     ]
   },
   {
+    "id": "entry.dictate",
+    "title": "Dictate button",
+    "about": "Speak, and your words are typed into the chat box, not sent.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "entry",
+    "view": "",
+    "kind": "entry",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": false,
+    "why": "",
+    "names": [
+      "dictate",
+      "dictate button",
+      "dictation button"
+    ]
+  },
+  {
+    "id": "entry.voice-draft",
+    "title": "Voice draft button",
+    "about": "Record a message in pieces, play them back, then type it into the chat box.",
+    "apps": [
+      "phone"
+    ],
+    "area": "entry",
+    "view": "",
+    "kind": "entry",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": false,
+    "why": "",
+    "names": [
+      "voice draft",
+      "voice draft button"
+    ]
+  },
+  {
+    "id": "entry.tidy-up",
+    "title": "Tidy up button",
+    "about": "Fix spelling, grammar and punctuation of the words in the chat box.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "entry",
+    "view": "",
+    "kind": "entry",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": false,
+    "why": "",
+    "names": [
+      "tidy up",
+      "tidy up button",
+      "tidy button"
+    ]
+  },
+  {
     "id": "safety.approvals",
     "title": "Approvals",
     "about": "Approval cards, the widget, the notification.",
@@ -3536,6 +3600,9 @@ export const ALIASES = {
   "deep questions": "brain.memory.deep",
   "desktop notifications": "settings.notifications",
   "devices": "settings.devices",
+  "dictate": "entry.dictate",
+  "dictate button": "entry.dictate",
+  "dictation button": "entry.dictate",
   "docker": "settings.docker",
   "docker settings": "settings.docker",
   "does the browser window come to the front": "settings.handoff-front",
@@ -3763,6 +3830,9 @@ export const ALIASES = {
   "third card": "settings.second-card.third-card",
   "third graphics card": "settings.second-card.third-card",
   "this backend": "settings.backend-supports",
+  "tidy button": "entry.tidy-up",
+  "tidy up": "entry.tidy-up",
+  "tidy up button": "entry.tidy-up",
   "to-do carry-over": "settings.todo-carryover",
   "to-do list carry-over": "settings.todo-carryover",
   "to-do list mode": "settings.todo-carryover",
@@ -3779,6 +3849,8 @@ export const ALIASES = {
   "voice": "settings.voice",
   "voice check": "entry.voice-check",
   "voice check row": "entry.voice-check",
+  "voice draft": "entry.voice-draft",
+  "voice draft button": "entry.voice-draft",
   "voice settings": "settings.voice",
   "voice studio": "settings.voicestudio",
   "voicestudio": "settings.voicestudio",

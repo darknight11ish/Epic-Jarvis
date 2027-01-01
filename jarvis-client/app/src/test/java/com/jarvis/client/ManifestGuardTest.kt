@@ -148,11 +148,20 @@ class ManifestGuardTest {
         assertTrue("MainActivity must still be the launcher activity", hasLauncher)
     }
 
+    private val SHIZUKU_PROVIDER = "rikka.shizuku.ShizukuProvider"
+
     @Test
     fun `no provider is exported and the update FileProvider only grants per-URI`() {
         val providers = elements(manifest, "provider")
         assertTrue(providers.isNotEmpty())
         for (p in providers) {
+            // Shizuku's own door (2026-12-31, "Close apps"): Shizuku's shell
+            // process has to reach it, so it is exported - guarded by a
+            // permission only the system and the shell hold.
+            if (attr(p, "name") == SHIZUKU_PROVIDER) {
+                assertEquals("android.permission.INTERACT_ACROSS_USERS_FULL", attr(p, "permission"))
+                continue
+            }
             assertEquals(
                 "a provider must not be exported: ${attr(p, "name")}",
                 "false",
@@ -168,7 +177,7 @@ class ManifestGuardTest {
     fun `every provider names its own class`() {
         // Android keeps one provider per class name: two that share one are
         // served by the first, and the second one's files never open.
-        val names = elements(manifest, "provider").map { attr(it, "name") }
+        val names = elements(manifest, "provider").map { attr(it, "name") }.filter { it != SHIZUKU_PROVIDER }
         assertEquals("two providers share a class: $names", names.size, names.toSet().size)
         val classes = repoFile("jarvis-client/app/src/main/java/com/jarvis/client/platform/FileProviders.kt").readText()
         for (name in names) {

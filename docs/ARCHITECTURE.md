@@ -3166,6 +3166,7 @@ and in this paragraph.
 
 ### One-sided on purpose
 
+**The buttons by the chat box (2026-12-31; the owner: "show only the mic and move the other options to more").** The phone's Ask Atlas box shows the microphone; Dictate, Voice draft and Tidy up are under More. Differences: (a) the PC has no More menu on its bar and its Dictate and Tidy up are two small chips there, so they stay on the bar and can be hidden and shown the same ways; (b) Voice draft is the phone's alone, as before.
 **The phone's own "how sure" rules are the phone's alone** (2026-12-31, `offline/PhoneSure.kt`): the warning under an answer from the phone's model, its reply to "how sure are you?" and its refusal of PC-only jobs exist because the phone can answer with its PC off. The desktop app never answers without the PC, whose own line (`jarvis_confidence.py`) covers it. The word lists are the PC's, copied by `tools/gen_phone_risk.py`.
 
 **Animation speed, frame rate and colours (2026-12-30), on both sides**, with these differences: the phone's frame rate is its Screen refresh rate pick (it asks the panel, which may refuse, and can also "Follow the phone"; under "Screen's full rate" it asks only while something moves), while the desktop can only step its own animations at 60, because a page cannot change a monitor; the Sci-fi line goes round one changed group on each (never each box, the whole screen or a face): on the phone the Home message box and buttons, the waiting cards, a tab's panel and a section the owner just opened or added to; on the PC the changed page or panel, waiting cards, or a section the owner just acted on; several groups changing on their own get no line; Windows' battery saver holds only the PC's page animations, HUD map and story tree to 60 (the PC's faces keep their own frame rate setting), while the phone's Battery Saver already lowers its face too.
@@ -3400,6 +3401,9 @@ face from the background until Atlas is opened once. Not tried on real hardware.
   phone and, when it hits a switched-off thing, shows the PC's own sentence (the PC answers 423, not
   401/403, so the phone does not tell the owner to pair again). Ring my phone and the PC's reads of
   the phone are PC-to-phone and are not covered in this first slice.
+- **Closing apps is phone-only** (2026-12-31). The switch and the list are set on the phone, which is
+  the only place that knows which apps are installed; the PC has no screen for them. Asking by chat,
+  Atlas Live and schedules work from both, and the approval cards appear in both as usual.
 - **Home-screen widget slots are phone-only: six of them** (2026-12-11, up from three). A
   slot is an Android widget class and a manifest receiver, a thing only a phone has; the
   desktop shows ONE saved widget in its own widget window, chosen under Brain, Widgets. What

@@ -5732,6 +5732,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # BEFORE the tidied sentence, because "can you add something to my
     # calendar?" loses its "can you" on the way in and would otherwise be
     # treated as an action request. See _feature_capability_question.
+    # "what does the Dictate button do?" (2026-12-31): fixed words about the
+    # buttons by the chat box, never the model's guess.
+    got = _chat_button_question(text)
+    if got is not None:
+        return got
+
     got = _feature_capability_question(text)
     if got is not None:
         return got
@@ -6888,7 +6894,7 @@ def _match(text, now: float, conversation: Optional[str] = None,
         return got
 
     # --- "ring my phone" (jarvis_find_phone.py) and Lockdown (jarvis_asks_first.py) ----
-    got = _find_phone(s) or _lockdown(s) or _trusted(s)
+    got = _find_phone(s) or _close_apps(s, now) or _lockdown(s) or _trusted(s)
     if got is not None:
         return got
 
@@ -10667,6 +10673,139 @@ def _find_phone(s: str) -> Optional[Intent]:
     return Intent("phone_ring", {"named": bool(name) and name not in ("own", "android")})
 
 
+#: Closing apps on the phone (jarvis_close_apps.py, 2026-12-31). Whole
+#: sentences only, and the phone must be named ("on my phone", "phone apps",
+#: "background apps"): "close Spotify" alone is left to the model.
+_ON_PHONE = r"(?:\s+on\s+(?:my|the)\s+phone)"
+_CLOSE_ALL = re.compile(
+    r"(?:(?:please|can you|could you)\s+)*(?:close|force[- ]?stop|kill|shut down)\s+"
+    r"(?:all\s+)?(?:of\s+)?(?:(?:my|the)\s+)?"
+    r"(?:(?:phone(?:'s)?\s+(?:background\s+)?apps?)|(?:background\s+apps?)" + _ON_PHONE + r"?"
+    r"|(?:apps?" + _ON_PHONE + r"))(?:\s+(?:now|please))?")
+_CLOSE_ONE = re.compile(
+    r"(?:(?:please|can you|could you)\s+)*(?:close|force[- ]?stop|kill)\s+"
+    r"(?P<app>[a-z0-9' .+&-]{1,40}?)" + _ON_PHONE + r"(?:\s+(?:now|please))?")
+_CLOSE_LIST = re.compile(
+    r"(?:which|what)\s+apps\s+can\s+you\s+close(?:" + _ON_PHONE + r")?"
+    r"|(?:show|list)\s+(?:me\s+)?(?:my\s+)?(?:close\s+list|apps\s+you\s+can\s+close)")
+_CLOSE_DID = re.compile(
+    r"(?:what|which\s+apps)\s+(?:did|have)\s+you\s+close[d]?(?:" + _ON_PHONE + r")?(?:\s+today)?")
+_BATTERY = re.compile(
+    r"(?:what(?:'s|\s+is)?|which\s+apps?(?:\s+(?:is|are))?)\s+(?:using|draining|eating|killing)\s+"
+    r"(?:up\s+)?(?:my|the)\s+(?:phone(?:'s)?\s+)?battery(?:\s+on\s+my\s+phone)?"
+    r"|why\s+is\s+(?:my|the)\s+(?:phone(?:'s)?\s+)?battery\s+(?:draining|going\s+so\s+fast)")
+#: "close my phone apps every night at 11": the same shapes as "open X at 5pm".
+_CLOSE_LATER_WHAT = (r"(?:close|force[- ]?stop)\s+(?:all\s+)?(?:(?:my|the)\s+)?"
+                     r"(?:(?P<all>phone\s+apps|background\s+apps|apps" + _ON_PHONE + r"|"
+                     r"apps\s+on\s+my\s+close\s+list)|(?P<app>[a-z0-9' .+&-]{1,40}?)"
+                     + _ON_PHONE + r")")
+_CLOSE_LATER = (
+    re.compile(r"(?:please\s+)?" + _CLOSE_LATER_WHAT + r"\s+(?P<when>(?:at|in|every|tonight|"
+               r"tomorrow|on|daily|each)\b.+)"),
+    re.compile(r"(?:please\s+)?(?P<when>(?:at|in|every|tonight|tomorrow|on|daily|each)\b.+?),?\s+"
+               + _CLOSE_LATER_WHAT),
+)
+
+
+def _close_later(s: str, now: float) -> Optional[Intent]:
+    import jarvis_preapproval as PA
+    text, allow = PA.split_allow(s)
+    if "newer_version" in allow:
+        return None
+    for pattern in _CLOSE_LATER:
+        m = pattern.fullmatch(text)
+        if not m:
+            continue
+        which = "all" if m.group("all") else (m.group("app") or "").strip()
+        timed = _reminder(f"remind me to close phone apps {m.group('when')}", now)
+        if timed is None or timed.f.get("text") != "close phone apps" or "when" not in timed.f:
+            continue
+        f = {"text": "close phone apps", "when": timed.f["when"], "close_apps": which}
+        if allow:
+            f["allow"] = allow
+        return Intent("reminder_set", f)
+    return None
+
+
+def _close_apps(s: str, now: float) -> Optional[Intent]:
+    text = s.strip(" .!?")
+    if _CLOSE_LIST.fullmatch(text):
+        return Intent("close_apps_list")
+    if _CLOSE_DID.fullmatch(text):
+        return Intent("close_apps_did")
+    if _BATTERY.fullmatch(text):
+        return Intent("phone_battery")
+    later = _close_later(text, now)
+    if later is not None:
+        return later
+    if _CLOSE_ALL.fullmatch(text):
+        return Intent("close_apps_now", {"which": "all"})
+    m = _CLOSE_ONE.fullmatch(text)
+    if m:
+        app = m.group("app").strip()
+        # "close the window on my phone" is not an app: only a listed name.
+        try:
+            import jarvis_close_apps
+            if not jarvis_close_apps.known(app):
+                return None
+        except Exception:
+            return None
+        return Intent("close_apps_now", {"which": app})
+    return None
+
+
+BATTERY_SAID = ("Atlas cannot see what is using your phone's battery - Android keeps that to "
+                "itself. On the phone, open Atlas, Settings, Close apps and press Battery "
+                "use, or open Android's Settings, then Battery.")
+CLOSE_APPS_MISSING = ("This PC's Atlas is missing this feature. In PowerShell on the PC, in "
+                      "the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.")
+
+
+def _run_close_apps(intent: Intent) -> Result:
+    n = intent.name
+    if n == "phone_battery":
+        return Result(BATTERY_SAID, n)
+    try:
+        import jarvis_close_apps as CA
+    except Exception:
+        return Result(CLOSE_APPS_MISSING, n)
+    if n == "close_apps_did":
+        return Result(CA.last_words(), n, private=True)
+    if n == "close_apps_list":
+        got = CA.view()
+        if not got["apps"]:
+            return Result(CA.EMPTY if got["on"] else CA.OFF, n)
+        said = "I can close " + CA.names(got["apps"]) + " on your phone."
+        return Result(said if got["on"] else said + " Closing apps is switched off just now.", n)
+    _started, said = CA.request(str(intent.f.get("which") or "all"))
+    return Result(said, n)
+
+
+def _set_close_apps(w: When, which: str, sched, now: float, n: str,
+                    allow: Optional[dict] = None) -> Result:
+    """"close my phone apps every night at 11": one card now, none then."""
+    import jarvis_schedule as S
+    action = {"kind": "close-apps", "apps": which}
+    text = "close phone apps" if which == "all" else f"close {which} on the phone"
+    extra = {"allow": allow} if allow else {}
+    try:
+        if w.rule is not None:
+            j = sched.add_repeat("reminder", w.rule, text, source="quick", action=action,
+                                 **extra)
+            when = S.rule_words(j.get("rule") or w.rule)
+        elif w.passed:
+            return Result(f"{S.when_words(w.at, now)} has already passed. Say another time.", n)
+        else:
+            j = sched.add_at("reminder", w.at, text, source="quick", action=action, **extra)
+            when = S.when_words(w.at, now)
+    except (ValueError, OverflowError) as exc:
+        return Result(S._sentence(exc), n)
+    return Result(f"{when}: there is a card on your screen. Approve it now and the apps are "
+                  "closed then without asking again, unless your list changes. The phone "
+                  "has to be connected at that time.", n, [j["id"]], made=[j["id"]],
+                  what="closing apps on your phone", nouns=("reminder",))
+
+
 #: "Watch with me" (jarvis_screen.py, 2026-09-29). Whole sentences only.
 _WATCH_START = (
     r"(?:start\s+|begin\s+)?watch(?:ing)?\s+with\s+me(?:\s+(?:for|of)\s+(?P<d>.+))?",
@@ -14367,6 +14506,64 @@ def _run_screen_control(f: dict, private: bool = False) -> "Result":
     return Result(said, "screen_control", screen_control=actions)
 
 
+# The buttons by the chat box, in words checked against the two apps' code.
+_CHAT_BUTTONS = {
+    "mic": "The mic button is for talking to Atlas: what you say is sent, and Atlas "
+           "answers. It is always shown.",
+    "dictate": "Dictate types your words into the chat box and does not send them. Read "
+               "them, change what you like, then press Send. Tap it again to finish.",
+    "draft": "Voice draft, on the phone, records your message in pieces. You can play each "
+             "one back, remove the bad ones and record more, then press Write it down to "
+             "put the words in the chat box. Nothing is sent until you press Send.",
+    "tidy": "Tidy up has your PC fix the spelling, grammar and punctuation of the words in "
+            "the chat box. It lists what changed and gives you Undo. It sends nothing.",
+}
+_CHAT_BUTTONS_WHO = (" Your PC, not your phone, turns the speech into words; the one "
+                     "exception is the phone's mic button while your PC cannot be reached.")
+_CHAT_BUTTONS_WHERE = (" On the phone, Dictate, Voice draft and Tidy up are under More; say "
+                       "\"hide the Dictate button\" to take one away, or \"show\" it again.")
+_CHAT_BUTTON_NAMES = {
+    "mic": "mic", "microphone": "mic",
+    "dictate": "dictate", "dictation": "dictate",
+    "voice draft": "draft",
+    "tidy up": "tidy", "tidy": "tidy",
+}
+_CHAT_BUTTON_ONE = re.compile(
+    r"(?:what(?: does|'s| is)|explain|tell me (?:about|what))\s+(?:the |my )?"
+    r"(mic|microphone|dictate|dictation|voice draft|tidy up|tidy)"
+    r"(?:\s+(button|link|option))?(?:\s+(?:do|does|for))?")
+_CHAT_BUTTON_ALL = re.compile(
+    r"(?:what do|explain)\s+(?:all\s+)?(?:of\s+)?(?:the|these|those)\s+"
+    r"(?:buttons|links)\s*(?:(?:under|by|next to|below)\s+(?:the\s+)?(?:chat|typing|text|"
+    r"ask atlas)\s*(?:box|bar)?)?(?:\s+do)?(?:\s+on their own)?")
+
+
+def _chat_button_question(raw) -> Optional[Intent]:
+    text = " ".join(str(raw or "").lower().replace("\u2019", "'").split()).rstrip("?.! ")
+    text = re.sub(r"^(?:(?:hey |ok |okay )?atlas[,: ]+)?(?:(?:can|could) you )?", "", text)
+    if _CHAT_BUTTON_ALL.fullmatch(text):
+        keys = ("mic", "dictate", "draft", "tidy")
+    else:
+        m = _CHAT_BUTTON_ONE.fullmatch(text)
+        if not m:
+            return None
+        # "what is dictation" or "what is tidy" may be about something else: the
+        # ordinary words need "button" (or "do"), the button names do not.
+        word = m.group(1)
+        if word not in ("dictate", "voice draft", "tidy up") and not m.group(2):
+            return None
+        keys = (_CHAT_BUTTON_NAMES[word],)
+    said = " ".join(_CHAT_BUTTONS[k] for k in keys)
+    if len(keys) > 1:
+        said += _CHAT_BUTTONS_WHO + _CHAT_BUTTONS_WHERE
+    return Intent("chat_buttons", {"said": said})
+
+
+_MENU_BUTTON = re.compile(
+    r"(hide|unhide|show)\s+(?:me\s+)?(?:the\s+|my\s+)?"
+    r"(dictate|dictation|voice draft|tidy up|tidy|mic|microphone)(\s+(?:button|link))?")
+
+
 def _menu_visibility(s: str) -> Optional[Intent]:
     try:
         import jarvis_menus as MV
@@ -14376,6 +14573,14 @@ def _menu_visibility(s: str) -> Optional[Intent]:
         return Intent("menu_visibility", {"action": "reset", "name": ""})
     if MV.EDIT_PHRASES.fullmatch(s):
         return Intent("menu_visibility", {"action": "edit", "name": ""})
+    m = _MENU_BUTTON.fullmatch(s)
+    if m:
+        verb, name = m.group(1), m.group(2)
+        if name in ("mic", "microphone"):
+            if verb == "hide" and m.group(3):
+                return Intent("chat_buttons", {"said": "The mic button is always shown."})
+            return None
+        return Intent("menu_visibility", {"action": _MENU_VERB[verb], "name": name})
     m = _MENU_ONE.fullmatch(s)
     if not m:
         return None
@@ -54940,6 +55145,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_screenshot_set(f)
     if n == "screen_control":
         return _run_screen_control(f)
+    if n == "chat_buttons":
+        return Result(f["said"], n)
     if n == "menu_visibility":
         return _run_menu_visibility(f)
     if n == "study_cards_ask":
@@ -55776,6 +55983,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_storage_cleanup(intent)
     if n == "medical_status":
         return _run_medical_status(intent)
+    if n in ("close_apps_now", "close_apps_list", "close_apps_did", "phone_battery"):
+        return _run_close_apps(intent)
     if n in ("phone_ring", "phone_stop"):
         return _run_find_phone(intent)
     if n.startswith("lockdown_"):
@@ -55891,6 +56100,9 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return Result(("One alarm: " if len(alarms) == 1 else f"{len(alarms)} alarms: ")
                       + words + ".", n, [a["id"] for a in alarms[:5]])
     if n == "reminder_set":
+        if f.get("close_apps"):
+            return _set_close_apps(f["when"], f["close_apps"], sched, now, n,
+                                   f.get("allow"))
         if f.get("open_app"):
             return _set_open_app(f["when"], f["text"], f["open_app"], sched, now, n,
                                  allow=f.get("allow"))
@@ -56502,6 +56714,8 @@ READ_ONLY_INTENTS = frozenset({
     "show_where", "show_where_clear",
     # "What commands did you miss?" only reads the list (2026-12-27).
     "missed_commands",
+    # "What does the Dictate button do?": fixed words (2026-12-31).
+    "chat_buttons",
 
     # "Repeat that" and "carry on" (2026-12-13, Atlas Live): both only read the
     # conversation the app sent and say part of the last answer again.
@@ -59123,7 +59337,7 @@ def _answer_unchecked(body, *, sched=None, now: Optional[float] = None,
         if intent is None or intent.name not in UNCHECKED_INTENTS:
             return None
         # A "reminder" that opens an app or starts an update is not a reminder.
-        if any(intent.f.get(k) for k in ("open_app", "update", "allow")):
+        if any(intent.f.get(k) for k in ("open_app", "close_apps", "update", "allow")):
             return None
         if _switched_off_addon(intent.name):
             return None

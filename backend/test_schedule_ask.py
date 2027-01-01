@@ -772,9 +772,9 @@ def t_the_rails_do_not_flex() -> None:
           not any(k in S.ACTION_KINDS for k in
                   ("run-command", "shell", "script", "webhook", "exec", "run-program")),
           S.ACTION_KINDS)
-    check("`ask` is the fifth kind and the only question; `open-app` is the sixth",
+    check("`ask` is the fifth kind and the only question; `close-apps` is the seventh",
           S.ACTION_KINDS == ("show-note", "open-webpage", "open-file", "run-task", "ask",
-                             "open-app"),
+                             "open-app", "close-apps"),
           S.ACTION_KINDS)
     check("a button may do exactly three things", S.ASK_DOES == ("record", "done", "snooze"),
           S.ASK_DOES)
