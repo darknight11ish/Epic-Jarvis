@@ -5019,3 +5019,16 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "roadmap_push": ("yes", "leaves", "commits the roadmap change named on the card (the words, links and files) and pushes it to the branch roadmap/from-atlas of the repository on GitHub, which is public; it never touches main, and saying no changes nothing"),
 })
+
+# --------------------------------------------------------------------------
+#   Usage history (jarvis_speed.py, 2026-12-31): all analytics logging is
+#   opt-in, so turning it on is ONE card.
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "usage_history_on",  # jarvis_speed.py acts only on tier "ask": a denial answers that one card (2026-12-31)
+}
+_RISK.update({
+    "usage_history_on": ("yes", "local", "turns on usage history: this PC keeps numbers only about each answer and voice turn (when, which model, how long each step took, how much text, missed speech), never words or audio and nothing from private or Incognito chats; nothing is sent anywhere, and you can turn it off or delete it at any time"),
+})

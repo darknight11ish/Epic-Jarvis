@@ -28048,6 +28048,9 @@ CHANGE_BY_ASKING = frozenset({
     # 2026-11-02: "Save facts even when Atlas had to reword them" - ON is one
     # card (learning_paraphrase_enable), OFF is immediate.
     "learn_paraphrase",
+    # 2026-12-31: usage history is opt-in - ON is one card
+    # (usage_history_on), OFF is immediate.
+    "usage_history",
     # 2026-11-03: "Only check my voice on a locked phone". ON is the LOOSER
     # direction - it grants the exemption - so ON is ONE card through
     # jarvis_live.request_voice_check; OFF takes the exemption away, is the
@@ -41980,8 +41983,9 @@ def _run_working_now() -> Result:
     except Exception:
         return Result("I cannot read what is running on this PC.", "working_now")
     if not items:
-        return Result("Nothing is running in the background right now.",
-                      "working_now")
+        return Result("Nothing is running in the background on your PC "
+                      "right now. Downloads on your phone are not listed "
+                      "here: ask on the phone.", "working_now")
     lines = []
     for i in items:
         said = i["title"]
@@ -59118,6 +59122,12 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     if (sched is None and peer is not None and isinstance(body, dict)
             and isinstance(body.get("conversation_id"), str)):
         if res is not None:
+            if res.intent != "confidence":
+                try:                        # "how sure" must not rate an older answer
+                    import jarvis_confidence
+                    jarvis_confidence.not_rated()
+                except Exception:           # noqa: BLE001
+                    pass
             _keep_in_history(body, res, now, private)
         try:
             if not (private or _private_body(body) or _temporary_body(body)):

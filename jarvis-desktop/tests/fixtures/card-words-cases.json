@@ -831,6 +831,10 @@
       "title": "Atlas wants to update Ollama, the program that runs your local models"
     },
     {
+      "action": "usage_history_on",
+      "title": "Atlas wants to keep usage history (numbers only, no words)"
+    },
+    {
       "action": "use_site_login",
       "title": "Atlas wants to type the login you saved for a website"
     },
@@ -3313,6 +3317,18 @@
       "notice": {
         "title": "Atlas wants to update Ollama, the program that runs your local models",
         "summary": "Atlas wants to update the Ollama program.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "usage_history_on",
+      "notice": {
+        "title": "Atlas wants to keep usage history (numbers only, no words)",
+        "summary": "Atlas wants to keep usage history (numbers only).",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

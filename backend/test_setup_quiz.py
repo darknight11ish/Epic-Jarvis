@@ -176,15 +176,19 @@ NEW_11 = ("personality", "antislop", "lights_without_card", "reworded_memories",
           "chat_history", "media_index", "small_approvals", "voice_speed",
           "one_moment", "live_idle_seconds", "bigger_model_hints")
 
+#: Version 3 (2026-12-31): the opt-in usage history choice, so an owner who
+#: finished version 2 is told once.
+NEW_V3 = ("usage_history",)
+
 #: Question count per section, in the card's order.
-SECTION_COUNTS = {"talking": 5, "reading": 6, "learning": 5, "notifications": 1,
+SECTION_COUNTS = {"talking": 5, "reading": 6, "learning": 6, "notifications": 1,
                   "voice": 4, "models": 2, "screen": 2}
 
 
 def t_the_question_set_is_25_in_7_sections():
     ids = [q["id"] for q in S.QUESTIONS]
-    check("the quiz is exactly 25 questions with unique ids",
-          len(ids) == 25 and len(set(ids)) == 25, ids)
+    check("the quiz is exactly 26 questions with unique ids",
+          len(ids) == 26 and len(set(ids)) == 26, ids)
     sections = [sid for sid, _title in S.SECTIONS]
     check("there are seven sections with unique ids and titles",
           len(S.SECTIONS) == 7 and len(set(sections)) == 7
@@ -203,11 +207,12 @@ def t_the_question_set_is_25_in_7_sections():
           tuple(q["id"] for q in S.QUESTIONS if q["id"] in EXISTING_14) == EXISTING_14,
           [q["id"] for q in S.QUESTIONS if q["id"] in EXISTING_14])
     check("the eleven added ids are exactly the ones Wave B names",
-          {q["id"] for q in S.QUESTIONS} - set(EXISTING_14) == set(NEW_11),
+          {q["id"] for q in S.QUESTIONS} - set(EXISTING_14) == set(NEW_11) | set(NEW_V3),
           sorted({q["id"] for q in S.QUESTIONS} - set(EXISTING_14)))
     check("the original fourteen are version 1 and the eleven new ones are 2",
           all(q["version"] == 1 for q in S.QUESTIONS if q["id"] in EXISTING_14)
-          and all(q["version"] == 2 for q in S.QUESTIONS if q["id"] in NEW_11),
+          and all(q["version"] == 2 for q in S.QUESTIONS if q["id"] in NEW_11)
+          and all(q["version"] == 3 for q in S.QUESTIONS if q["id"] in NEW_V3),
           [(q["id"], q["version"]) for q in S.QUESTIONS])
     fixture = json.loads((REPO / "backend" / "fixtures" / "setup_questions.json")
                          .read_text(encoding="utf-8"))
@@ -399,7 +404,7 @@ def t_a_partial_apply_does_not_claim_the_quiz_is_finished():
           st["completed_version"] < S.QUIZ_VERSION and st["answered_count"] == 1, st)
     check("...and the chat line still says the quiz is unfinished",
           isinstance(AG.setup_state_note(), str)
-          and "1 of 25 answered" in AG.setup_state_note(), AG.setup_state_note())
+          and "1 of 26 answered" in AG.setup_state_note(), AG.setup_state_note())
     # A partial retake of an OLDER completed file keeps what it did complete -
     # it is not dragged back to zero just because this run was partial.
     _fresh(_legacy({"talk_style": "warm", "humour": "on"}))
@@ -729,7 +734,7 @@ def t_the_setup_note_is_one_honest_line():
     note = AG.setup_state_note()
     check("an unfinished quiz adds ONE line, and it says where the owner is",
           isinstance(note, str) and "\n" not in note
-          and "Personalize Atlas" in note and "of 25 answered" in note
+          and "Personalize Atlas" in note and "of 26 answered" in note
           and "nothing in chat may apply" in note, note)
     S.progress({"question": "reworded_memories"})
     note = AG.setup_state_note()
@@ -833,7 +838,7 @@ def t_the_setup_quiz_tool_reads_explains_and_stages():
     _fresh(_legacy({"talk_style": "warm"}))
     listed = AG._run_setup_quiz({})
     check("the tool lists the sections and every question with its place",
-          listed["ok"] is True and len(listed["questions"]) == 25
+          listed["ok"] is True and len(listed["questions"]) == 26
           and len(listed["sections"]) == 7
           and listed["answered_count"] == 1
           and listed["answers"] == {"talk_style": "warm"}, listed)
@@ -862,7 +867,7 @@ def t_the_setup_quiz_tool_reads_explains_and_stages():
           bad)
     missing = AG._run_setup_quiz({"question": "not a real question"})
     check("the tool refuses a name that matches no single question, and lists them",
-          missing["ok"] is False and len(missing["questions"]) == 25, missing)
+          missing["ok"] is False and len(missing["questions"]) == 26, missing)
     check("the tool's own words say the owner applies, never chat",
           "applies" in AG._setup_quiz_tool_text().lower()
           or "pressing apply" in AG._setup_quiz_tool_text().lower(),

@@ -753,7 +753,12 @@ def note_heard(t0: float, steps: dict, *, source: str, mic: str, waited_ms=None,
     """hear() produced words: one new row. `t0` is time.monotonic() when the
     clip arrived; `steps` holds vad/wake/owner_check/stt in milliseconds."""
     now = time.monotonic()
+    flush_kept()
     with _T_LOCK:
+        if mic == "phone":
+            # A new phone clip: an earlier turn's report that never came must
+            # not be filled with this one's numbers (it may be private).
+            _PHONE_WAITING.clear()
         smart = _SMART["ms"] if 0 <= t0 - _SMART["t"] <= TURN_WINDOW else None
         row = {k: None for k in FIELDS}
         row.update({"at": int(time.time()),
@@ -773,6 +778,7 @@ class _Mark:
 
     def __init__(self, t0: float, row: dict):
         self._t0, self._row = t0, row
+        self.live = row.get("source") == "live"
 
     def _set(self, key: str, value) -> None:
         with _T_LOCK:
@@ -797,11 +803,16 @@ class _Mark:
             w = self._row.get("end_wait_ms")
             if w is not None and self._row["first_audio_ms"] is not None:
                 self._row["total_ms"] = round(w + self._row["first_audio_ms"], 1)
+        _keep_row(self._row)
 
 
-def chat_started() -> Optional[_Mark]:
+def chat_started(keep: bool = False) -> Optional[_Mark]:
     """jarvis_agent.run_local_turn is starting: the newest voice turn with no
-    answer yet, if its words came within CHAT_WINDOW seconds."""
+    answer yet, if its words came within CHAT_WINDOW seconds.
+
+    `keep`: may this turn's numbers go into the timing history on this PC
+    (jarvis_speed, the stats page)? False for a private or Incognito turn, and
+    by default: only a caller that knows the turn is neither says True."""
     now = time.monotonic()
     with _T_LOCK:
         for t0, row in reversed(_ROWS):
@@ -810,6 +821,8 @@ def chat_started() -> Optional[_Mark]:
             ended = t0 + (row["heard_ms"] or 0) / 1000.0
             if now - ended <= CHAT_WINDOW:
                 row["chat_ms"] = _ms((now - t0) * 1000.0)
+                if keep:
+                    _KEEP[id(row)] = (t0, row)
                 return _Mark(t0, row)
             break
     return None
@@ -828,6 +841,95 @@ def say_started() -> Optional[_Mark]:
                 return _Mark(t0, row)
             break
     return None
+
+
+# --------------------------------------------------------------------------
+#   The timing history (the stats page, 2026-12-31)
+# --------------------------------------------------------------------------
+# Rows are kept on disk only after the chat turn that answers them said it may
+# (chat_started(keep=True)): hear() cannot know whether a question is private.
+# Written when the first sound is ready; a turn that never made one is written
+# later, at the next spoken turn or the next read of the page.
+
+#: id(row) -> (t0, row): claimed and allowed, not yet written.
+_KEEP: dict = {}
+#: at -> t0 of rows written from the phone, waiting for the phone's own numbers.
+_PHONE_WAITING: list = []
+#: The phone's own report must arrive this soon after the clip.
+PHONE_WINDOW = 180.0
+
+
+def _speed():
+    try:
+        import jarvis_speed
+        return jarvis_speed
+    except Exception:
+        return None
+
+
+def _log(row: dict) -> None:
+    S = _speed()
+    if S is not None:
+        try:
+            S.SpeedLog().append(row)
+        except Exception:
+            pass
+
+
+def _keep_row(row: dict) -> None:
+    """Writes a claimed, allowed row once. Numbers and closed words only."""
+    with _T_LOCK:
+        got = _KEEP.pop(id(row), None)
+        if got is None:
+            return
+        out = {k: v for k, v in row.items() if v is not None and v != ""}
+        out["kind"] = "voice"
+        out["live"] = row.get("source") == "live"
+        if row.get("mic") == "phone":
+            _PHONE_WAITING.append((got[0], row.get("at")))
+            del _PHONE_WAITING[:-KEPT]
+    _log(out)
+
+
+def flush_kept() -> None:
+    """Writes any allowed row that never made a sound and is past waiting."""
+    now = time.monotonic()
+    with _T_LOCK:
+        old = [row for t0, row in _KEEP.values() if now - t0 > SAY_WINDOW]
+    for row in old:
+        _keep_row(row)
+
+
+def note_missed(reason: str, source: str, mic: str) -> None:
+    """One piece of speech that became no question: the reason (a closed
+    word, jarvis_speed.MISSED_WORDS), the app and the button. Never words."""
+    _log({"kind": "missed", "reason": reason, "source": source,
+          "mic": mic if mic in ("phone", "desktop") else ""})
+
+
+def phone_timing(body) -> tuple:
+    """POST /api/voice-stats/phone: the phone's own measure of its last Live
+    answer (LiveTiming.kt), milliseconds only. Taken only for a spoken turn
+    this PC already allowed into the history, once - so a private or
+    Incognito turn's numbers are dropped. (status, reply)."""
+    if not isinstance(body, dict):
+        return 400, {"ok": False, "error": "send a JSON object"}
+    now = time.monotonic()
+    with _T_LOCK:
+        while _PHONE_WAITING and now - _PHONE_WAITING[0][0] > PHONE_WINDOW:
+            _PHONE_WAITING.pop(0)
+        if not _PHONE_WAITING:
+            return 200, {"ok": True, "kept": False}
+        _t0, at = _PHONE_WAITING.pop()
+    row = {"kind": "phone", "at": at, "mic": "phone", "live": True}
+    for src, dst in (("waited_ms", "end_wait_ms"), ("hearing_ms", "hearing_ms"),
+                     ("thinking_ms", "thinking_ms"), ("speaking_ms", "speaking_ms"),
+                     ("total_ms", "total_ms")):
+        v = body.get(src)
+        if not isinstance(v, bool) and isinstance(v, (int, float)) and 0 <= v < 3.6e6:
+            row[dst] = int(v)
+    _log(row)
+    return 200, {"ok": True, "kept": True}
 
 
 def timings() -> list:
@@ -1211,6 +1313,8 @@ def _reset_for_tests() -> None:
     with _T_LOCK:
         _ROWS.clear()
         _SMART.update(t=-1e9, ms=None)
+        _KEEP.clear()
+        _PHONE_WAITING.clear()
     with _MOMENT_LOCK:
         _MOMENT["busy"] = False
     reset_warm()

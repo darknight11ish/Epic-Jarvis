@@ -47,11 +47,14 @@ fun ModelFromLinkPlate(enabled: Boolean, onLanded: () -> Unit) {
     var link by rememberSaveable { mutableStateOf("") }
     var fingerprint by rememberSaveable { mutableStateOf("") }
 
-    val current = state
-    LaunchedEffect(current) {
-        if (current is ModelDownloadAndroid.State.Done) onLanded()
+    // A suggestion's own button shows its own progress (RecommendedModelsPlate).
+    val about by ModelDownloadAndroid.link.collectAsState()
+    val suggested = RecommendedModels.ALL.any { it.link == about }
+    val current = if (suggested) ModelDownloadAndroid.State.Idle else state
+    LaunchedEffect(state) {
+        if (state is ModelDownloadAndroid.State.Done) onLanded()
     }
-    val running = current is ModelDownloadAndroid.State.Downloading || current == ModelDownloadAndroid.State.Checking
+    val running = state is ModelDownloadAndroid.State.Downloading || state == ModelDownloadAndroid.State.Checking
 
     Plate {
         Column {
@@ -80,21 +83,7 @@ fun ModelFromLinkPlate(enabled: Boolean, onLanded: () -> Unit) {
             )
             Gap(10)
             when (current) {
-                is ModelDownloadAndroid.State.Downloading -> {
-                    com.jarvis.client.ui.parts.StatusArt(
-                        com.jarvis.client.ui.theme.MotionArea.FILL,
-                        size = 32.dp,
-                        progress = current.total?.takeIf { it > 0 }?.let { current.copied.toFloat() / it },
-                    )
-                    Gap(4)
-                    Text(
-                        ModelDownloadWords.progress(current.copied, current.total),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = chrome.textHi,
-                    )
-                    Gap(6)
-                    Secondary(ModelDownloadWords.CANCEL, onClick = { ModelDownloadAndroid.cancel() })
-                }
+                is ModelDownloadAndroid.State.Downloading -> DownloadProgress(current)
                 is ModelDownloadAndroid.State.Checked -> {
                     Text(current.words, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
                     if (current.fingerprint == null) {
@@ -149,4 +138,23 @@ fun ModelFromLinkPlate(enabled: Boolean, onLanded: () -> Unit) {
             }
         }
     }
+}
+
+/** The bar, the amount with speed and time left, and Cancel: under the button that started it. */
+@Composable
+internal fun DownloadProgress(current: ModelDownloadAndroid.State.Downloading) {
+    val chrome = LocalChrome.current
+    com.jarvis.client.ui.parts.StatusArt(
+        com.jarvis.client.ui.theme.MotionArea.FILL,
+        size = 32.dp,
+        progress = current.total?.takeIf { it > 0 }?.let { current.copied.toFloat() / it },
+    )
+    Gap(4)
+    Text(
+        ModelDownloadWords.progressWithPace(current.copied, current.total, current.pace),
+        style = MaterialTheme.typography.bodyMedium,
+        color = chrome.textHi,
+    )
+    Gap(6)
+    Secondary(ModelDownloadWords.CANCEL, onClick = { ModelDownloadAndroid.cancel() })
 }

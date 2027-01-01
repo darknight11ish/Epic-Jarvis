@@ -155,6 +155,9 @@ PHONE_TEXT_ONLY = {
 #                  API on loopback under the same /api/ prefix
 # "planned"      - on the backend, for both apps, and neither calls it yet
 CLASSIFICATION = {
+    "/api/voice-stats": ("ported", "\"How Atlas is doing\" (2026-12-31): the voice and Live timing totals, numbers only. Desktop: a button under the speed lines in the Brain (src/voice-stats.js, src-tauri/src/voice_stats.rs). Phone: the same button in the model card (net/VoiceStats.kt, ui/screens/VoiceStatsSection.kt)."),
+    "/api/voice-stats/delete": ("ported", "Delete the timing history, after an are-you-sure, on both apps; held on a stale link."),
+    "/api/voice-stats/recording": ("ported", "The usage history opt-in (2026-12-31): off by default, ON is one card, off at once. Desktop: the switch on the How Atlas is doing page (set_voice_stats_recording). Phone: the same switch and a one-time notice (ui/screens/VoiceStatsSection.kt)."),
     "/api/find": ("ported", "One search, \"Search my stuff\" in Find anything, on both apps: find-my-stuff.js and ui/screens/FindScreen.kt."),
     "/api/find/settings": ("ported", "Find old chats by meaning, one switch on both apps' Search everywhere section."),
     "/api/update/status": ("ported", "The PC's update state. The phone's Update Atlas plate reads it (ui/screens/UpdatePlate.kt); since 2026-12-24 the desktop's Updates card reads the failed-check choice and problem from it (update_care.rs). JARVIS-API sections 226 and 158.6."),
@@ -1162,6 +1165,7 @@ STATUSES = {"ported", "deliberate", "todo", "not-backend", "planned"}
 # "phone-only"    - kept off the desktop on purpose; the reason is the point
 # "desktop-todo"  - the desktop should have it too, and nobody has built it
 PHONE_ONLY = {
+    "/api/voice-stats/phone": ("phone-only", "The phone sends the milliseconds of the Live answer it just played (net/VoiceStats.kt); only the phone can measure them (docs/ARCHITECTURE.md section 8)."),
     "/api/connect-account/challenge": ("phone-only", "The one-use nonce a phone signs before it saves a connect card (2026-12-23). The desktop is the PC and needs no signature. Phone: ui/screens/ConnectAccountDialog.kt (docs/ARCHITECTURE.md section 8)."),
     # NOT an Atlas route (2026-12-19): OpenRouter's own chat address, which
     # the phone's "free cloud when the PC is off" (cloud/PhoneCloud.kt) calls

@@ -730,6 +730,11 @@ fn main() {
             // Settings, changed in Settings only - at once, no card.
             "get_chat_fullness",
             "set_chat_fullness",
+            // "How Atlas is doing" (voice_stats.rs; backend jarvis_speed.py):
+            // the Brain window's page of timing totals, and its delete.
+            "get_voice_stats",
+            "delete_voice_stats",
+            "set_voice_stats_recording",
             // Settings' "Show me where to click" (2026-12-13; backend
             // jarvis_show_where.py): the switch (a read) and the switch - at
             // once, no card, never held on a stale link. Settings window only.
