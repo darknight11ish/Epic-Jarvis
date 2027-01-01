@@ -5019,3 +5019,17 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "roadmap_push": ("yes", "leaves", "commits the roadmap change named on the card (the words, links and files) and pushes it to the branch roadmap/from-atlas of the repository on GitHub, which is public; it never touches main, and saying no changes nothing"),
 })
+
+# --------------------------------------------------------------------------
+#   One text to many people (jarvis_text_many.py, 2026-12-31)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool). The
+# card is on the PHONE, so the agent never puts this action to the gate; these
+# rows are what the Asks-first page and the risk words read.
+_TOOL_ACTIONS.update({"send_text_to_many": "send_text_to_many"})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "send_text_to_many",  # the card is on the phone; a "no" there answers that one list (2026-12-31)
+}
+_RISK.update({
+    "send_text_to_many": ("no", "outbound", "asks your phone to list everyone you texted lately and show one card with every name and the exact words; nothing is sent until you approve that list on the phone with your fingerprint or PIN"),
+})

@@ -3490,6 +3490,43 @@ def _run_send_text(args: dict, state, **_) -> dict:
         return {"ok": False, "error": str(exc)}
 
 
+#: One text to many people (jarvis_text_many.py, the owner's "one list card"
+#: choice, 2026-12-31). The card is ON THE PHONE, so this call never reaches
+#: the gate: there is no approval row on the PC for anything to answer.
+SEND_MANY_TOOL = "send_text_to_many"
+
+SEND_MANY_AFTER_OUTSIDE = (
+    "I will not text many people when something from outside this conversation "
+    "shaped the request (a file, a web page, an email, a note, or pasted text). "
+    "Nothing was sent. Type or say the request yourself, in a new chat.")
+
+
+def _send_many_call(args: dict, call: dict, convo: list, steps: list, say_step, watch) -> None:
+    """send_text_to_many: refused when outside text shaped the turn, else handed
+    to the phone, which holds the one card. Once per turn."""
+    say_step("tool_started", SEND_MANY_TOOL)
+    if (getattr(watch, "tainted", False) or getattr(watch, "provenance", "")
+            or getattr(watch, "app_context", False) or _read_outside_text(watch)):
+        result = {"ok": False, "sent": False, "error": SEND_MANY_AFTER_OUTSIDE}
+    elif any(s.get("tool") == SEND_MANY_TOOL and s.get("ran") for s in steps):
+        result = {"ok": False, "sent": False,
+                  "error": "One list is already on its way to your phone. "
+                           "Nothing else was sent."}
+    else:
+        try:
+            import jarvis_text_many as MANY
+            state, _words = MANY.prepare(args)
+            result = MANY.send(state)
+        except (ImportError, ValueError) as exc:
+            result = {"ok": False, "sent": False, "error": str(exc)}
+    ok = result.get("ok") is True
+    steps.append({"tool": SEND_MANY_TOOL, "ran": ok, "ok": ok,
+                  "outcome": "waiting on your phone" if ok else "refused"})
+    say_step("tool_finished" if ok else "tool_refused", SEND_MANY_TOOL, **({"ok": ok} if ok else {}))
+    convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                  "content": _tool_content(result)})
+
+
 #: Drafts this process made in a clean turn, and the (draft, hash) pairs whose
 #: card the owner approved. Only `_run_send_message` - which runs after the gate
 #: said yes - adds to the second set; jarvis_messaging.send() asks these two
@@ -9273,6 +9310,22 @@ TOOLS: dict = {
                      "description": "the message, word for word"}},
          "required": ["contact", "text"]},
         _prepare_send_text, _run_send_text),
+    # One text to many (2026-12-31; jarvis_text_many.py). The card is on the
+    # phone, with every name, so _send_many_call runs it, not prepare/execute.
+    SEND_MANY_TOOL: Tool(
+        SEND_MANY_TOOL,
+        "Send the SAME text message to everyone the owner texted lately, from "
+        "their phone (\"message everyone I texted this week\"). The phone shows "
+        "one card with every name and the exact words; the owner unticks anyone "
+        "and approves there. Never loop send_text_message instead. Pass the "
+        "message word for word; never say it was sent.",
+        {"type": "object", "properties": {
+            "text": {"type": "string", "description": "the message, word for word"},
+            "days": {"type": "integer",
+                     "description": "how many days back, 1 to 31 (7 if not said)"}},
+         "required": ["text"]},
+        lambda args: (None, "Text many people"),
+        lambda args, state, **_: {"ok": False, "error": "this runs from the chat only"}),
     # Write a message in Slack, or a reply in a phone app (2026-12-10;
     # jarvis_messaging.py). ONE message, ONE card with the whole text.
     SEND_MESSAGE_TOOL: Tool(
@@ -11570,6 +11623,8 @@ NEEDS_A_PERSON = {
                       "on the owner's phone, and neither can be taken back",
     # Text a contact (2026-11-04): the phone sends a real message in the owner's
     # name from the owner's own number, and a sent text cannot be unsent.
+    SEND_MANY_TOOL: "asks the owner's phone to show one card: a text to everyone "
+                    "they texted lately; nothing is sent until they approve it there",
     SEND_TEXT_TOOL: "sends a real text message from the owner's phone, in their name, "
                     "which cannot be taken back",
     SEND_MESSAGE_TOOL: "sends a real message in the owner's name, which cannot be "
@@ -17607,7 +17662,7 @@ TOOL_GROUPS = (
     # SEND_MESSAGE_TOOL (2026-12-10; Slack or a phone app) rides in this group
     # rather than its own: a group of its own measured 586 tokens against the
     # short list's 570 budget, and both are ONE deliberate act with their own card.
-    ("send_text", "text or Slack", (SEND_TEXT_TOOL, SEND_MESSAGE_TOOL)),
+    ("send_text", "text or Slack", (SEND_TEXT_TOOL, SEND_MANY_TOOL, SEND_MESSAGE_TOOL)),
 )
 PLUGINS = "plugins"
 
@@ -17930,6 +17985,9 @@ TOOL_HINTS = {
                           # Spoken (2026-12-13): "send a message to mom saying ..."
                           r"\bsend\s+(?:a\s+)?message\s+to\b",
                           r"\bmessage\s+\w+\s+(?:that|saying)\b"),
+    # One text to many (2026-12-31): "everyone I texted", "text them all".
+    "send_text_to_many": (r"\b(?:text|message|sms)\b.{0,30}\b(?:everyone|everybody|all (?:the )?(?:people|contacts))\b",
+                          r"\b(?:everyone|everybody|all (?:the )?(?:people|contacts))\b.{0,20}\bi(?:'ve| have)? texted\b"),
     # Writing a message in Slack or a phone app (2026-12-10). "slack" is the
     # word the owner uses; a bare "message" is not matched (email and notes
     # own it, and this tool sends).
@@ -30262,6 +30320,10 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # Timers, alarms, reminders and the to-do list - not put to the gate
         # here. See SCHEDULE_TOOLS for why.
         _schedule_call(name, args, call, convo, steps, say_step, watch)
+        return
+    if name == SEND_MANY_TOOL:
+        # The one card is on the phone (jarvis_text_many.py), not the gate.
+        _send_many_call(args, call, convo, steps, say_step, watch)
         return
     if name == STORY_LOOK_TOOL:
         # A read of the owner's own desk, on this PC: no card.

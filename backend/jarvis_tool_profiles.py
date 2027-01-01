@@ -2317,6 +2317,35 @@ PROFILES: dict = {
         "sources": [AGENT, HANDSFREE, ASKS_FIRST],
     },
 
+    "send_text_to_many": {
+        "id": "send_text_to_many",
+        "title": "Text many people at once",
+        "what": "Puts one card on your phone listing everyone you texted lately "
+                "and the exact words. You untick anyone, approve with your "
+                "fingerprint or PIN, and the phone sends one text each.",
+        "gives": [
+            "Send the same greeting to the people you texted this week",
+            "Check every name and untick anyone before anything is sent",
+            "See who got it and who did not",
+        ],
+        "touches": "phone",
+        "limits": [
+            "At most 30 people and 320 characters, looking back 1 to 31 days; "
+            "short numbers, business senders, group threads, unsaved numbers "
+            "and names with two numbers are left out and shown as left out",
+            "Only plain text messages: chat apps and picture messages are not "
+            "seen. Needs Reading texts switched on for the phone",
+            "Never pre-approved, scheduled or repeated; refused when outside "
+            "text shaped the request; Stop ends the remaining sends",
+        ],
+        "combines": {
+            "send_text_message": "A text to one person keeps its own tool and card.",
+        },
+        "tier": "always-available",
+        "enable_hint": "It is in the shipped [tools].enabled list.",
+        "sources": [AGENT, ASKS_FIRST],
+    },
+
     "send_message": {
         "id": "send_message",
         "title": "Write a message in Slack or a phone app",
@@ -3944,7 +3973,8 @@ FAMILIES: dict = {
                 "apps Atlas may open there, and sending one text message from the "
                 "phone after the owner approves one card.",
         "tools": ["home_read", "home_control", "control_phone", "phone_apps",
-                  "send_text_message", "send_message"],
+                  "send_text_message", "send_text_to_many",
+                  "send_message"],
         "impact": "It extends Atlas past the PC into the two places the owner "
                   "actually lives: the house and the phone in their pocket. Asking "
                   "whether the back door is locked, turning a light off, or opening "

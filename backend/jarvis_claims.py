@@ -334,6 +334,9 @@ ACTING_TOOLS = frozenset({
     # real text in the owner's name, and a sent text cannot be unsent - an ACT,
     # so a claimed "nothing was done" must not be said after it.
     "send_text_message",
+    # "send_text_to_many" (2026-12-31): asks the phone to show a list of people
+    # to text; a card is now on the phone, so it counts as an act.
+    "send_text_to_many",
     # "send_message" (2026-12-10, jarvis_messaging.py): ONE real message in the
     # owner's name in Slack or a phone app - an ACT, so a claimed "nothing was
     # done" must not be said after it.
@@ -1229,7 +1232,8 @@ _SHOWN_OPENED_TOOLS = frozenset({
     "browser_control", "control_computer", "control_phone",
 })
 _SENT_TOOLS = frozenset({
-    "send_email", "send_text_message", "send_message", "send_file_to_phone",
+    "send_email", "send_text_message", "send_text_to_many", "send_message",
+    "send_file_to_phone",
     "github_comment", "github_open_issue", "github_open_pr", "github_pr_review",
     "github_issue_labels", "github_edit_pr", "github_workflow",
     "github_rerun_workflow", "github_merge_pr", "github_fix_and_push",

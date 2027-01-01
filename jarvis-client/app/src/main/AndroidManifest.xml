@@ -311,6 +311,13 @@
              picker, and taps Send. NOT exported - only this app's own
              notification opens it - and kept out of Recents. It sends nothing
              until that tap, and holds the words in memory for two minutes only. -->
+        <!-- One text to many people (2026-12-31): the list card. Not exported. -->
+        <activity
+            android:name=".TextManyActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.Jarvis" />
         <activity
             android:name=".PickContactActivity"
             android:exported="false"

@@ -48924,3 +48924,30 @@ at most; anything else is dropped by each client.
   controls and text boxes marked for it. Approval cards, password, key and
   token boxes are never on it. Typed words are put in the box, never sent.
 - The client says what it did or why not.
+
+## 296. One text to many people (added 2026-12-31)
+
+`send_text_to_many` (`jarvis_text_many.py`) is a chat and Atlas Live tool:
+`{"text": "...", "days": 7}` (1 to 31 days, 320 characters). It raises **no card
+on the PC**: the one card is on the phone, so no approval row exists for a spoken
+yes, trusted mode, a job or a pre-approval to answer. It is refused when outside
+text shaped the turn (a read, a tainted chat, pasted or app text), once per turn.
+
+Event `text_many_request`: `{"id": "tm-...", "days", "text", "limit": 30,
+"skip": [...], "expires": <seconds since 1970, 10 minutes on>}`. No name and no
+number is ever in it.
+
+The phone answers on `POST /api/phone/result` with the id and a `receipt`:
+`text_many:shown` (`count`), `text_many:refused` (`why`), or `text_many:done`
+(`sent`, `failed`, `stopped` counts and `why`). Only counts come back. An id the
+PC never sent, or a second `done`, is refused (409). Needs the hands-free
+plugin's `/api/phone/result` route; hands-free itself does not have to be on.
+
+On the phone the card lists every recipient by name with a tick (all ticked), the
+exact words, and who was left out and why: short numbers, business senders, group
+threads, addresses, numbers not in contacts, the skip list, a name with two
+numbers, and anyone past 30. Approving takes the fingerprint or PIN; one list,
+once. Sends are one at a time, 1.5 s apart, with Stop; leaving the screen or a
+stale link stops the rest. It needs Reading texts switched on, and the texts,
+contacts and send-texts permissions. Only plain SMS is seen, not chat apps or
+picture messages.

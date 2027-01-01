@@ -8,6 +8,7 @@ import android.provider.ContactsContract
 import android.provider.Telephony
 import androidx.core.content.ContextCompat
 import com.jarvis.client.net.PhoneTexts
+import com.jarvis.client.net.TextMany
 
 /**
  * Reads the phone's SMS store for one [PhoneTexts.Request]. Read only: nothing
@@ -61,6 +62,33 @@ object PhoneTextsReader {
             }
         }
         return PhoneTexts.pick(rows, request)
+    }
+
+    /**
+     * Who the owner SENT a text to in the window, ready for the card. Newest
+     * first, names from the address book only. Nothing is kept.
+     */
+    fun recipients(context: Context, request: TextMany.Request): TextMany.Found {
+        val since = System.currentTimeMillis() - request.days * 86_400_000L
+        val sent = ArrayList<TextMany.SentRow>()
+        context.contentResolver.query(
+            Telephony.Sms.CONTENT_URI,
+            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.DATE),
+            "${Telephony.Sms.TYPE} = ? AND ${Telephony.Sms.DATE} > ?",
+            arrayOf(Telephony.Sms.MESSAGE_TYPE_SENT.toString(), since.toString()),
+            "${Telephony.Sms.DATE} DESC",
+        )?.use { c ->
+            while (c.moveToNext() && sent.size < MAX_SCAN_SEARCH) {
+                sent.add(TextMany.SentRow(c.getString(0).orEmpty(), c.getLong(1)))
+            }
+        }
+        val names = HashMap<String, String>()
+        return TextMany.pick(
+            sent,
+            request.skip,
+            nameFor = { n -> names.getOrPut(n) { nameFor(context, n) }.takeIf { it != n } },
+            skipped = { name, number, skip -> PhoneTexts.skipped(name, number, skip) },
+        )
     }
 
     /** The contact's name when the address book has it (and may be read), else the number. */

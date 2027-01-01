@@ -607,7 +607,7 @@ TIER_EXTRA = (
     # remove each raise their ONE card. So a switch on this page is real, the
     # same reason every other row in this group is here.
     "pack_list", "pack_inspect", "pack_install", "pack_remove",
-    "send_text_message",
+    "send_text_message", "send_text_to_many",
     "refresh_abilities", "self_portrait", "setup_quiz",
     # Your own GitHub, on demand (jarvis_github.py, the owner's decision of
     # 2026-11-03: "Read + actions"). They joined this list when the GitHub
@@ -1904,6 +1904,9 @@ GROUPS = (
                                 # (the module calls jarvis_gate.check and does not
                                 # refuse a looser tier itself).
                                 "send_text_message", "send_message",
+                                # One text to many (2026-12-31): the card is on
+                                # the phone, so nothing here loosens it.
+                                "send_text_to_many",
                                 # A file arriving from the owner's phone
                                 # (jarvis_upload.py, 2026-11-05): ONE card per
                                 # file, raised before a byte is written, and the
@@ -3211,7 +3214,7 @@ TEMPLATE_TOOLS = (
     "memory_search", "my_files", "plugin_list", "plugin_switch", "pack_list",
     "pack_inspect", "pack_install", "pack_remove", "self_portrait",
     "conversation_find", "conversation_open", "refresh_abilities",
-    "send_text_message", "approval_policy",
+    "send_text_message", "send_text_to_many", "approval_policy",
     # The two local review gates (the owner's Q-D/Q7 ruling): card-free,
     # ENABLED by default in both shipped settings files, and still switchable
     # off from the Tools page like every other shipped-on tool.

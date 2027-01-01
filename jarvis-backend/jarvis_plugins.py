@@ -499,7 +499,7 @@ OFF_HIDES: dict = {
                           "goal_capability", "goal_list", "goal_state",
                           "goal_stop", "goal_update")},
     "google-tasks": {"intents": ("gtasks",)},
-    "handsfree": {"tools": ("send_text_message",)},
+    "handsfree": {"tools": ("send_text_message", "send_text_to_many")},
     "loose-ends": {"intents": ("loose_ends", "loose_ends_read")},
     "media": {"intents": ("media_pause", "media_play", "media_next",
                           "media_previous", "media_now", "play_queue")},

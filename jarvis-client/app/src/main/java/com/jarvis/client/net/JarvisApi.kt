@@ -5565,6 +5565,9 @@ class JarvisApi(
     /** This phone's answer to a `texts_request` (`POST /api/phone/texts`). */
     suspend fun textsAnswer(json: String): ApiResult<Unit> = postJson(PhoneTexts.ANSWER_PATH, json)
 
+    /** One text to many: counts, over the route a single text's result uses. */
+    suspend fun textsAnswerMany(json: String): ApiResult<Unit> = postJson(Handsfree.RESULT_PATH, json)
+
     suspend fun phoneResult(id: String, ok: Boolean, receipt: String, why: String): ApiResult<Unit> =
         postJson(Handsfree.RESULT_PATH, Handsfree.resultBody(id, ok, receipt, why))
 

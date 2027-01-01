@@ -212,6 +212,7 @@ TOOL_NAMES = {
     # in the owner's name from the owner's own number - one card each, and a
     # sent text cannot be unsent.
     "send_text_message": "Sending one text message from your phone (one card each)",
+    "send_text_to_many": "Sending one text to many people (one list card on your phone)",
     "send_message": "Sending one message in Slack or a phone app (one card each)",
     # The goals and their progress (2026-11-02). No card on any of them: a goal
     # and a progress line are the owner's own words in the owner's own store,

@@ -631,6 +631,7 @@ SUBSYSTEMS = (
             "jarvis_turn", "jarvis_live", "jarvis_live_turn", "jarvis_live_errands",
             "jarvis_live_cloud", "jarvis_live_gemini", "jarvis_live_speak_up", "jarvis_live_cloud_tools",
             "jarvis_live_stream", "jarvis_live_photo_test", "jarvis_handsfree",
+            "jarvis_text_many",
             "jarvis_stopword",
             # The automatic read-aloud switch (Wave-9, 2026-11-07): the PC/phone
             # setting the HUD/quickbar obey, with one GET/POST route.

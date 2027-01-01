@@ -6805,6 +6805,13 @@ copy; a stop from the phone reaches it through the ordinary `schedule` event.
 
 **A phone with no PC keeps its own day and preferences (2026-12-27, phone).** Dated reminders, a calendar, lists, a morning briefing (`offline/MyDay.kt`), "How you like your phone" (`offline/HowYouLike.kt`) and "What this phone can do" (`offline/PhoneCan.kt`) are for "Just this phone", where there is nothing else to keep them. The desktop gets no copy: the PC has its own reminders, lists, calendar reading and memory, and `/api/schedule` is unchanged. They are not sent to a PC that is added later; they stay on the phone, ring as before and stay deletable there. No route, no card: each change comes from the owner's own typed or spoken sentence or a button. The phone-alone cloud setting (`cloud/PhoneOnlyCloud.kt`: off, ask each time, cloud first) is one-sided too: the PC has its own cloud settings and keys, and this one only exists where there is no PC.
 
+**One text to many people (2026-12-31, API §296).** The card, the recipient
+list and the sending are on the phone; the PC only passes the words on and hears
+counts. **One-sided on purpose:** the PC cannot see the owner's texts or
+contacts, and names and numbers never leave the phone, so the desktop has no
+card. Asking from the desktop chat works; the card appears on the phone. It is
+not answerable by a spoken yes, trusted mode or a pre-approval.
+
 ## 9. Where the backend lives
 
 **The owner's live copies are not in this repo.** The owner keeps

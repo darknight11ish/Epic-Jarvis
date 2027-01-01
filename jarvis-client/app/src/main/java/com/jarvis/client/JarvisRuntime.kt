@@ -664,6 +664,49 @@ object JarvisRuntime {
         }
     }
 
+    /** The phone's word on a text-to-many list: counts only. */
+    fun textManyReply(json: String) {
+        scope.launch(Dispatchers.IO) { api.textsAnswerMany(json) }
+    }
+
+    /**
+     * The PC asked for one text to many people (`text_many_request`). This phone
+     * works out who was texted, keeps that list in memory and posts a
+     * notification; nothing is sent until the owner approves the list in
+     * [TextManyActivity]. Reading the texts needs the same "Reading texts"
+     * switch as reading them does.
+     */
+    private fun offerTextMany(data: kotlinx.serialization.json.JsonElement?) {
+        val app = appContext ?: return
+        val request = com.jarvis.client.net.TextMany.parse(data) ?: return
+        if (com.jarvis.client.net.TextMany.expired(request, System.currentTimeMillis() / 1000.0)) return
+        if (com.jarvis.client.data.TextManyUsed(app).used(request.id)) return
+        if (com.jarvis.client.service.TextManyRun.state.value?.request?.id == request.id) return
+        scope.launch(Dispatchers.IO) {
+            val many = com.jarvis.client.net.TextMany
+            fun refuse(why: String) = textManyReply(many.replyBody(request.id, many.RECEIPT_REFUSED, why = why))
+            val granted = listOf(
+                android.Manifest.permission.SEND_SMS,
+                android.Manifest.permission.READ_CONTACTS,
+            ).all {
+                androidx.core.content.ContextCompat.checkSelfPermission(app, it) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED
+            } && com.jarvis.client.platform.PhoneTextsReader.hasPermission(app)
+            if (!com.jarvis.client.data.PhoneTextsStore(app).on()) return@launch refuse(many.TEXTS_OFF)
+            if (!granted) return@launch refuse(many.NEED_PERMISSIONS)
+            val found = runCatching {
+                com.jarvis.client.platform.PhoneTextsReader.recipients(app, request)
+            }.getOrNull() ?: return@launch refuse(many.NEED_PERMISSIONS)
+            if (found.people.isEmpty()) return@launch refuse(many.NOBODY)
+            val offered = com.jarvis.client.service.TextManyRun.offer(
+                com.jarvis.client.service.TextManyRun.State(request, found.people, found.leftOut),
+            )
+            if (!offered) return@launch refuse("A list is being sent right now, so nothing new was shown.")
+            com.jarvis.client.service.TextManyNotifier.post(app)
+            textManyReply(many.replyBody(request.id, many.RECEIPT_SHOWN, count = found.people.size))
+        }
+    }
+
     /**
      * "Stop reading remembered answers out loud" / "read everything out loud" /
      * "are you reading everything out loud?", typed in chat or said in Atlas
@@ -4923,6 +4966,9 @@ object JarvisRuntime {
             // "Read my texts", asked on either app (jarvis_texts.py). Answered
             // only while the switch here is on; see [answerTextsRequest].
             com.jarvis.client.net.PhoneTexts.EVENT -> answerTextsRequest(event.data)
+            // One text to many people: the card is shown HERE; see
+            // [offerTextMany].
+            com.jarvis.client.net.TextMany.EVENT -> offerTextMany(event.data)
 
             com.jarvis.client.net.Handsfree.EVENT_CARD,
             com.jarvis.client.net.Handsfree.EVENT_COMMAND,

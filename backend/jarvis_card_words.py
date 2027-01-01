@@ -474,6 +474,7 @@ TITLES = {
     # the exact message are on the card (its detail), never in these words: this
     # title is also spoken aloud and shown on a lock screen.
     "send_text_message": "send a text message from your phone",
+    "send_text_to_many": "send one text message to many people",
     # A message in Slack or a phone app (2026-12-10): where it goes and the whole
     # text are on the card's detail, never in this title.
     "send_message": "send a message in Slack or a phone app",
@@ -814,6 +815,7 @@ SUMMARY = {
     "delete_call_recording": "delete a recorded call",
     # --- hands-free mode (2026-11-04): the same two actions as TITLES above.
     "send_text_message": "send a text message from your phone",
+    "send_text_to_many": "send one text message to many people",
     "send_message": "send a message in Slack or a phone app",
     "handsfree_enable": "turn on hands-free mode",
     # A document sent from the owner's phone (jarvis_upload.py, 2026-11-05):

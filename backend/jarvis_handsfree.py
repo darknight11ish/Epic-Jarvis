@@ -1100,6 +1100,11 @@ def phone_result(body, *, publish: Optional[Callable] = None) -> tuple[int, dict
     if not isinstance(rid, str) or not rid.strip():
         return 400, {"ok": False, "error": 'need {"id": "<the command id>"}'}
     rid = rid.strip()
+    if rid.startswith("tm-"):
+        # One text to many (jarvis_text_many.py): the phone's answer comes in
+        # over this same route, as counts only.
+        import jarvis_text_many
+        return jarvis_text_many.result(body)
     with _READY_LOCK:
         dispatch = _DISPATCHES.pop(rid, None)
     if not dispatch:

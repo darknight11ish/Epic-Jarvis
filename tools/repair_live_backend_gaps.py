@@ -3870,7 +3870,47 @@ ROADMAP_PUSH_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (ROADMAP_PUSH_RISK, ROADMAP_PUSH_NO_RULE, MISSING_ROUTES, CALENDAR_WRITE_RISK, CALENDAR_WRITE_NO_RULE, CALENDAR_WRITE_TOOL_ACTION,
+TEXT_MANY_RISK = Repair(
+    name="text-many-risk",
+    filename="jarvis_gate.py",
+    probes=('"send_text_to_many": ("no", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-31): one text to many.\n"
+        '    "send_text_to_many": ("no", "outbound", "asks your phone to list everyone you texted lately and show one card with every name and the exact words; nothing is sent until you approve that list on the phone with your fingerprint or PIN"),\n'
+    ),
+    why="without this row a text to many people is an unclassified action",
+)
+
+TEXT_MANY_NO_RULE = Repair(
+    name="text-many-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"send_text_to_many",  # the card is on the phone',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-31): one text to many.\n"
+        '    "send_text_to_many",  # the card is on the phone; a "no" there answers that one list (2026-12-31)\n'
+    ),
+    why="without this entry a denial would offer a standing 'no' rule",
+)
+
+TEXT_MANY_TOOL_ACTION = Repair(
+    name="text-many-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"send_text_to_many": "send_text_to_many"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-31): one text to many.\n"
+        "    \"send_text_to_many\": \"send_text_to_many\",\n"
+    ),
+    why="without this entry the gate calls the tool unclassified",
+)
+
+
+REPAIRS = {r.name: r for r in (TEXT_MANY_RISK, TEXT_MANY_NO_RULE, TEXT_MANY_TOOL_ACTION, ROADMAP_PUSH_RISK, ROADMAP_PUSH_NO_RULE, MISSING_ROUTES, CALENDAR_WRITE_RISK, CALENDAR_WRITE_NO_RULE, CALENDAR_WRITE_TOOL_ACTION,
                               VIEW_COPY_RISK, VIEW_COPY_NO_RULE, FILE_CLEANUP_RISK, FILE_CLEANUP_NO_RULE, STORY_LOOK_RISK, STORY_LOOK_TOOL_ACTION, STORY_ADD_RISK, STORY_ADD_NO_RULE, STORY_ADD_TOOL_ACTION,
                               DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, MODEL_MOVE_RISK, MODEL_MOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_CLOUD_RISK, HELPERS_CLOUD_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, BEDTIME_RISK, BEDTIME_NO_RULE, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,

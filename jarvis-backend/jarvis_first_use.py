@@ -174,6 +174,8 @@ TOOL_FIRST_USE: dict = {
     "send_file_to_phone": ("act", ""),
     "send_message": ("act", ""),
     "send_text_message": ("act", ""),
+    # The card on the phone is the question: it names everyone and takes the yes.
+    "send_text_to_many": ("act", ""),
     "shell_exec": ("act", ""),
     "tidy_inbox": ("act", ""),
     "vault_delete": ("act", ""),

@@ -2921,6 +2921,24 @@
        "windows_hello": false
       },
       {
+       "action": "send_text_to_many",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_text_to_many",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send one text message to many people",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -4397,6 +4415,7 @@
        "pack_install",
        "pack_remove",
        "send_text_message",
+       "send_text_to_many",
        "refresh_abilities",
        "self_portrait",
        "setup_quiz",
@@ -4977,6 +4996,14 @@
      },
      {
       "group": "Atlas's own tools",
+      "id": "send_text_to_many",
+      "last": null,
+      "on": false,
+      "title": "Sending one text to many people (one list card on your phone)",
+      "waiting": false
+     },
+     {
+      "group": "Atlas's own tools",
       "id": "refresh_abilities",
       "last": null,
       "on": false,
@@ -5278,6 +5305,10 @@
       {
        "id": "send_text_message",
        "title": "Sending one text message from your phone (one card each)"
+      },
+      {
+       "id": "send_text_to_many",
+       "title": "Sending one text to many people (one list card on your phone)"
       },
       {
        "id": "approval_policy",
@@ -8329,6 +8360,24 @@
        "windows_hello": false
       },
       {
+       "action": "send_text_to_many",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_text_to_many",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send one text message to many people",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -9805,6 +9854,7 @@
        "pack_install",
        "pack_remove",
        "send_text_message",
+       "send_text_to_many",
        "refresh_abilities",
        "self_portrait",
        "setup_quiz",
@@ -10385,6 +10435,14 @@
      },
      {
       "group": "Atlas's own tools",
+      "id": "send_text_to_many",
+      "last": null,
+      "on": false,
+      "title": "Sending one text to many people (one list card on your phone)",
+      "waiting": false
+     },
+     {
+      "group": "Atlas's own tools",
       "id": "refresh_abilities",
       "last": null,
       "on": false,
@@ -10690,6 +10748,10 @@
       {
        "id": "send_text_message",
        "title": "Sending one text message from your phone (one card each)"
+      },
+      {
+       "id": "send_text_to_many",
+       "title": "Sending one text to many people (one list card on your phone)"
       },
       {
        "id": "approval_policy",
@@ -13733,6 +13795,24 @@
        "windows_hello": false
       },
       {
+       "action": "send_text_to_many",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_text_to_many",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send one text message to many people",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -15209,6 +15289,7 @@
        "pack_install",
        "pack_remove",
        "send_text_message",
+       "send_text_to_many",
        "refresh_abilities",
        "self_portrait",
        "setup_quiz",
@@ -15789,6 +15870,14 @@
      },
      {
       "group": "Atlas's own tools",
+      "id": "send_text_to_many",
+      "last": null,
+      "on": false,
+      "title": "Sending one text to many people (one list card on your phone)",
+      "waiting": false
+     },
+     {
+      "group": "Atlas's own tools",
       "id": "refresh_abilities",
       "last": null,
       "on": false,
@@ -16094,6 +16183,10 @@
       {
        "id": "send_text_message",
        "title": "Sending one text message from your phone (one card each)"
+      },
+      {
+       "id": "send_text_to_many",
+       "title": "Sending one text to many people (one list card on your phone)"
       },
       {
        "id": "approval_policy",
@@ -19151,6 +19244,24 @@
        "windows_hello": false
       },
       {
+       "action": "send_text_to_many",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_text_to_many",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send one text message to many people",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -20628,6 +20739,7 @@
        "pack_install",
        "pack_remove",
        "send_text_message",
+       "send_text_to_many",
        "refresh_abilities",
        "self_portrait",
        "setup_quiz",
@@ -21208,6 +21320,14 @@
      },
      {
       "group": "Atlas's own tools",
+      "id": "send_text_to_many",
+      "last": null,
+      "on": false,
+      "title": "Sending one text to many people (one list card on your phone)",
+      "waiting": false
+     },
+     {
+      "group": "Atlas's own tools",
       "id": "refresh_abilities",
       "last": null,
       "on": false,
@@ -21513,6 +21633,10 @@
       {
        "id": "send_text_message",
        "title": "Sending one text message from your phone (one card each)"
+      },
+      {
+       "id": "send_text_to_many",
+       "title": "Sending one text to many people (one list card on your phone)"
       },
       {
        "id": "approval_policy",
@@ -24570,6 +24694,24 @@
        "windows_hello": false
       },
       {
+       "action": "send_text_to_many",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_text_to_many",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send one text message to many people",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -26047,6 +26189,7 @@
        "pack_install",
        "pack_remove",
        "send_text_message",
+       "send_text_to_many",
        "refresh_abilities",
        "self_portrait",
        "setup_quiz",
@@ -26627,6 +26770,14 @@
      },
      {
       "group": "Atlas's own tools",
+      "id": "send_text_to_many",
+      "last": null,
+      "on": false,
+      "title": "Sending one text to many people (one list card on your phone)",
+      "waiting": false
+     },
+     {
+      "group": "Atlas's own tools",
       "id": "refresh_abilities",
       "last": null,
       "on": false,
@@ -26932,6 +27083,10 @@
       {
        "id": "send_text_message",
        "title": "Sending one text message from your phone (one card each)"
+      },
+      {
+       "id": "send_text_to_many",
+       "title": "Sending one text to many people (one list card on your phone)"
       },
       {
        "id": "approval_policy",
@@ -29983,6 +30138,24 @@
        "windows_hello": false
       },
       {
+       "action": "send_text_to_many",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_text_to_many",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send one text message to many people",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -31459,6 +31632,7 @@
        "pack_install",
        "pack_remove",
        "send_text_message",
+       "send_text_to_many",
        "refresh_abilities",
        "self_portrait",
        "setup_quiz",
@@ -32039,6 +32213,14 @@
      },
      {
       "group": "Atlas's own tools",
+      "id": "send_text_to_many",
+      "last": null,
+      "on": false,
+      "title": "Sending one text to many people (one list card on your phone)",
+      "waiting": false
+     },
+     {
+      "group": "Atlas's own tools",
       "id": "refresh_abilities",
       "last": null,
       "on": false,
@@ -32344,6 +32526,10 @@
       {
        "id": "send_text_message",
        "title": "Sending one text message from your phone (one card each)"
+      },
+      {
+       "id": "send_text_to_many",
+       "title": "Sending one text to many people (one list card on your phone)"
       },
       {
        "id": "approval_policy",
@@ -35397,6 +35583,24 @@
        "windows_hello": false
       },
       {
+       "action": "send_text_to_many",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_text_to_many",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send one text message to many people",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -36873,6 +37077,7 @@
        "pack_install",
        "pack_remove",
        "send_text_message",
+       "send_text_to_many",
        "refresh_abilities",
        "self_portrait",
        "setup_quiz",
@@ -37453,6 +37658,14 @@
      },
      {
       "group": "Atlas's own tools",
+      "id": "send_text_to_many",
+      "last": null,
+      "on": false,
+      "title": "Sending one text to many people (one list card on your phone)",
+      "waiting": false
+     },
+     {
+      "group": "Atlas's own tools",
       "id": "refresh_abilities",
       "last": null,
       "on": false,
@@ -37758,6 +37971,10 @@
       {
        "id": "send_text_message",
        "title": "Sending one text message from your phone (one card each)"
+      },
+      {
+       "id": "send_text_to_many",
+       "title": "Sending one text to many people (one list card on your phone)"
       },
       {
        "id": "approval_policy",
@@ -40809,6 +41026,24 @@
        "windows_hello": false
       },
       {
+       "action": "send_text_to_many",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_text_to_many",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send one text message to many people",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -42300,6 +42535,7 @@
        "pack_install",
        "pack_remove",
        "send_text_message",
+       "send_text_to_many",
        "refresh_abilities",
        "self_portrait",
        "setup_quiz",
@@ -42880,6 +43116,14 @@
      },
      {
       "group": "Atlas's own tools",
+      "id": "send_text_to_many",
+      "last": null,
+      "on": false,
+      "title": "Sending one text to many people (one list card on your phone)",
+      "waiting": false
+     },
+     {
+      "group": "Atlas's own tools",
       "id": "refresh_abilities",
       "last": null,
       "on": false,
@@ -43181,6 +43425,10 @@
       {
        "id": "send_text_message",
        "title": "Sending one text message from your phone (one card each)"
+      },
+      {
+       "id": "send_text_to_many",
+       "title": "Sending one text to many people (one list card on your phone)"
       },
       {
        "id": "approval_policy",
@@ -46232,6 +46480,24 @@
        "windows_hello": false
       },
       {
+       "action": "send_text_to_many",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_text_to_many",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send one text message to many people",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -47718,6 +47984,7 @@
        "pack_install",
        "pack_remove",
        "send_text_message",
+       "send_text_to_many",
        "refresh_abilities",
        "self_portrait",
        "setup_quiz",
@@ -48298,6 +48565,14 @@
      },
      {
       "group": "Atlas's own tools",
+      "id": "send_text_to_many",
+      "last": null,
+      "on": false,
+      "title": "Sending one text to many people (one list card on your phone)",
+      "waiting": false
+     },
+     {
+      "group": "Atlas's own tools",
       "id": "refresh_abilities",
       "last": null,
       "on": false,
@@ -48599,6 +48874,10 @@
       {
        "id": "send_text_message",
        "title": "Sending one text message from your phone (one card each)"
+      },
+      {
+       "id": "send_text_to_many",
+       "title": "Sending one text to many people (one list card on your phone)"
       },
       {
        "id": "approval_policy",
@@ -51652,6 +51931,24 @@
        "windows_hello": false
       },
       {
+       "action": "send_text_to_many",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_text_to_many",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send one text message to many people",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -53128,6 +53425,7 @@
        "pack_install",
        "pack_remove",
        "send_text_message",
+       "send_text_to_many",
        "refresh_abilities",
        "self_portrait",
        "setup_quiz",
@@ -53708,6 +54006,14 @@
      },
      {
       "group": "Atlas's own tools",
+      "id": "send_text_to_many",
+      "last": null,
+      "on": false,
+      "title": "Sending one text to many people (one list card on your phone)",
+      "waiting": false
+     },
+     {
+      "group": "Atlas's own tools",
       "id": "refresh_abilities",
       "last": null,
       "on": false,
@@ -54013,6 +54319,10 @@
       {
        "id": "send_text_message",
        "title": "Sending one text message from your phone (one card each)"
+      },
+      {
+       "id": "send_text_to_many",
+       "title": "Sending one text to many people (one list card on your phone)"
       },
       {
        "id": "approval_policy",
@@ -57074,6 +57384,24 @@
        "windows_hello": false
       },
       {
+       "action": "send_text_to_many",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_text_to_many",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send one text message to many people",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -58551,6 +58879,7 @@
        "pack_install",
        "pack_remove",
        "send_text_message",
+       "send_text_to_many",
        "refresh_abilities",
        "self_portrait",
        "setup_quiz",
@@ -59131,6 +59460,14 @@
      },
      {
       "group": "Atlas's own tools",
+      "id": "send_text_to_many",
+      "last": null,
+      "on": false,
+      "title": "Sending one text to many people (one list card on your phone)",
+      "waiting": false
+     },
+     {
+      "group": "Atlas's own tools",
       "id": "refresh_abilities",
       "last": null,
       "on": false,
@@ -59436,6 +59773,10 @@
       {
        "id": "send_text_message",
        "title": "Sending one text message from your phone (one card each)"
+      },
+      {
+       "id": "send_text_to_many",
+       "title": "Sending one text to many people (one list card on your phone)"
       },
       {
        "id": "approval_policy",
@@ -62487,6 +62828,24 @@
        "windows_hello": false
       },
       {
+       "action": "send_text_to_many",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_text_to_many",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send one text message to many people",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -63963,6 +64322,7 @@
        "pack_install",
        "pack_remove",
        "send_text_message",
+       "send_text_to_many",
        "refresh_abilities",
        "self_portrait",
        "setup_quiz",
@@ -64543,6 +64903,14 @@
      },
      {
       "group": "Atlas's own tools",
+      "id": "send_text_to_many",
+      "last": null,
+      "on": false,
+      "title": "Sending one text to many people (one list card on your phone)",
+      "waiting": false
+     },
+     {
+      "group": "Atlas's own tools",
       "id": "refresh_abilities",
       "last": null,
       "on": false,
@@ -64850,6 +65218,10 @@
        "title": "Sending one text message from your phone (one card each)"
       },
       {
+       "id": "send_text_to_many",
+       "title": "Sending one text to many people (one list card on your phone)"
+      },
+      {
        "id": "approval_policy",
        "title": "Changing what needs a card, a second yes or Windows Hello"
       },
@@ -65084,6 +65456,7 @@
   "pack_install",
   "pack_remove",
   "send_text_message",
+  "send_text_to_many",
   "refresh_abilities",
   "self_portrait",
   "setup_quiz",

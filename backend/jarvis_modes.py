@@ -113,7 +113,7 @@ TOOL_GROUPS = {
     "web": ("Web", ("web_search", "web_archive", "read_web", "read_web_page", "read_web_pages",
                     "browser_control", "approve_web_search_for_conversation")),
     "email": ("Email", ("email_check", "draft_email", "send_email", "tidy_inbox")),
-    "messages": ("Messages", ("send_message", "send_text_message")),
+    "messages": ("Messages", ("send_message", "send_text_message", "send_text_to_many")),
     "calendar": ("Calendar", ("calendar_read", "calendar_write")),
     "home": ("Home devices", ("home_read", "home_control")),
     "files": ("Files and notes", ("file_read", "my_files", "vault_read", "vault_write",

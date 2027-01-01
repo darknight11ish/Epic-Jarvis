@@ -2099,6 +2099,9 @@ SHIPPED = (
     # the request body. The same entry is at the end of $SHIPPED in
     # scripts/apply-patches.ps1.
     "jarvis_handsfree.py",
+    # One text to many people (2026-12-31): the PC half; the card is on the
+    # phone, and the answers arrive over hands-free's /api/phone/result.
+    "jarvis_text_many.py",
     # The product check WIRED (jarvis_product_check.py, 2026-11-04; the
     # owner's choice "wire the existing product check"): the ONE model tool,
     # the ONE PC-only route POST /api/product/check, the card's words and the

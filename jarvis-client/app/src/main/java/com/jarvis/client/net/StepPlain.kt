@@ -54,6 +54,7 @@ object StepPlain {
         "send_email" to listOf("Sent an email", "Sending an email", "send an email"),
         "tidy_inbox" to listOf("Tidied your inbox", "Tidying your inbox", "tidy your inbox"),
         "send_text_message" to listOf("Sent a text", "Sending a text", "send a text"),
+        "send_text_to_many" to listOf("Put a list of people to text on your phone", "Putting a list on your phone", "text many people"),
         "send_message" to listOf("Sent a message", "Sending a message", "send a message"),
         "send_file_to_phone" to listOf("Sent a file to your phone", "Sending a file to your phone", "send a file to your phone"),
         "calendar_write" to listOf("Changed your calendar", "Changing your calendar", "change your calendar"),

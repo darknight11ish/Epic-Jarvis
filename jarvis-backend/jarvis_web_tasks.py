@@ -1308,6 +1308,7 @@ ASK_FIRST_TOOLS = {
     "control_phone": "work an app on your phone",
     "control_computer": "click and type in a program on this PC",
     "send_text_message": "text one of your contacts",
+    "send_text_to_many": "text many people at once",
     "send_message": "write a message in Slack or a phone app",
     "my_spending": "read your bank spending",
 }

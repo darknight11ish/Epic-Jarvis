@@ -3355,6 +3355,8 @@ $SHIPPED = @(
     # to jarvis_hud.py; the gate's own rows are backend/handsfree.patch. The
     # same entry, in the same position, is in backend/_where.py's SHIPPED list.
     'jarvis_handsfree.py'
+    # One text to many people (2026-12-31): the card is on the phone.
+    'jarvis_text_many.py'
     # The product check WIRED (jarvis_product_check.py, 2026-11-04; the
     # owner's choice "wire the existing product check"): the ONE model tool,
     # the ONE PC-only route POST /api/product/check, the card's words and the

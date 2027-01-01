@@ -260,6 +260,7 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 97] = [
     "pack_install",
     "pack_remove",
     "send_text_message",
+    "send_text_to_many",
     "refresh_abilities",
     "self_portrait",
     "setup_quiz",

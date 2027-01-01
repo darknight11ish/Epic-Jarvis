@@ -110,6 +110,8 @@ DEFAULT_ENABLED = ["web_search", "change_setting", "feature_guide",
                    # (jarvis_agent.offered_tools), so OFFERED_NO_FOLDER is
                    # unchanged and a fresh install offers exactly what it did.
                    "send_text_message",
+                   # One text to many (2026-12-31): the card is on the phone.
+                   "send_text_to_many",
                    # The approval-policy tool (2026-11-05, JARVIS-API section
                    # 193, jarvis_approval_policy.py): the owner asked to change
                    # what needs a card, a second yes or Windows Hello by talking
@@ -175,6 +177,7 @@ OFFERED_NO_FOLDER = ["calculator", "memory_search", "phone_apps", "plugin_list",
                      "review_changes", "check_records", "web_search",
                      # The five scheduler tools (2026-11-24) sit where TOOLS
                      # puts them: after web_search and before the plan store's.
+                     "send_text_to_many",  # one list card on the phone
                      "set_timer", "set_reminder", "todo_add", "todo_done",
                      "coming_up",
                      # The four goal tools (2026-12-24).
@@ -219,7 +222,8 @@ OFFERED_WITH_FOLDER = ["calculator", "memory_search", "phone_apps", "plugin_list
                        # The five scheduler tools (2026-11-24), same TOOLS
                        # position as above - after my_files, before the plan
                        # store's eight.
-                       "set_timer", "set_reminder", "todo_add", "todo_done",
+                       "send_text_to_many",  # one list card on the phone
+                     "set_timer", "set_reminder", "todo_add", "todo_done",
                        "coming_up",
                      # The four goal tools (2026-12-24).
                      "goals_list", "goal_add", "goal_progress", "goal_done",

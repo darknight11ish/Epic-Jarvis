@@ -167,7 +167,7 @@ export const TOOLS_SWITCHABLE = Object.freeze([
   "goals_list", "goal_add", "goal_progress", "goal_done", "story_look",
   "conversation_find", "conversation_open", "phone_apps", "plugin_list",
   "plugin_switch", "pack_list", "pack_inspect", "pack_install", "pack_remove",
-  "send_text_message", "refresh_abilities", "self_portrait", "setup_quiz",
+  "send_text_message", "send_text_to_many", "refresh_abilities", "self_portrait", "setup_quiz",
   // Your own GitHub, on demand (2026-11-03; a switch row since 2026-11-05),
   // including the carded repository create added 2026-11-09 and the three
   // tools of 2026-11-10: the read-only PR cockpit, the carded merge and the
