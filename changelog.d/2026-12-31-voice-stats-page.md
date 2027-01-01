@@ -1,0 +1,1 @@
+- **How Atlas is doing** - a new button under the speed lines, on PC and phone. It shows the last 7 days against the 7 before: how many answers, how long the first sound and first word took, where a spoken question's time goes, and how much speech became no question. Numbers only, kept on the PC, and you can delete them there. Private and Incognito chats are never recorded.

@@ -1722,6 +1722,7 @@ jobs:
             'test_voice_enroll.py',
             'test_voice_flow.py',
             'test_voice_mic.py',
+            'test_voice_stats.py',
             'test_voice_strict.py',
             'test_voice_upgrades.py',
             'test_voices.py',

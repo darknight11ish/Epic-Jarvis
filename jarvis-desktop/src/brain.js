@@ -459,6 +459,7 @@ import {
   shrinkPicture,
 } from "./photo-reminder.js";
 import { createLooseEnds } from "./loose-ends.js";
+import { renderStats } from "./voice-stats.js";
 import { PROMISE_SWITCH, PROMISE_SWITCH_HINT, switchLine as promiseSwitchLine } from "./promise-offer.js";
 import { HISTORY_IMPORT, mountHistoryImport } from "./history-import.js";
 import {
@@ -1963,6 +1964,7 @@ function renderModels() {
     if (speed.lastAnswer) dom.models.append(el("p", "model-speed", speed.lastAnswer));
     if (speed.slowdown) dom.models.append(el("p", "banner", speed.slowdown));
   }
+  dom.models.append(voiceStatsBlock());
 
   if (previous && previous !== current) {
     if (speed.lastSwitch) dom.models.append(el("p", "model-speed", speed.lastSwitch));
@@ -2907,6 +2909,47 @@ function modelSpeed(speed, current) {
     out.lastSwitch = text(speed.last_switch_note);
   }
   return out;
+}
+
+/** "How Atlas is doing" (voice-stats.js): the button under the speed lines,
+ *  and the page it opens. The page is kept between redraws of the models. */
+const voiceStats = { open: false, box: null };
+
+function voiceStatsBlock() {
+  const block = el("div");
+  const toggle = button(voiceStats.open ? "Close: How Atlas is doing" : "How Atlas is doing", async () => {
+    voiceStats.open = !voiceStats.open;
+    renderModels();
+    if (voiceStats.open) await loadVoiceStats();
+  });
+  block.append(toggle);
+  voiceStats.box = voiceStats.box || el("div", "stats-page");
+  if (voiceStats.open) block.append(voiceStats.box);
+  return block;
+}
+
+async function loadVoiceStats() {
+  const box = voiceStats.box;
+  const draw = (view) =>
+    renderStats(box, view, {
+      el,
+      button,
+      onDelete: async () => {
+        try {
+          const done = await invoke("delete_voice_stats");
+          toast((done && done.said) || "The timing history is deleted.");
+        } catch (error) {
+          toast(String(error));
+        }
+        await loadVoiceStats();
+      },
+    });
+  box.replaceChildren(el("p", "empty", "Reading…"));
+  try {
+    draw(await invoke("get_voice_stats"));
+  } catch (error) {
+    draw({ available: false, why: String(error) });
+  }
 }
 
 /**

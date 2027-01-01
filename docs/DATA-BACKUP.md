@@ -60,6 +60,8 @@ speed samples the desktop graph is drawn from) was missed by the same rule.
 
 **Two settings files**, under the same `settings/` prefix the JSON files use,
 so a restore puts them back with no new rule: `config.toml` and `speed.jsonl`.
+(`speed.jsonl` holds numbers only: how long answers and spoken questions took. "How
+Atlas is doing" deletes it; a backup already made keeps its copy.)
 
 ## What was deliberately left out, and why
 

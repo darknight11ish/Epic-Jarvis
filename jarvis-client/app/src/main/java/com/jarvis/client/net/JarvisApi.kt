@@ -3209,6 +3209,19 @@ class JarvisApi(
      */
     suspend fun chatFullness(): ApiResult<JsonObject> = probe(ChatFullness.PATH)
 
+    /** `GET /api/voice-stats` - "How Atlas is doing", totals only ([VoiceStats]). */
+    suspend fun voiceStats(): ApiResult<JsonObject> = probe(VoiceStats.PATH)
+
+    /** `POST /api/voice-stats/delete` - the whole timing history. Held on a stale link by the runtime. */
+    suspend fun deleteVoiceStats(): ApiResult<DesktopWrite.Outcome> = postWrite(VoiceStats.DELETE_PATH, "{}")
+
+    /**
+     * `POST /api/voice-stats/phone` - the milliseconds of the Live answer this
+     * phone just played ([VoiceStats.phoneBody]). The PC keeps them only for a
+     * turn it allowed into its history; an older PC answers 404, ignored.
+     */
+    suspend fun voiceTiming(body: String): ApiResult<DesktopWrite.Outcome> = postWrite(VoiceStats.PHONE_PATH, body)
+
     /**
      * `POST /api/chat-fullness` - the switch ([ChatFullness.enabledBody]). At
      * once, no card on the PC. Held on a stale link by the runtime.

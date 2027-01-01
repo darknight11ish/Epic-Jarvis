@@ -21677,12 +21677,12 @@ def _read_line(raw: bytes, rnd: _Round, on_text: Callable[[str], None]) -> None:
 _SENTENCE_DONE = re.compile(r"[.!?]\s")
 
 
-def _voice_mark():
+def _voice_mark(keep: bool = False):
     """jarvis_voice_flow.chat_started(): this turn's timing mark when it is
     the answer to a spoken turn, else None. Never raises."""
     try:
         import jarvis_voice_flow
-        return jarvis_voice_flow.chat_started()
+        return jarvis_voice_flow.chat_started(keep)
     except Exception:
         return None
 
@@ -25729,7 +25729,19 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # The delay of a spoken turn (jarvis_voice_flow.py): when this answer's
     # first word and first complete sentence arrive, as numbers. None - and
     # nothing is measured - when this turn is not the answer to one.
-    voice = {"mark": _voice_mark(), "tail": "", "word": False, "sentence": False}
+    # The timing history (the stats page): a private or Incognito turn keeps
+    # nothing - not its spoken numbers, not its speed row.
+    incognito = bool(private) or (isinstance(request, dict) and request.get("temporary") is True)
+    mark = _voice_mark(not incognito)
+    voice = {"mark": mark, "tail": "", "word": False, "sentence": False}
+    try:
+        import jarvis_speed as _speed_stats
+        if incognito:
+            _speed_stats.do_not_record()
+        else:
+            _speed_stats.note_voice(mark is not None, bool(getattr(mark, "live", False)))
+    except Exception:                                      # noqa: BLE001
+        pass
     # The meter reads every card while the answer is written; off unless the
     # owner switched it on, and never for a private turn.
     _energy_meter = None

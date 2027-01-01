@@ -181,12 +181,14 @@ pub mod prompt_coach;
 // "How full is this chat" (2026-12-13): the switch for the line under the
 // chat (chat_fullness.rs). The line itself is drawn by the page.
 pub mod chat_fullness;
+// "How Atlas is doing": the voice and Live timing page (voice_stats.rs).
 pub mod protected;
 pub mod pyfind;
 pub mod reach;
 pub mod reading_new;
 pub mod search_everywhere;
 pub mod setting_preview;
+pub mod voice_stats;
 
 pub mod routines;
 // "Show me where to click" (2026-12-13): the outline round one control, drawn
@@ -1924,6 +1926,9 @@ pub fn run() {
             // once, no card and never held on a stale link.
             chat_fullness::get_chat_fullness,
             chat_fullness::set_chat_fullness,
+            // "How Atlas is doing" (voice_stats.rs): the Brain window only.
+            voice_stats::get_voice_stats,
+            voice_stats::delete_voice_stats,
             // Settings' "Show me where to click" (2026-12-13; backend
             // jarvis_show_where.py): the switch, read and changed - at once,
             // no card and never held on a stale link. Settings window only.

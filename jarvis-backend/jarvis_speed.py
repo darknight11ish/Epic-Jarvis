@@ -112,14 +112,28 @@ _NUMBER_FIELDS = {
     # what a PAID cloud answer cost, in cents (an estimate - see
     # jarvis_chatbot_api.note_answer_spend); absent on a local answer.
     "cost_cents",
+    # one spoken turn (kind "voice", jarvis_voice_flow) and the phone's own
+    # measure of it (kind "phone") - milliseconds only (2026-12-31)
+    "end_wait_ms", "turn_ms", "vad_ms", "wake_ms", "owner_check_ms", "stt_ms",
+    "heard_ms", "chat_ms", "first_token_ms", "first_sentence_ms", "say_start_ms",
+    "say_ms", "first_audio_ms", "hearing_ms", "thinking_ms", "speaking_ms",
 }
 # model_was_loaded: was the model already in memory when this answer asked for
 # it? False means the wait included loading it. Absent means not known.
-_BOOL_FIELDS = {"tools", "streamed", "model_was_loaded"}
+# spoken: did this answer follow a spoken question? Absent means not known (a
+# cloud answer). live: was it Atlas Live. cold: the voice engines were not
+# loaded yet.
+_BOOL_FIELDS = {"tools", "streamed", "model_was_loaded", "spoken", "live", "cold"}
 _NAME_FIELDS = {"model", "old_model", "new_model"}
 #: Small closed vocabularies. A value outside its list is dropped.
 _ENUM_FIELDS = {
-    "kind": {"answer", "bench", "switch"},
+    # "voice": one spoken turn. "phone": the phone's own measure of one.
+    # "missed": speech that became no question (2026-12-31).
+    "kind": {"answer", "bench", "switch", "voice", "phone", "missed"},
+    "source": {"push_to_talk", "wake_word", "live"},
+    "mic": {"phone", "desktop"},
+    "reason": {"not_owner", "too_short", "no_speech", "echo", "mic_silent",
+               "failed", "no_words"},
     "token_source": {"ollama", "usage", "deltas"},
     "old_source": {"measured", "stored", "answers"},
 }
@@ -335,6 +349,9 @@ class Meter:
         self.noted = None           # note_prompt()'s totals, for a tool-loop answer
         self.ollama = None          # Ollama's own final timings, if sent
         self.was_loaded = None      # note_loaded()
+        self.spoken = None          # note_voice()
+        self.live = None
+        self.keep = True            # do_not_record()
         self._done = False
 
     # -- reading -----------------------------------------------------------
@@ -488,6 +505,8 @@ class Meter:
             "tools": self.tools if tools is None else bool(tools),
             "streamed": streamed,
             "model_was_loaded": self.was_loaded,
+            "spoken": self.spoken,
+            "live": self.live,
             "first_word_ms": first_ms,
             "total_ms": total_ms,
             "words": self.words,
@@ -549,6 +568,8 @@ class Meter:
             pass
         if not row.get("words") and not row.get("tokens"):
             return None               # nothing was said; nothing to time
+        if not self.keep:
+            return None               # a private or Incognito turn
         target = log or SpeedLog()
         lookup = gpu or on_gpu_percent
 
@@ -603,6 +624,23 @@ def note_prompt(*, prompt_tokens=None, cached_tokens=None,
         return True
     except Exception:
         return False
+
+
+def note_voice(spoken: bool, live: bool = False) -> None:
+    """jarvis_agent: whether the answer being timed on this thread followed a
+    spoken question, and an Atlas Live one. Never raises."""
+    m = getattr(_current, "meter", None)
+    if m is not None and not m._done:
+        m.spoken, m.live = bool(spoken), bool(live)
+
+
+def do_not_record() -> None:
+    """jarvis_agent, for a private or Incognito turn: the answer being timed on
+    this thread is not written to the file. What a paid cloud answer cost is
+    still counted. Never raises."""
+    m = getattr(_current, "meter", None)
+    if m is not None:
+        m.keep = False
 
 
 def note_loaded(model: str, base: str,
@@ -992,8 +1030,8 @@ def view(limit: int = 20, log: Optional[SpeedLog] = None,
     """The `speed` block of GET /api/models. Numbers only, never raises."""
     try:
         lg = log or SpeedLog()
-        rows = lg.tail(500)
-        answers = [r for r in rows if r.get("kind") == "answer"]
+        rows = lg.tail(2000)      # spoken turns share the file with answers
+        answers = [r for r in rows if r.get("kind") == "answer"][-500:]
         switches = [r for r in rows if r.get("kind") == "switch"]
         out = {
             "available": True,
@@ -1360,3 +1398,205 @@ def measure(model: str, *, base: Optional[str] = None,
                                 "first_word_ms": side["first_word_ms"],
                                 "load_ms": side["load_ms"]})
     return dict(side, model=model, ok=True)
+
+
+# ==========================================================================
+#   "How Atlas is doing" - the voice and Live stats page (2026-12-31)
+# ==========================================================================
+#
+# The owner's choice: Atlas keeps the timing history (numbers only, on this
+# PC) and shows it on a page, on the PC and the phone. Nothing new is kept
+# here: the page reads the same speed.jsonl - the answer rows, the "voice"
+# rows jarvis_voice_flow writes, the phone's "phone" rows and the "missed"
+# rows. Only totals leave this module: no row, no conversation id.
+
+#: A week of one comparison; the "before" week is the seven days before it.
+STATS_DAYS = 7
+#: Each side needs this many before a sentence says faster or slower.
+STATS_MIN_EACH = 10
+STATS_PATHS = ("/api/voice-stats", "/api/voice-stats/delete", "/api/voice-stats/phone")
+
+#: (field, words) for the steps of a spoken turn, on this PC.
+STAGE_WORDS = (
+    ("end_wait_ms", "Waiting for you to finish"),
+    ("stt_ms", "Turning speech into words"),
+    ("owner_check_ms", "Checking it is you"),
+    ("heard_ms", "From your words arriving to hearing them"),
+    ("first_word_step_ms", "The model starting to write"),
+    ("say_ms", "Making the first sentence's sound"),
+    ("first_audio_ms", "From your words arriving to the first sound"),
+)
+PHONE_WORDS = (
+    ("hearing_ms", "Sending and hearing"),
+    ("thinking_ms", "Thinking"),
+    ("speaking_ms", "Making and fetching the sound"),
+)
+MISSED_WORDS = (
+    ("not_owner", "Did not sound like you"),
+    ("too_short", "Too short to check"),
+    ("no_speech", "No speech in the recording"),
+    ("no_words", "No words came out"),
+    ("echo", "Arrived while Atlas was talking"),
+    ("mic_silent", "The microphone heard nothing at all"),
+    ("failed", "The check or speech-to-text failed"),
+)
+NOT_COUNTED = (
+    "Counted: questions the AI model answered, and spoken ones it answered. "
+    "Not counted: private and Incognito chats, quick commands, cut-off "
+    "answers, cloud answers' spoken timings, and anything your phone or PC "
+    "never sent here (for example a \"Hey Atlas\" that was not noticed). "
+    "Missed speech is counted by reason and time only; a sound refused during "
+    "a private chat cannot be told apart, so it is counted too."
+)
+
+
+def _all_rows(log: SpeedLog) -> list:
+    return log.tail(10 ** 9, max_bytes=MAX_BYTES + 1024 * 1024)
+
+
+def _midnight(ts: float) -> float:
+    t = time.localtime(ts)
+    return time.mktime((t.tm_year, t.tm_mon, t.tm_mday, 0, 0, 0, 0, 0, -1))
+
+
+def _day_starts(now: float, count: int) -> list:
+    """Local midnights, oldest first, ending with today's. Worked out one day
+    at a time, so a clock change does not shift a day."""
+    out = [_midnight(now)]
+    for _ in range(count - 1):
+        out.insert(0, _midnight(out[0] - 43200))
+    return out
+
+
+def _between(rows: list, start: float, end: float, kind: str) -> list:
+    return [r for r in rows if r.get("kind") == kind
+            and isinstance(r.get("at"), (int, float)) and start <= r["at"] < end]
+
+
+def _block(rows: list, start: float, end: float) -> dict:
+    answers = _between(rows, start, end, "answer")
+    voice = _between(rows, start, end, "voice")
+    plain = [r for r in answers if not r.get("tools")]
+    model = None
+    names = [r["model"] for r in answers if r.get("model")]
+    if names:
+        model = max(set(names), key=names.count)
+    return {
+        "answers": len(answers),
+        "spoken": sum(1 for r in answers if r.get("spoken") is True),
+        "typed": sum(1 for r in answers if r.get("spoken") is False),
+        "live": sum(1 for r in answers if r.get("live") is True),
+        "spoken_turns": len(voice),
+        "first_sound_ms": _median(r.get("first_audio_ms") for r in voice),
+        "total_first_sound_ms": _median(r.get("total_ms") for r in voice),
+        "first_word_ms": _median(r.get("first_word_ms") for r in plain),
+        "answer_ms": _median(r.get("total_ms") for r in plain),
+        "missed": len(_between(rows, start, end, "missed")),
+        "model": model,
+    }
+
+
+def _stage_value(row: dict, field: str):
+    if field == "first_word_step_ms":
+        a, b = row.get("first_token_ms"), row.get("chat_ms")
+        return a - b if a is not None and b is not None and a >= b else None
+    return row.get(field)
+
+
+def _stages(rows: list, words) -> list:
+    out = []
+    for field, label in words:
+        vals = [v for v in (_stage_value(r, field) for r in rows) if v is not None]
+        if vals:
+            out.append({"key": field, "label": label, "median_ms": _median(vals),
+                        "turns": len(vals)})
+    return out
+
+
+def _sentence(now_block: dict, before: dict, values_now: list, values_before: list) -> str:
+    """Faster, slower or about the same, in one sentence - only with
+    STATS_MIN_EACH in both weeks."""
+    if len(values_now) < STATS_MIN_EACH or len(values_before) < STATS_MIN_EACH:
+        return ("Not enough spoken answers yet to compare this week with the "
+                "week before (at least %d are needed in each)." % STATS_MIN_EACH)
+    a, b = _median(values_now), _median(values_before)
+    if not b or abs(a - b) / b < COMPARE_TOLERANCE:
+        words = "Spoken answers started about as fast as the week before."
+    elif a < b:
+        words = "Spoken answers started faster than the week before."
+    else:
+        words = "Spoken answers started slower than the week before."
+    if (now_block.get("model") and before.get("model")
+            and not _same_model(now_block["model"], before["model"])):
+        words += " You also changed the model."
+    return words
+
+
+def stats(log: Optional[SpeedLog] = None, now: Optional[float] = None) -> dict:
+    """GET /api/voice-stats: totals for the last STATS_DAYS days against the
+    STATS_DAYS before. Numbers and fixed words only. Never raises."""
+    try:
+        rows = _all_rows(log or SpeedLog())
+        now = time.time() if now is None else now
+        days = _day_starts(now, STATS_DAYS * 2)
+        start, end = days[STATS_DAYS], now + 1
+        before_start = days[0]
+        this, before = _block(rows, start, end), _block(rows, before_start, start)
+        voice = _between(rows, start, end, "voice")
+        voice_before = _between(rows, before_start, start, "voice")
+        by_day = []
+        for i, day in enumerate(days[STATS_DAYS:]):
+            nxt = days[STATS_DAYS + i + 1] if i + 1 < STATS_DAYS else end
+            answers = _between(rows, day, nxt, "answer")
+            by_day.append({"date": time.strftime("%Y-%m-%d", time.localtime(day + 43200)),
+                           "answers": len(answers),
+                           "spoken": sum(1 for r in answers if r.get("spoken") is True),
+                           "today": i == STATS_DAYS - 1})
+        missed = _between(rows, start, end, "missed")
+        counts = [{"key": k, "label": label,
+                   "count": sum(1 for r in missed if r.get("reason") == k)}
+                  for k, label in MISSED_WORDS]
+        ats = [r["at"] for r in rows if isinstance(r.get("at"), (int, float))]
+        return {
+            "available": True,
+            "days": STATS_DAYS,
+            "records_start": time.strftime("%Y-%m-%d", time.localtime(min(ats))) if ats else None,
+            "this": this,
+            "before": before,
+            "sentence": _sentence(this, before,
+                                  [r["first_audio_ms"] for r in voice
+                                   if r.get("first_audio_ms") is not None],
+                                  [r["first_audio_ms"] for r in voice_before
+                                   if r.get("first_audio_ms") is not None]),
+            "by_day": by_day,
+            "stages": _stages(voice, STAGE_WORDS),
+            "phone": {"turns": len(_between(rows, start, end, "phone")),
+                      "first_sound_ms": _median(r.get("total_ms") for r in
+                                                _between(rows, start, end, "phone")),
+                      "stages": _stages(_between(rows, start, end, "phone"), PHONE_WORDS)},
+            "missed": [c for c in counts if c["count"]],
+            "note": NOT_COUNTED,
+        }
+    except Exception as exc:
+        return {"available": False, "why": f"The timing history could not be read "
+                                           f"({type(exc).__name__})."}
+
+
+def clear(log: Optional[SpeedLog] = None) -> tuple:
+    """Deletes the whole timing history - every row kind. The owner's own
+    button, so no card; the file is removed, not emptied of some rows.
+    (status, reply); never raises."""
+    lg = log or SpeedLog()
+    try:
+        with SpeedLog._lock:
+            try:
+                lg.path.unlink()
+            except FileNotFoundError:
+                pass
+            try:
+                lg.path.with_name(lg.path.name + ".tmp").unlink()
+            except FileNotFoundError:
+                pass
+        return 200, {"ok": True, "said": "The timing history is deleted."}
+    except OSError as exc:
+        return 500, {"ok": False, "error": f"It could not be deleted ({type(exc).__name__})."}

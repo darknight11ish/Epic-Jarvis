@@ -185,10 +185,14 @@ MESSAGE_PINS_PATH = "/api/history/message-pins"
 MESSAGE_PIN_PATH = "/api/history/message-pin"
 TEXTS_PATH = "/api/texts"
 PHONE_TEXTS_PATH = "/api/phone/texts"
+VOICE_STATS_PATH = "/api/voice-stats"
+VOICE_STATS_DELETE_PATH = "/api/voice-stats/delete"
+VOICE_STATS_PHONE_PATH = "/api/voice-stats/phone"
 PATHS = (SEARCH_PATH, FACT_HISTORY_PATH, CONVERSATION_FACTS_PATH, PC_HELP_PATH,
          FACT_CHAT_PATH, COCKPIT_PATH, GUARDIAN_SNAPSHOTS_PATH,
          GUARDIAN_DIFF_PATH, SELECTION_PATH, PEOPLE_DOSSIER_PATH,
-         RECENT_CHANGES_PATH, MESSAGE_PINS_PATH, TEXTS_PATH, TOOL_HISTORY_PATH)
+         RECENT_CHANGES_PATH, MESSAGE_PINS_PATH, TEXTS_PATH, TOOL_HISTORY_PATH,
+         VOICE_STATS_PATH)
 
 UPDATE = ("This PC's Atlas is missing part of this feature. Run apply-patches.ps1 on the PC "
           "to update it.")
@@ -231,7 +235,13 @@ MAX_TEXTS_BYTES = 128 * 1024
 #: behind the EXISTING undo_action card; from the phone too since 2026-12-12).
 #: The message pin route (MESSAGE_PIN_PATH) joined 2026-12-12.
 POST_PATHS = (COCKPIT_PATH, GUARDIAN_RESTORE_PATH, MESSAGE_PIN_PATH,
-              PHONE_TEXTS_PATH)
+              PHONE_TEXTS_PATH, VOICE_STATS_DELETE_PATH, VOICE_STATS_PHONE_PATH)
+
+#: The POST routes whose refusals are a plain {"ok": false} (the others are
+#: the file guardian's restore, which answers in its own shape).
+JSON_POSTS = (COCKPIT_PATH, MESSAGE_PIN_PATH, PHONE_TEXTS_PATH,
+              VOICE_STATS_DELETE_PATH, VOICE_STATS_PHONE_PATH)
+
 
 def _from_this_pc(peer, local) -> bool:
     """Is this request from this PC? Fails CLOSED: no helper, no answer.
@@ -541,6 +551,19 @@ def handle_post(path: str, body, *, peer=None, local=None, gate=None) -> tuple:
             return handler(body)
         except Exception as exc:
             return 500, {"ok": False, "error": type(exc).__name__}
+    if path == VOICE_STATS_DELETE_PATH:
+        # The owner's own button on the stats page: numbers only are lost.
+        try:
+            import jarvis_speed
+            return jarvis_speed.clear()
+        except Exception as exc:
+            return 503, {"ok": False, "error": type(exc).__name__}
+    if path == VOICE_STATS_PHONE_PATH:
+        try:
+            import jarvis_voice_flow
+            return jarvis_voice_flow.phone_timing(body)
+        except Exception as exc:
+            return 503, {"ok": False, "error": type(exc).__name__}
     if path == MESSAGE_PIN_PATH:
         return _chat_log_route("post", path, body)
     if path == PHONE_TEXTS_PATH:
@@ -698,6 +721,20 @@ def handle_get(path: str, query: str = "", *, peer=None, local=None) -> tuple:
     `jarvis_owner_check.from_this_pc` answers for a request with no peer the
     way it always has.
     """
+    if path == VOICE_STATS_PATH:
+        # "How Atlas is doing" (the stats page): totals only, never rows.
+        try:
+            import jarvis_speed
+        except Exception:
+            return 503, {"available": False, "why": UPDATE}
+        if not hasattr(jarvis_speed, "stats"):
+            return 501, {"available": False, "why": UPDATE}
+        try:
+            import jarvis_voice_flow
+            jarvis_voice_flow.flush_kept()
+        except Exception:
+            pass
+        return 200, jarvis_speed.stats()
     if path == TOOL_HISTORY_PATH:
         return tool_history_view(parse_qs(query or "", keep_blank_values=True))
     if path == TEXTS_PATH:
@@ -977,27 +1014,27 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
         # and the restore may be asked from the paired phone since 2026-12-12
         # - it still raises the undo_action card and waits for a person.
         if read_body is None:
-            if route in (COCKPIT_PATH, MESSAGE_PIN_PATH, PHONE_TEXTS_PATH):
+            if route in JSON_POSTS:
                 return self._send(501, {"ok": False, "error": UPDATE})
             return self._send(501, _restore_refusal("update", UPDATE))
         try:
             raw = read_body(self) or b"{}"
             most = MAX_TEXTS_BYTES if route == PHONE_TEXTS_PATH else MAX_BODY_BYTES
             if len(raw) > most:
-                if route in (COCKPIT_PATH, MESSAGE_PIN_PATH, PHONE_TEXTS_PATH):
+                if route in JSON_POSTS:
                     return self._send(413, {"ok": False, "error": "too big"})
                 return self._send(413, _restore_refusal(
                     "too_large", "That request is too big; send one small JSON object."))
             body = json.loads(raw)
         except Exception as exc:
-            if route in (COCKPIT_PATH, MESSAGE_PIN_PATH, PHONE_TEXTS_PATH):
+            if route in JSON_POSTS:
                 return self._send(400, {"ok": False, "error": type(exc).__name__})
             return self._send(400, _restore_refusal(
                 "bad_request", "Send a JSON object with path and sha_before."))
         try:
             code, out = handle_post(route, body, peer=peer, local=local)
         except Exception as exc:
-            if route in (COCKPIT_PATH, MESSAGE_PIN_PATH, PHONE_TEXTS_PATH):
+            if route in JSON_POSTS:
                 code, out = 500, {"ok": False, "error": type(exc).__name__}
             else:
                 code, out = 500, _restore_refusal(
