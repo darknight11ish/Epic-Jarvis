@@ -8272,7 +8272,7 @@ private fun HomeMoreModes(
         // marker still appears above the box while a temporary chat is on;
         // starting or ending it happens here now.
         MoreRow(
-            if (state.temporary) TemporaryChat.END else TemporaryChat.START,
+            if (state.temporary) TemporaryChat.END_NAMED else TemporaryChat.START,
             enabled = !state.streaming,
         ) { onDismiss(); actions.onToggleTemporary() }
 
