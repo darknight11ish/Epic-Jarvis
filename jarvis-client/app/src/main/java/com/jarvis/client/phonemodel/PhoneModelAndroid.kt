@@ -83,7 +83,7 @@ class PhoneModelAndroid(
         ModelDownloadAndroid.state.collect { state ->
             when (state) {
                 is ModelDownloadAndroid.State.Downloading ->
-                    emit(DownloadNews.Progress(ModelDownloadWords.progress(state.copied, state.total)))
+                    emit(DownloadNews.Progress(ModelDownloadWords.progressWithPace(state.copied, state.total, state.pace)))
                 is ModelDownloadAndroid.State.Done -> emit(DownloadNews.Done(state.words))
                 is ModelDownloadAndroid.State.Failed -> emit(DownloadNews.Failed(state.words))
                 else -> Unit

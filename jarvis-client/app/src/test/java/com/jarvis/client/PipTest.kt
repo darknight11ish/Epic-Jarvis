@@ -485,8 +485,11 @@ class PipTest {
         // TWELVE since 2026-12-27: the play queue's `PlayQueueService`
         // ("specialUse") runs only while a queue the owner asked for is going;
         // its notification has Skip and Stop.
+        //
+        // THIRTEEN since 2026-12-31: `DownloadService` ("dataSync") runs only
+        // while a model or speech-model download the owner started is going.
         assertEquals("a service gained or lost a foregroundServiceType",
-            12, Regex("foregroundServiceType=").findAll(manifest).count())
+            13, Regex("foregroundServiceType=").findAll(manifest).count())
         // And the sixth really is the recorder, not a second microphone for
         // the window: it is declared with the microphone type and the window
         // is not mentioned beside it.
