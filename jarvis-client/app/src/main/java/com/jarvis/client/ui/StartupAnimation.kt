@@ -75,8 +75,10 @@ private class Star(val x: Float, val y: Float, val r: Float, val delay: Float, v
 
 /**
  * Plays once over the app's first screen, then calls [onDone]. A tap skips.
- * The app underneath is already being built and connecting, so nothing waits
- * for this. The shapes and timing are the PC's splash.css and splash.js.
+ * The app underneath is already being built and connecting. Until [ready], the
+ * finished picture holds still, for at most [StartupStyle.GIVE_UP_MS]; then
+ * the app shows with its normal offline state. The shapes and timing are the
+ * PC's splash.css and splash.js.
  *
  * Time comes from the frame clock, so it lasts as long at 60, 90 or 120 Hz.
  * While it shows, the screen's highest rate is asked for (unless the owner
@@ -84,9 +86,16 @@ private class Star(val x: Float, val y: Float, val r: Float, val delay: Float, v
  * given back when it ends.
  */
 @Composable
-fun StartupAnimation(style: StartupStyle, speed: Float, colour: StartupColour, onDone: () -> Unit) {
+fun StartupAnimation(
+    style: StartupStyle,
+    speed: Float,
+    colour: StartupColour,
+    ready: Boolean,
+    onDone: () -> Unit,
+) {
     var t by remember { mutableFloatStateOf(0f) }
     val done by rememberUpdatedState(onDone)
+    val isReady by rememberUpdatedState(ready)
     val context = LocalContext.current
     val view = LocalView.current
     val ms = StartupStyle.durationMs(speed)
@@ -115,8 +124,12 @@ fun StartupAnimation(style: StartupStyle, speed: Float, colour: StartupColour, o
         // The first frame is the whole app being built; the clock starts after it.
         withFrameNanos { }
         val start = withFrameNanos { it }
+        var last = start
         while (t < 1f) {
-            t = withFrameNanos { ((it - start) / 1_000_000f / ms).coerceAtMost(1f) }
+            val now = withFrameNanos { it }
+            val go = isReady || (now - start) / 1_000_000 >= StartupStyle.GIVE_UP_MS
+            t = StartupStyle.advance(t, (now - last) / 1_000_000f, ms, go)
+            last = now
         }
         done()
     }

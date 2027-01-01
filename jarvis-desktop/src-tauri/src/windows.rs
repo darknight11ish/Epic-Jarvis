@@ -1473,11 +1473,15 @@ pub const SPLASH_LABEL: &str = "splash";
 
 /// The start-up animation (the owner, 2026-12-31). Made HIDDEN and never
 /// focused: `splash.js` shows it only if it has something to play, and closes
-/// it when it ends (3 s at its usual speed, 3.6 s at the slowest). Nothing else
-/// waits for it: this returns as soon as the window is made, and the page loads
-/// on its own. The thread is the net for a page that never runs: the window
-/// cannot be left behind.
-pub fn show_splash(app: &AppHandle) -> Result<(), String> {
+/// it when it ends. It holds on the finished picture until `ready` says yes
+/// (told to the page as `window.__atlasReady`), or gives up by itself after a
+/// few seconds. Nothing else waits for it: this returns as soon as the window
+/// is made, and the page loads on its own. The thread also is the net for a
+/// page that never runs: the window cannot be left behind.
+pub fn show_splash(
+    app: &AppHandle,
+    ready: impl Fn() -> bool + Send + 'static,
+) -> Result<(), String> {
     let window = tauri::WebviewWindowBuilder::new(
         app,
         SPLASH_LABEL,
@@ -1498,8 +1502,19 @@ pub fn show_splash(app: &AppHandle) -> Result<(), String> {
     .visible(false)
     .build()
     .map_err(|e| format!("unable to open the start-up animation: {e}"))?;
+    let app = app.clone();
     std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_secs(10));
+        let start = std::time::Instant::now();
+        while start.elapsed() < std::time::Duration::from_secs(10) {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            if app.get_webview_window(SPLASH_LABEL).is_none() {
+                return;
+            }
+            // Said again each turn: one said before the page ran is lost.
+            if ready() {
+                let _ = window.eval("window.__atlasReady = true");
+            }
+        }
         let _ = window.close();
     });
     Ok(())

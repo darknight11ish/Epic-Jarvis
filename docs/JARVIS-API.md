@@ -1029,7 +1029,8 @@ never one round each box, and none where a face is shown (nothing is drawn on or
 `"pleiades"` or `"off"`; **`startup_colour`**, `"theme"` or `"change"` (a new colour each start); and
 **`startup_speed`**, `"x025"`, `"x030"`, `"x050"`, `"x075"`, `"x100"`, `"x125"`, `"x150"`, `"x175"`,
 `"x200"`, `"faster"`, `"slower"` or `"default"`. On both apps: the picture that plays when the app
-opens while everything loads behind it. Each app keeps its own; it stays off under reduced motion.
+opens while everything loads behind it; the finished picture holds still until the app is ready
+(six seconds at most). Each app keeps its own; it stays off under reduced motion.
 **`toggle_style`** (2026-12-20), on both apps: `"importance"` (the default), `"charge"`,
 `"drop"` or `"plain"` - how switches move ("make my switches plain", "use the sparks
 everywhere", "turn off switch animations" means `"plain"`). Each app keeps its own: the
