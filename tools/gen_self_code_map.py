@@ -286,7 +286,7 @@ SUBSYSTEMS = (
                    "asleep - timers, reminders, settings and the small honest answers.",
         "modules": (
             "jarvis_quick", "jarvis_sayable", "jarvis_make_your_own", "jarvis_reach",
-            "jarvis_settings_registry", "jarvis_menus", "jarvis_notification_styles",
+            "jarvis_settings_registry", "jarvis_menus", "jarvis_own_screen", "jarvis_notification_styles",
             "jarvis_notify_prefs", "jarvis_surface", "jarvis_widgets", "jarvis_visuals",
             "jarvis_quotes", "jarvis_setup", "jarvis_ui_layout", "jarvis_modes",
             "jarvis_standing_rules", "jarvis_rules",

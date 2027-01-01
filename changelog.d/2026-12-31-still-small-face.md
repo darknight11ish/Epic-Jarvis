@@ -1,0 +1,1 @@
+- **Nothing moves around the small face on the Atlas bar (2026-12-31).** The rim, the coloured glow, the squeeze when you let go of the talk button and the pulse with the voice are gone. The face itself is unchanged.

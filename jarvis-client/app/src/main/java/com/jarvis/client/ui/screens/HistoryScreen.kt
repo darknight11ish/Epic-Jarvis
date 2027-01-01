@@ -4,6 +4,7 @@ import com.jarvis.client.ui.theme.liquidField
 import com.jarvis.client.ui.theme.LocalLiquid
 import com.jarvis.client.net.ShareCopy
 import com.jarvis.client.net.ChatFile
+import com.jarvis.client.ui.voiceTypable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.material3.OutlinedTextField
@@ -949,7 +950,7 @@ fun HistoryScreen(
                             onValueChange = { search = it },
                             placeholder = ChatLog.SEARCH_PLACEHOLDER,
                             // Its name for TalkBack (the chat audit: it had none).
-                            modifier = Modifier.weight(1f).semantics {
+                            modifier = Modifier.weight(1f).voiceTypable().semantics {
                                 contentDescription = ChatLog.SEARCH_LABEL
                             },
                         )

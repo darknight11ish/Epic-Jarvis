@@ -2310,6 +2310,22 @@ export const FEATURE_DIRECTORY = {
       "not_a_control": true
     },
     {
+      "id": "screen-control",
+      "title": "Work Atlas's own screens by voice or chat",
+      "group": "The PC itself",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Work Atlas's own screens by voice or chat",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "menu-visibility",
       "title": "Show or hide menus",
       "group": "The PC itself",

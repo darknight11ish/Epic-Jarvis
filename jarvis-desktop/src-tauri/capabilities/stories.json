@@ -10,6 +10,7 @@
     "core:path:default",
     "core:webview:default",
     "core:window:default",
+    "screen-close",
     "core:webview:allow-set-webview-zoom",
     "core:webview:allow-internal-toggle-devtools",
     "theme-read",

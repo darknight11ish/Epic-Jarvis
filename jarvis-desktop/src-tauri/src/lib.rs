@@ -2182,6 +2182,7 @@ pub fn run() {
             commands::start_model_lane,
             commands::set_model_lane_auto,
             commands::hide_quickbar,
+            commands::screen_close_window,
             commands::resize_quickbar,
             commands::set_quickbar_pinned,
             commands::write_clipboard,

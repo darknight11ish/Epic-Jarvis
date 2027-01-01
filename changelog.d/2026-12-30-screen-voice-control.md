@@ -1,0 +1,1 @@
+- **Work Atlas's own screens by voice or chat (2026-12-30).** On the PC and the phone, say or type "close that", "go back", "scroll down", "type ..." or "press History". Atlas only presses ordinary buttons and tabs, never approves, sends or deletes, and typed words stay in the box until you send them. Not tried on a real PC or phone.

@@ -111,6 +111,9 @@ import com.jarvis.client.service.AvatarOverlayService
 import com.jarvis.client.service.EventService
 import com.jarvis.client.service.WakeWordService
 import com.jarvis.client.net.WakeWord
+import com.jarvis.client.net.MenuLogic
+import com.jarvis.client.net.ScreenAction
+import com.jarvis.client.ui.ScreenControl
 import com.jarvis.client.voice.BargeIn
 import com.jarvis.client.voice.WakeRules
 import com.jarvis.client.ui.BottomReserve
@@ -2619,8 +2622,52 @@ class MainActivity : FragmentActivity() {
         val menuChangeTarget by chat.menuChange.collectAsState()
         LaunchedEffect(menuChangeTarget) {
             val change = menuChangeTarget ?: return@LaunchedEffect
-            JarvisRuntime.menus.apply(change.action, change.target)
+            if (change.action == MenuLogic.ACTION_EDIT) {
+                JarvisRuntime.menus.setEditing(true)
+                nav.go(Screen.SETTINGS)
+            } else {
+                JarvisRuntime.menus.apply(change.action, change.target)
+            }
             chat.consumeMenuChange()
+        }
+        // "Close that", "go back", "scroll down", "type ...", "press ..."
+        // (X-Jarvis-Route `screen_control`): this app's own screens only, never
+        // while the link is stale or something else is asking on top.
+        val screenWish by chat.screenActions.collectAsState()
+        LaunchedEffect(screenWish) {
+            val actions = screenWish
+            if (actions.isEmpty()) return@LaunchedEffect
+            chat.consumeScreenActions()
+            // Atlas was away when they came: too late to move the screen now.
+            if (!ScreenAction.stillWanted(chat.screenActionsAtMs, System.nanoTime() / 1_000_000)) {
+                return@LaunchedEffect
+            }
+            val said = actions.map { what ->
+                when {
+                    JarvisRuntime.stale.value || JarvisRuntime.link.value != LinkState.CONNECTED ->
+                        "Not done: Atlas has lost the live link to the PC, so it is not touching the screen."
+                    locked -> "Not done: Atlas is locked."
+                    !window.decorView.hasWindowFocus() ->
+                        "Not done: something else is asking on top of the screen."
+                    what.action == "close" || what.action == "back" -> {
+                        val named = when (what.name) {
+                            "settings" -> Screen.SETTINGS
+                            "brain" -> Screen.BRAIN
+                            else -> null
+                        }
+                        when {
+                            what.name.isNotEmpty() && nav.current != named -> "That is not open."
+                            nav.canGoBack || onBackPressedDispatcher.hasEnabledCallbacks() -> {
+                                onBackPressedDispatcher.onBackPressed()
+                                if (what.action == "close") "Closed it." else "Went back."
+                            }
+                            else -> "You are already on the first screen."
+                        }
+                    }
+                    else -> ScreenControl.perform(window.decorView, what)
+                }
+            }
+            JarvisRuntime.setNotice(said.joinToString(" "))
         }
         // "Allow screenshots" / "block screenshots again" (X-Jarvis-Route
         // `screenshots`, ScreenshotRoute): applied to this phone's own Security

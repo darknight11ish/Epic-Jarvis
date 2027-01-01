@@ -3292,6 +3292,7 @@ NO_COMMAND_REASON = {
     "picture-conversion": ("not-a-setting",
                            "One sentence in a chat and its own approval card: there is nothing to turn on or off. The card names every picture, the exact new file, and whether the copy is lossless or lossy.", "none-needed"),
     "media-transport": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
+    "screen-control": ("not-a-setting", "Something you say when you want it done: there is nothing to turn on or off.", "none-needed"),
     "parking": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     "places": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     "thinking-levels": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),

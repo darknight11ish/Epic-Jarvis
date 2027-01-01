@@ -19,6 +19,8 @@ data class MenuState(
     val hidden: Set<String> = emptySet(),
     /** Menu ids that are folded. Independent of [hidden]: showing a menu does not unfold it. */
     val collapsed: Set<String> = emptySet(),
+    /** Menus the owner pinned to the top, newest first. */
+    val pinned: List<String> = emptyList(),
 )
 
 /** What a change did. [word] is the fixture's `result`. */
@@ -38,7 +40,14 @@ object MenuLogic {
     const val ACTION_COLLAPSE = "collapse"
     const val ACTION_EXPAND = "expand"
     const val ACTION_RESET = "reset"
-    val ACTIONS = listOf(ACTION_HIDE, ACTION_SHOW, ACTION_COLLAPSE, ACTION_EXPAND, ACTION_RESET)
+    const val ACTION_PIN = "pin"
+    const val ACTION_UNPIN = "unpin"
+    /** Opens edit mode; changes nothing stored. */
+    const val ACTION_EDIT = "edit"
+    val ACTIONS = listOf(
+        ACTION_HIDE, ACTION_SHOW, ACTION_COLLAPSE, ACTION_EXPAND, ACTION_RESET,
+        ACTION_PIN, ACTION_UNPIN, ACTION_EDIT,
+    )
 
     /** This app. The fixture also runs the desktop's cases, so every function takes an app. */
     const val PHONE = "phone"
@@ -91,7 +100,35 @@ object MenuLogic {
         val collapsed = state.collapsed.filter { id ->
             byId[id]?.let { it.collapse && has(it, app) } == true
         }.toSet()
-        return MenuState(hidden, collapsed)
+        val clean = MenuState(hidden, collapsed)
+        val pinned = state.pinned.distinct().filter { id ->
+            byId[id]?.let { pinnable(it) && has(it, app) } == true && !isHidden(clean, id)
+        }
+        return clean.copy(pinned = pinned)
+    }
+
+    /** Only something that can be hidden AND has a place on a page. */
+    fun pinnable(m: MenuCatalog.Menu): Boolean =
+        m.hide && m.kind in setOf("card", "plate", "row")
+
+    private fun dropHiddenPins(state: MenuState): MenuState =
+        state.copy(pinned = state.pinned.filterNot { isHidden(state, it) })
+
+    fun pin(state: MenuState, id: String, app: String? = PHONE): Pair<MenuState, MenuResult> {
+        if (isGroupId(id)) {
+            return state to if (members(id, app).isEmpty()) MenuResult.UNKNOWN else MenuResult.CANNOT
+        }
+        val m = byId[id]
+        if (m == null || !has(m, app)) return state to MenuResult.UNKNOWN
+        if (!pinnable(m)) return state to MenuResult.CANNOT
+        val shown = if (isHidden(state, id)) show(state, id, app).first else state
+        return shown.copy(pinned = listOf(id) + shown.pinned.filterNot { it == id }) to MenuResult.OK
+    }
+
+    fun unpin(state: MenuState, id: String, app: String? = PHONE): Pair<MenuState, MenuResult> {
+        val m = byId[id]
+        if (m == null || !has(m, app)) return state to MenuResult.UNKNOWN
+        return state.copy(pinned = state.pinned.filterNot { it == id }) to MenuResult.OK
     }
 
     /**
@@ -138,12 +175,12 @@ object MenuLogic {
         if (isGroupId(id)) {
             if (members(id, app).isEmpty()) return state to MenuResult.UNKNOWN
             val hidden = state.hidden - members(id, null).toSet() + id
-            return state.copy(hidden = hidden) to MenuResult.OK
+            return dropHiddenPins(state.copy(hidden = hidden)) to MenuResult.OK
         }
         val m = byId[id]
         if (m == null || !has(m, app)) return state to MenuResult.UNKNOWN
         if (!m.hide) return state to MenuResult.NEVER
-        return state.copy(hidden = state.hidden + id) to MenuResult.OK
+        return dropHiddenPins(state.copy(hidden = state.hidden + id)) to MenuResult.OK
     }
 
     /**
@@ -197,7 +234,9 @@ object MenuLogic {
         return state.copy(collapsed = state.collapsed - id) to MenuResult.OK
     }
 
-    fun reset(): Pair<MenuState, MenuResult> = MenuState() to MenuResult.OK
+    /** Shows and unfolds everything; pins stay. */
+    fun reset(state: MenuState = MenuState()): Pair<MenuState, MenuResult> =
+        MenuState(pinned = state.pinned) to MenuResult.OK
 
     fun apply(state: MenuState, action: String, id: String, app: String? = PHONE): Pair<MenuState, MenuResult> =
         when (action) {
@@ -205,7 +244,10 @@ object MenuLogic {
             ACTION_SHOW -> show(state, id, app)
             ACTION_COLLAPSE -> collapse(state, id, app)
             ACTION_EXPAND -> expand(state, id, app)
-            ACTION_RESET -> reset()
+            ACTION_RESET -> reset(state)
+            ACTION_PIN -> pin(state, id, app)
+            ACTION_UNPIN -> unpin(state, id, app)
+            ACTION_EDIT -> state to MenuResult.OK
             else -> state to MenuResult.UNKNOWN
         }
 
@@ -224,6 +266,8 @@ object MenuLogic {
 data class MenuView(
     val state: MenuState = MenuState(),
     val visit: Set<String> = emptySet(),
+    /** Edit mode is on: cards show Pin and Hide. Never stored. */
+    val editing: Boolean = false,
 ) {
     /** Draw this menu? */
     fun shows(id: String): Boolean = !MenuLogic.isHidden(state, id, visit)

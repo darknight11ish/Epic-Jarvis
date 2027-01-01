@@ -186,10 +186,10 @@ check("the fallback actually reaches a loud syllable", () => {
 
 /* ── 3. Control: the wiring exists ───────────────────────────────────────── */
 
-check("CONTROL: the reactor consumes the envelope", () => {
+check("nothing moves or brightens the face with the voice", () => {
   const css = readFileSync(join(SRC, "style.css"), "utf8");
-  assert.match(css, /--voice-scale/, "nothing scales with the voice");
-  assert.match(css, /--voice-lift/, "nothing brightens with the voice");
+  assert.doesNotMatch(css, /var\(--voice-scale/, "something scales with the voice again");
+  assert.doesNotMatch(css, /var\(--voice-lift/, "something brightens with the voice again");
 });
 
 check("CONTROL: something sets the mode from the link", () => {

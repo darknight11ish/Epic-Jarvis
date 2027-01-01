@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 215 rows from features/features.json.
+The owner's feature list, as data: 216 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 213ade26ffb89202e3e5fbb564ed8dc61e3d00e2ea679ed3327eef250c3971b4); the apps' Features pages read their own
+`features/features.json` (sha256 927a356768627c096b0273bdf39274b1cb38e5e12de1323ff0b4ad4de3e57050); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "213ade26ffb89202e3e5fbb564ed8dc61e3d00e2ea679ed3327eef250c3971b4"
+SOURCE_SHA256 = "927a356768627c096b0273bdf39274b1cb38e5e12de1323ff0b4ad4de3e57050"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1750,6 +1750,18 @@ FEATURES = (
         "surface": "both",
         "aliases": ["setup questionnaire", "first-time setup"],
         "covers": ["settings.setup-questionnaire"],
+    },
+    {
+        "id": "screen-control",
+        "group": "The PC itself",
+        "title": "Work Atlas's own screens by voice or chat",
+        "what": "Say close that, go back, scroll down, type and some words, or press and a button's name, and Atlas does it on its own screens.",
+        "where": "Type it or say it in chat or Atlas Live, on the PC or the phone. For example: scroll down; type buy oat milk; press History.",
+        "asks": "No card. It never taps an approval, sends, deletes or saves, and typed words are not sent until you send them.",
+        "limit": "Only Atlas's own screens, and only ordinary buttons, tabs and some text boxes. Not the HUD, widget or floating face, never another program, and not while the link to the PC is lost.",
+        "surface": "both",
+        "aliases": ["close that", "scroll down", "type into the box", "control atlas by voice"],
+        "covers": [],
     },
     {
         "id": "menu-visibility",

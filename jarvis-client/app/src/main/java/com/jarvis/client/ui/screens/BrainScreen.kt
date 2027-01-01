@@ -91,6 +91,7 @@ import com.jarvis.client.ui.parts.ageText
 import com.jarvis.client.ui.parts.liveStatus
 import com.jarvis.client.ui.parts.pressable
 import com.jarvis.client.ui.parts.rememberTickingNow
+import com.jarvis.client.ui.MenuPlaces
 import com.jarvis.client.ui.parts.scrollToKey
 import com.jarvis.client.ui.theme.LocalChrome
 import com.jarvis.client.ui.theme.LocalMotion
@@ -615,6 +616,20 @@ fun BrainScreen(
             // now keeps the last latch it saw, with its age, and says in
             // amber that it could not check.
             val rush = rushOf(brain.contentRisk)
+            // Edit mode: pin, hide, and the way back (the rush latch below stays put).
+            item(key = plateKeyAt("edit-menus")) {
+                EditBlock(
+                    menus,
+                    onThisScreen = { id -> MenuPlaces.BRAIN.containsValue(id) },
+                    onJump = { id ->
+                        val key = MenuPlaces.BRAIN.entries.firstOrNull { it.value == id }?.key
+                        if (key != null) {
+                            openFor(key)
+                            jumpTo = key
+                        }
+                    },
+                )
+            }
             val riskFailed = brain.contentRiskRead as? SectionRead.Failed
             if (rush != null || riskFailed != null) {
                 item(key = plateKeyAt("rush")) {
