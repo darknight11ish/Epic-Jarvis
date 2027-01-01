@@ -56,9 +56,11 @@ object TextManyRun {
     }
 
     /** "Don't send": the list is thrown away and the PC is told. */
-    fun decline() {
+    fun decline(context: Context) {
         val s = _state.value ?: return
         if (!s.waiting) return
+        // Marked used, so a replayed event cannot bring a refused list back.
+        TextManyUsed(context).mark(s.request.id)
         _state.value = null
         reply(s.request.id, TextMany.RECEIPT_REFUSED, TextMany.DECLINED)
     }

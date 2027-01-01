@@ -148,7 +148,7 @@ class TextManyActivity : FragmentActivity() {
             if (problem.isNotBlank()) Text(problem, color = MaterialTheme.colorScheme.error)
             if (!revealed) {
                 Button(onClick = { reveal() }) { Text("Show the names") }
-                OutlinedButton(onClick = { TextManyRun.decline(); finish() }) { Text("Don't send") }
+                OutlinedButton(onClick = { TextManyRun.decline(this@TextManyActivity); finish() }) { Text("Don't send") }
                 return@Column
             }
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
@@ -201,12 +201,15 @@ class TextManyActivity : FragmentActivity() {
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(TextMany.sendLabel(chosen.size)) }
                     OutlinedButton(
-                        onClick = { TextManyRun.decline(); finish() },
+                        onClick = { TextManyRun.decline(this@TextManyActivity); finish() },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Don't send") }
                 }
-                s.sending -> Button(onClick = { TextManyRun.stop() }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Stop sending")
+                s.sending -> {
+                    Text("Leaving this screen also stops the rest.", color = ink)
+                    Button(onClick = { TextManyRun.stop() }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Stop sending")
+                    }
                 }
                 else -> {
                     if (s.note.isNotBlank()) Text(s.note, color = ink)
