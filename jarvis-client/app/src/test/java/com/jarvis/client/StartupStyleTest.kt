@@ -49,6 +49,14 @@ class StartupStyleTest {
         )
     }
 
+    @Test
+    fun `the idle face does not cancel the animation's request for a fast screen`() {
+        val asks = com.jarvis.client.platform.RateRequests()
+        assertEquals(true, asks.set("startup", true))
+        assertEquals(true, asks.set("face", false))
+        assertEquals(false, asks.set("startup", false))
+    }
+
     /** Loading does not wait for it: the runtime starts first, and the drawing asks it for nothing. */
     @Test
     fun `nothing waits for the animation`() {

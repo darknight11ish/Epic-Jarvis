@@ -25,6 +25,11 @@ function theme() {
     if (["deep-space", "paper", "high-contrast"].includes(t)) {
       document.documentElement.setAttribute("data-theme", t);
     }
+    // The owner's own accent, as the other windows last worked it out.
+    const kept = JSON.parse(localStorage.getItem("jarvis.splashAccent") || "null");
+    if (kept && kept.theme === (t || "deep-space") && typeof kept.accent === "string") {
+      document.documentElement.style.setProperty("--accent", kept.accent);
+    }
   } catch {
     /* no storage: the default theme */
   }
@@ -137,7 +142,9 @@ async function play() {
   draw(0.6);
   draw(0);
   box.classList.add("on");
-  await win?.show();
+  // Not window.show(): that would take the keyboard from whatever the owner is
+  // typing in. Rust sees this title and shows the window without activating it.
+  document.title = "atlas-splash-show";
   requestAnimationFrame(() => requestAnimationFrame(() => run(ms, draw, close)));
 }
 

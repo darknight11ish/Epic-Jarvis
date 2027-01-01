@@ -1346,7 +1346,11 @@ function paintAppearance() {
   // theme is what gets measured.
   for (const name of appearanceProps) root.style.removeProperty(name);
   appearanceProps = [];
-  if (!appearanceColours || !Object.keys(appearanceColours).length) return;
+  if (!appearanceColours || !Object.keys(appearanceColours).length) {
+    // Read and empty (not merely unread): the owner has bound no colours.
+    if (appearanceColours) keepSplashAccent("", null);
+    return;
+  }
   const style = getComputedStyle(root);
   const surface = parseColour(style.getPropertyValue("--surface-1")) || [10, 17, 25, 1];
   const theme = root.getAttribute("data-theme") || THEMES[0];
@@ -1361,6 +1365,17 @@ function paintAppearance() {
   for (const [name, value] of Object.entries(props)) {
     root.style.setProperty(name, value);
     appearanceProps.push(name);
+  }
+  keepSplashAccent(theme, props["--accent"]);
+}
+
+/** The start-up animation cannot ask for colours, so it reads this copy (splash.js). */
+function keepSplashAccent(theme, accent) {
+  try {
+    if (accent) localStorage.setItem("jarvis.splashAccent", JSON.stringify({ theme, accent }));
+    else localStorage.removeItem("jarvis.splashAccent");
+  } catch (error) {
+    /* the splash then uses the theme's own colour */
   }
 }
 

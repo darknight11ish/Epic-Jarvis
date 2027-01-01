@@ -1471,9 +1471,25 @@ pub fn show_onboarding(app: &AppHandle) -> Result<(), String> {
 
 pub const SPLASH_LABEL: &str = "splash";
 
+/// Puts a window on screen without giving it the keyboard. Tauri's `show()`
+/// activates a window that was built hidden, whatever `focused(false)` said
+/// (tao drops the flag once the window is made).
+fn show_without_focus(window: &tauri::WebviewWindow) {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_SHOWNOACTIVATE};
+        if let Ok(hwnd) = window.hwnd() {
+            // SAFETY: `hwnd` is this app's own window, read from Tauri just now.
+            unsafe { ShowWindow(hwnd.0 as _, SW_SHOWNOACTIVATE) };
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = window.show();
+}
+
 /// The start-up animation (the owner, 2026-12-31). Made HIDDEN and never
-/// focused: `splash.js` shows it only if it has something to play, and closes
-/// it when it ends (3 s at its usual speed, 3.6 s at the slowest). Nothing else
+/// focused: `splash.js` asks for it to be shown (by its title) only if it has
+/// something to play, and closes it when it ends (3 s at its usual speed, 3.6 s at the slowest). Nothing else
 /// waits for it: this returns as soon as the window is made, and the page loads
 /// on its own. The thread is the net for a page that never runs: the window
 /// cannot be left behind.
@@ -1496,6 +1512,14 @@ pub fn show_splash(app: &AppHandle) -> Result<(), String> {
     .shadow(false)
     .focused(false)
     .visible(false)
+    // Known before the page runs: the watcher that tells the other windows
+    // starts later (music.rs).
+    .initialization_script(crate::music::energy_script(crate::music::battery_saver()))
+    .on_document_title_changed(|window, title| {
+        if title == "atlas-splash-show" {
+            show_without_focus(&window);
+        }
+    })
     .build()
     .map_err(|e| format!("unable to open the start-up animation: {e}"))?;
     std::thread::spawn(move || {

@@ -49,7 +49,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.R
 import com.jarvis.client.platform.DisplayRate
@@ -88,7 +87,6 @@ fun StartupAnimation(style: StartupStyle, speed: Float, colour: StartupColour, o
     var t by remember { mutableFloatStateOf(0f) }
     val done by rememberUpdatedState(onDone)
     val context = LocalContext.current
-    val view = LocalView.current
     val ms = StartupStyle.durationMs(speed)
     // This start's colour, picked once and remembered for next time.
     val turn = remember {
@@ -102,8 +100,10 @@ fun StartupAnimation(style: StartupStyle, speed: Float, colour: StartupColour, o
     DisposableEffect(Unit) {
         val activity = context as? Activity
         val fast = activity != null && !DisplayRate.constrained(context)
-        if (fast) DisplayRate.setHigh(activity!!, view, true)
-        onDispose { if (fast) DisplayRate.setHigh(activity!!, view, false) }
+        // The window's own view, the one the face asks through too.
+        val root = activity?.window?.peekDecorView()
+        if (fast) DisplayRate.setHigh(activity!!, root, true, "startup")
+        onDispose { if (fast) DisplayRate.setHigh(activity!!, root, false, "startup") }
     }
     var art by remember { mutableStateOf<RibbonArt?>(null) }
     val side = minOf(LocalConfiguration.current.screenWidthDp, LocalConfiguration.current.screenHeightDp)

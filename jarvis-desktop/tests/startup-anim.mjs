@@ -67,6 +67,15 @@ for (const page of ["../src/splash.js", "../src/startup-anim.js"]) {
   assert.doesNotMatch(read(page), /\binvoke\(|\blisten\(|\bemit\(|fetch\(/, page);
 }
 const cap = JSON.parse(read("../src-tauri/capabilities/splash.json"));
-assert.deepEqual(cap.permissions, ["core:window:allow-show", "core:window:allow-close"]);
+assert.deepEqual(cap.permissions, ["core:window:allow-close"]);
+
+// It never takes the keyboard, sits under no Windows Hello prompt, knows the
+// battery saver from the start, and wears the owner's own accent.
+assert.doesNotMatch(read("../src/splash.js"), /win\??\.show\(\)/);
+assert.match(read("../src-tauri/src/windows.rs"), /ShowWindow\(hwnd\.0 as _, SW_SHOWNOACTIVATE\)/);
+assert.match(read("../src-tauri/src/windows.rs"), /initialization_script\(crate::music::energy_script/);
+assert.match(read("../src-tauri/src/lock.rs"), /get_webview_window\(crate::windows::SPLASH_LABEL\)/);
+assert.match(read("../src/jarvis-link.js"), /jarvis\.splashAccent/);
+assert.match(read("../src/splash.js"), /jarvis\.splashAccent/);
 
 console.log("startup-anim: choices kept, clock-based timing, and nothing waits for it");

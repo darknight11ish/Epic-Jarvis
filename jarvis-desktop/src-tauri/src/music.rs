@@ -226,7 +226,7 @@ fn playing() -> bool {
 const ENERGY_EVERY: Duration = Duration::from_secs(20);
 
 /// What a page is told: motion.js reads this to hold animations to 60 a second.
-fn energy_script(saver: bool) -> String {
+pub(crate) fn energy_script(saver: bool) -> String {
     format!(
         "window.__atlasEnergySaver = {saver}; window.dispatchEvent(new Event(\"atlas-motion\"));"
     )
@@ -254,7 +254,7 @@ pub fn spawn_energy_watch(app: tauri::AppHandle) {
 
 /// Windows' battery saver: the characters rest with the rest of the PC.
 #[cfg(windows)]
-fn battery_saver() -> bool {
+pub(crate) fn battery_saver() -> bool {
     use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
     let mut s: SYSTEM_POWER_STATUS = unsafe { std::mem::zeroed() };
     // SAFETY: `s` is a valid, writable SYSTEM_POWER_STATUS for the call.
@@ -262,7 +262,7 @@ fn battery_saver() -> bool {
 }
 
 #[cfg(not(windows))]
-fn battery_saver() -> bool {
+pub(crate) fn battery_saver() -> bool {
     false
 }
 

@@ -669,6 +669,10 @@ async fn ask(app: &AppHandle, asker: &Asker, message: String) -> Outcome {
         .as_deref()
         .and_then(Covered::from_label)
         .is_some();
+    // The start-up animation stays above other windows: never over Windows Hello.
+    if let Some(splash) = app.get_webview_window(crate::windows::SPLASH_LABEL) {
+        let _ = splash.close();
+    }
     let outcome = {
         let _one = state.prompt.lock().await;
         if inside {

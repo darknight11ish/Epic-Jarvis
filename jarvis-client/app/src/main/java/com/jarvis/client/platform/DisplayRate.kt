@@ -42,6 +42,17 @@ import kotlin.math.roundToInt
  * thermal throttling ignores all of it — and there is no API that reports why
  * a request was refused. So this asks, then reports what happened.
  */
+/** Who is asking for the fastest rate: it is held while any one of them is. */
+class RateRequests {
+    private val asking = mutableSetOf<String>()
+
+    /** Records [who]'s answer; returns whether anyone is asking now. */
+    fun set(who: String, high: Boolean): Boolean {
+        if (high) asking.add(who) else asking.remove(who)
+        return asking.isNotEmpty()
+    }
+}
+
 object DisplayRate {
 
     private val _panelHz = MutableStateFlow(0f)
@@ -73,6 +84,7 @@ object DisplayRate {
      */
     /** True while Battery Saver or heat asks for less than the pick. */
     private var heldBack = false
+    private val asks = RateRequests()
 
     private val _chosenHz = MutableStateFlow<Float?>(null)
     val chosenHz: StateFlow<Float?> = _chosenHz.asStateFlow()
@@ -243,11 +255,14 @@ object DisplayRate {
      * was never in force. Handing the choice back to the phone (null) restores
      * this behaviour exactly as it was.
      */
-    fun setHigh(activity: Activity, view: View?, high: Boolean) {
+    fun setHigh(activity: Activity, view: View?, high: Boolean, who: String = "face") {
+        // Each asker has its own say: one saying "no" (the idle face) must not
+        // cancel another's "yes" (the start-up animation).
+        val anyone = asks.set(who, high)
         if (_chosenHz.value != null) return
         val best = bestHz
         if (best <= 0f) return
-        val want = if (high) best else 0f
+        val want = if (anyone) best else 0f
         if (_requestedHz.value == want) return
         _requestedHz.value = want
 
@@ -258,7 +273,7 @@ object DisplayRate {
                     // Int, and Kotlin does not widen one to the other. Caught
                     // by reading, not by a compiler - there is none on this
                     // branch.
-                    if (high) best else View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT.toFloat()
+                    if (anyone) best else View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT.toFloat()
             }.onFailure { Log.w(TAG, "setRequestedFrameRate refused", it) }
             return
         }
