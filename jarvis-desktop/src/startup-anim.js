@@ -23,6 +23,15 @@ export const STARTUP_LABELS = Object.freeze({
 export const STARTUP_BASE_MS = 900;
 export const SPEED_MIN = 0.25;
 export const SPEED_MAX = 2;
+/** Where the picture is finished and the fade begins: it holds here until Atlas is ready. */
+export const HOLD_AT = 0.88;
+/** The longest it waits for Atlas to be ready (the PC program off or slow). */
+export const GIVE_UP_MS = 6000;
+/** The share of the whole after `dt` more ms: it stops at HOLD_AT while not `ready`. */
+export function advance(share, dt, ms, ready) {
+  const next = Math.min(1, share + dt / ms);
+  return ready || share > HOLD_AT ? next : Math.min(next, HOLD_AT);
+}
 /** The speed each picture plays at until the owner picks one. */
 export const themeSpeed = (style) => (style === "ribbon" ? 0.3 : 0.5);
 /** What "slower" and "faster" step through, and the chat's ids for them. */

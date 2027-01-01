@@ -1,0 +1,1 @@
+- **The start-up animation now waits for Atlas.** It starts the moment you open the app and stays, still, on the finished picture until Atlas is ready (six seconds at most, so a PC that is off never hangs it). If Atlas is ready sooner, it plays to the end and goes straight in. Click or tap still skips. PC and phone.

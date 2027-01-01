@@ -6816,7 +6816,12 @@ class MainActivity : FragmentActivity() {
                     startupPending.value = false
                 } else {
                     val speed = com.jarvis.client.ui.theme.StartupStyle.speed(look.startupSpeed, style)
-                    com.jarvis.client.ui.StartupAnimation(style, speed, look.startupColour) {
+                    // Ready: the first screen has something real on it - the
+                    // PC's first status, or a screen that needs none (the lock,
+                    // pairing, "Just this phone").
+                    val firstStatus by JarvisRuntime.status.collectAsState()
+                    val ready = !paired || locked || firstStatus != null
+                    com.jarvis.client.ui.StartupAnimation(style, speed, look.startupColour, ready) {
                         startupPending.value = false
                     }
                 }

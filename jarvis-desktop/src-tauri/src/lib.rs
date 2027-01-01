@@ -263,6 +263,7 @@ pub mod windows;
 #[cfg(windows)]
 pub mod winrt_toast;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use tauri::{AppHandle, Emitter, Manager};
@@ -272,6 +273,8 @@ use tokio::sync::Notify;
 pub const QUICKBAR_LABEL: &str = "quickbar";
 /// Label of the full HUD window.
 pub const HUD_LABEL: &str = "hud";
+/// Set once the main screen's page has loaded; the start-up animation reads it.
+static HUD_LOADED: AtomicBool = AtomicBool::new(false);
 /// Label of the always-on-desktop widget.
 pub const WIDGET_LABEL: &str = windows::WIDGET_LABEL;
 
@@ -2492,6 +2495,9 @@ pub fn run() {
         if webview.label() != HUD_LABEL && !crate::chat_windows::is_chat_window(webview.label()) {
             return;
         }
+        if webview.label() == HUD_LABEL {
+            HUD_LOADED.store(true, Ordering::Relaxed);
+        }
         let app = webview.app_handle();
         // Re-sends the base and token whenever the page's differ - not only
         // when it has no base, which it always has. See `configure_hud`.
@@ -2575,7 +2581,16 @@ pub fn run() {
             // after a crash, which uses the same flag). A failure is only
             // logged: it is decoration.
             if !autostart::launched_at_login() {
-                if let Err(err) = windows::show_splash(&handle) {
+                // "Loaded": the main screen's page is in and the PC has
+                // answered with its first word.
+                let app = handle.clone();
+                let ready = move || {
+                    HUD_LOADED.load(Ordering::Relaxed)
+                        && app
+                            .try_state::<stream::StreamState>()
+                            .is_some_and(|s| s.link().connected)
+                };
+                if let Err(err) = windows::show_splash(&handle, ready) {
                     logfile::log(&format!("[jarvis] {err}"));
                 }
             }
