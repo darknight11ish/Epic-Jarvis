@@ -1986,6 +1986,9 @@ SHIPPED = (
     # jarvis_quick.py and jarvis_feature_guide.py; no patch.
     "jarvis_self_catalogue.py",
     "jarvis_self_catalogue_data.py",
+    # "What can't you do yet?" - Atlas tries its own example sentences after an
+    # update (jarvis_ability_check.py, 2026-12-31). No patch.
+    "jarvis_ability_check.py",
     # The phone's app allow-list, managed (jarvis_phone_apps.py, 2026-11-02;
     # JARVIS-API section 176): reads and writes ONE table of the owner's
     # settings file, [phone_apps], one line at a time - card first, through
