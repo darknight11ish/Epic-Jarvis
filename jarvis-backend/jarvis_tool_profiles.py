@@ -2341,7 +2341,7 @@ PROFILES: dict = {
         "combines": {
             "send_text_message": "A text to one person keeps its own tool and card.",
         },
-        "tier": "switchable",
+        "tier": "always-available",
         "enable_hint": "It is in the shipped [tools].enabled list.",
         "sources": [AGENT, ASKS_FIRST],
     },
