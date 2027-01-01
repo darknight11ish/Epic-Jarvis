@@ -2429,6 +2429,7 @@ SHIPPED = (
     "jarvis_homework.py",
     "jarvis_task_limits.py",  # what Atlas expects of a coding task, and what a check really proved (2026-12-21)
     "jarvis_code_box.py",    # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14)
+    "jarvis_fix_loop.py",    # the careful loop around Atlas's own fix jobs: syntax check, three tries, project notebook, trial record (2026-12-30)
     "jarvis_answer_buttons.py",   # buttons inside answers: choices, a number slider or a Do it button, read from the answer's end; a button only types words (2026-12-12)
     "jarvis_outside_log.py",   # What left this PC: a socket hook that lists every outside connection - when, which feature, which service, how big; never content, kept on this PC (2026-12-21)
     "jarvis_voice_fixes.py",   # Tap-to-fix for dictation: the owner's words and learned word fixes, encrypted on this PC (2026-12-22)

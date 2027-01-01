@@ -679,7 +679,7 @@ def t_the_push_card_shows_checks_files_commits_and_the_exact_command():
             ("branch --show-current", (0, BRANCH + "\n", "")),
             ("status --porcelain", (0, "", "")),
             ("log --oneline", (0, "abc1234 the fix\n" + "def5678 a test\n", "")),
-            ("diff --name-only", (0, "backend/jarvis_github.py\nREADME.md\n", "")),
+            ("diff --name-only", (0, "backend/jarvis_agent.py\nREADME.md\n", "")),
         ])
         push = GH.plan_fix_and_push({"repo": REPO_NAME, "number": PR_NUMBER,
                                      "stage": "push", "worktree": target},
@@ -689,7 +689,7 @@ def t_the_push_card_shows_checks_files_commits_and_the_exact_command():
         check("the push card names the exact command", command in text, text)
         check("... and the commits that will go", "abc1234 the fix" in text
               and "def5678 a test" in text, text)
-        check("... and the changed files", "backend/jarvis_github.py" in text
+        check("... and the changed files", "backend/jarvis_agent.py" in text
               and "README.md" in text, text)
         check("... and the failing check recorded by prepare",
               "rust" in text and "failure" in text, text)

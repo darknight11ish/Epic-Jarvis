@@ -43,7 +43,11 @@ os.environ["GIT_CONFIG_NOSYSTEM"] = "1"
 import jarvis_github as GH  # noqa: E402
 import jarvis_code_box  # noqa: E402
 
-jarvis_code_box.mode = lambda: "off"
+jarvis_code_box.mode = lambda: "box_when_ready"
+jarvis_code_box.readiness = lambda tag=None: jarvis_code_box.Ready(True)
+import jarvis_fix_loop  # noqa: E402
+
+jarvis_fix_loop.record_path = lambda: Path(tempfile.gettempdir()) / "jarvis-batch-trials.json"
 import jarvis_agent as AG  # noqa: E402
 import jarvis_trusted  # noqa: E402
 
@@ -57,6 +61,17 @@ def check(name, cond, detail=""):
     (PASSED if cond else FAILED).append(name)
     print(f"{'ok   ' if cond else 'FAIL '} {name}"
           + (f"\n        {detail}" if detail and not cond else ""))
+
+
+def boxed_runner(argv, *, cwd, env, timeout):
+    """Stands in for `docker run`: the batch's checks only run in the locked box
+    (2026-12-30), so run the command the box was given, on the same throwaway
+    copy it would have mounted. CI has no box image."""
+    assert argv[:2] == ["docker", "run"], argv
+    inner = argv[argv.index(jarvis_code_box.test_image()) + 1:]
+    return GH._default_runner(
+        [sys.executable if a == "python3" else a for a in inner],
+        cwd=cwd, env=GH._check_env(), timeout=timeout)
 
 
 def git(args, cwd=None):
@@ -111,7 +126,8 @@ class Hub:
                 "base": {"ref": "main"}}
         self.main = git(["rev-parse", "refs/heads/main"], cwd=self.bare)
         with open(os.environ["GIT_CONFIG_GLOBAL"], "a", encoding="utf-8") as fh:
-            fh.write(f'[url "{self.bare}"]\n\tinsteadOf = '
+            # Forward slashes: git reads a backslash in its config as an escape.
+            fh.write(f'[url "{Path(self.bare).as_posix()}"]\n\tinsteadOf = '
                      f"https://github.com/{self.repo}.git\n")
         self.sent = []
 
@@ -148,7 +164,8 @@ class Hub:
                                fetch=self.fetch)
 
     def run(self, request):
-        return GH.run(request, approved=True, fetch=self.fetch)
+        return GH.run(request, approved=True, fetch=self.fetch,
+                      runner=boxed_runner)
 
 
 def t_one_card_and_a_clean_batch():

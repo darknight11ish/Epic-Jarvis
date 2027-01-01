@@ -39,6 +39,18 @@ class StartupStyleTest {
     }
 
     @Test
+    fun `it holds on the finished picture until the app is ready`() {
+        var share = 0f
+        repeat(500) { share = StartupStyle.advance(share, 10f, 3000, false) }
+        assertEquals(StartupStyle.HOLD_AT, share)
+        assertEquals(1f, RibbonFrame.at(share).alpha)
+        repeat(50) { share = StartupStyle.advance(share, 10f, 3000, true) }
+        assertEquals(1f, share)
+        // Ready early: nothing stops it.
+        assertEquals(0.5f, StartupStyle.advance(0.4f, 300f, 3000, true), 0.001f)
+    }
+
+    @Test
     fun `asking reaches every choice`() {
         assertEquals(StartupStyle.entries.map { it.id }, AppSettingRoute.PHONE_KEYS["startup_animation"])
         assertEquals(StartupColour.entries.map { it.id }, AppSettingRoute.PHONE_KEYS["startup_colour"])

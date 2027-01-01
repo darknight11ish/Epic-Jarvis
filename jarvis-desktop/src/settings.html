@@ -3499,9 +3499,9 @@
           <span class="label" id="startup-anim-label">Start-up animation</span>
           <div class="choices" id="startup-anim" role="group" aria-labelledby="startup-anim-label"></div>
           <p class="note">
-            Plays when Atlas opens, while everything loads behind it. Click or tap to
-            skip. Stays off when this device asks for less motion. Or ask Atlas: "turn
-            off the startup animation".
+            Plays when Atlas opens, and waits on the finished picture until Atlas is
+            ready. Click or tap to skip. Stays off when this device asks for less
+            motion. Or ask Atlas: "turn off the startup animation".
           </p>
           <span class="label" id="startup-colour-label">Start-up colour</span>
           <div class="choices" id="startup-colour" role="group" aria-labelledby="startup-colour-label"></div>
@@ -4852,6 +4852,7 @@
         <div class="block" id="roadmap">
           <h3 class="subhead" id="rm-title">Work in progress and ideas</h3>
           <p class="note">From your copy of the repository. To change it, tell Atlas: "add an idea to the roadmap: ..." or "mark ... done". A card comes first.</p>
+          <div class="row as-filters" id="rm-topics" role="group" aria-label="Topic" hidden></div>
           <div id="rm-rows"></div>
           <p class="status" id="rm-status" role="status"></p>
         </div>

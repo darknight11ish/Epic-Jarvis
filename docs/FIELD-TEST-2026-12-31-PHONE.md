@@ -26,4 +26,19 @@ A real OnePlus phone (Android 15, app 0.2.8281) talking to the real PC. Speech c
 
 ## Not tried
 
-Lock screen, picture-in-picture, assistant button, messages, contacts, calls, notification reading, health data.
+Lock screen, messages, contacts, calls, notification reading, health data.
+
+## Later the same day
+
+- history: searched, pinned and opened past chats; an incognito chat was not kept.
+- web search and quiz: a search answered with sources; the quiz asked first.
+- settings by chat: some changes worked (face, talking speed, size), several were not understood.
+- attention budget and Modes: a button sat off the screen; Modes showed a bare "End".
+- live: "turn off the floating picture" worked by voice; speaking over a long answer did nothing (the setting was not checked).
+- updates: an update started from the phone left the PC's Atlas half set up until it was reopened.
+
+## A Pixel 11 (Android 17, app 0.2.8332), the same night
+
+- connection: the local network permission was granted and the app reached the PC. Passed.
+- notifications: Android marked the Live Update, but no chip showed in the status bar. Partly.
+- power button: holding it only opened the app. Changed since; not retested.

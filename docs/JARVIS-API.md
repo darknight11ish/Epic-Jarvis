@@ -1029,7 +1029,8 @@ never one round each box, and none where a face is shown (nothing is drawn on or
 `"pleiades"` or `"off"`; **`startup_colour`**, `"theme"` or `"change"` (a new colour each start); and
 **`startup_speed`**, `"x025"`, `"x030"`, `"x050"`, `"x075"`, `"x100"`, `"x125"`, `"x150"`, `"x175"`,
 `"x200"`, `"faster"`, `"slower"` or `"default"`. On both apps: the picture that plays when the app
-opens while everything loads behind it. Each app keeps its own; it stays off under reduced motion.
+opens while everything loads behind it; the finished picture holds still until the app is ready
+(six seconds at most). Each app keeps its own; it stays off under reduced motion.
 **`toggle_style`** (2026-12-20), on both apps: `"importance"` (the default), `"charge"`,
 `"drop"` or `"plain"` - how switches move ("make my switches plain", "use the sparks
 everywhere", "turn off switch animations" means `"plain"`). Each app keeps its own: the
@@ -41090,7 +41091,8 @@ range; `search` takes the copy, `query` and an optional `path`; `write` and
 field is refused, so a decoy cannot ride along. A mapping of the arguments
 (tests and direct callers) goes through the same target and field checks. The
 existing guardrails are unchanged: Lockdown refuses everything, a check card
-that would run outside the locked box is refused, a change to an existing test
+that would run outside the locked box is refused (and since 2026-12-30 the check
+stage itself never plans one: no box, no run), a change to an existing test
 in Atlas's own repository is refused and noted (the test/CI guard does not yet
 cover another repository - audit M-6), and a merge, comment or any non-fix
 action is refused.
@@ -48859,8 +48861,13 @@ behind the pairing token and origin checks.
             "asked": "...", "stands": "...", "decisions": ["..."],
             "links": [{"label": "...", "url": "https://..."}],
             "attachments": [{"name": "shot.png", "kind": "picture"}],
-            "pending": false}]}
+            "pending": false, "topic": "life"}],
+ "topics": [{"id": "life", "label": "Everyday life"}]}
 ```
+
+`topics` (added 2027-01-01) are the Roadmap screen's topic buttons, only the ones
+in use, in order; each idea's `topic` is one of their ids, worked out from its
+`area`. Both apps add their own "All" and the counts.
 
 With no copy of the repository: `{"ok": false, "ideas": [], "error": "<plain words>"}`.
 `kind` is `picture`, `text`, `doc` or `file`. `pending` means an edit Atlas

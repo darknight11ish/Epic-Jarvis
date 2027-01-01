@@ -30,6 +30,22 @@ class RoadmapTest {
     }
 
     @Test
+    fun topicButtonsNarrowTheIdeas() {
+        val got = Roadmap.read(
+            obj(
+                """{"statuses": [{"id": "idea", "label": "Ideas"}],
+                    "topics": [{"id": "chat", "label": "Chat and voice"}],
+                    "ideas": [{"slug": "a", "status": "idea", "topic": "chat"},
+                              {"slug": "b", "status": "idea", "topic": "phone"}]}""",
+            ),
+        )!!
+        assertEquals(listOf("All (2)", "Chat and voice (1)"), got.choices().map { it.label })
+        assertEquals(listOf("a"), got.inTopic("chat").flatMap { it.ideas }.map { it.slug })
+        assertEquals(2, got.inTopic("").flatMap { it.ideas }.size)
+        assertTrue(Roadmap.read(obj(view))!!.choices().isEmpty())
+    }
+
+    @Test
     fun anAnswerThatIsNotTheListIsNothing() {
         assertNull(Roadmap.read(obj("""{"ok": true}""")))
     }

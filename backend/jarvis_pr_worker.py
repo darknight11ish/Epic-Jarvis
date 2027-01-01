@@ -133,6 +133,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 import jarvis_child_env
+import jarvis_fix_loop
 import jarvis_task_limits
 
 SECTION = "pr_worker"
@@ -1050,6 +1051,44 @@ def read_pr(repo: str, number, *, fetch: Callable, token: str) -> tuple:
 #   Acting: merge a ready one, try to fix a failing one
 # --------------------------------------------------------------------------
 
+def protected_merge_refusal(repo: str, doc: dict, *, fetch: Callable) -> str:
+    """Why this pull request of Atlas's own project never merges by itself, or "".
+
+    THE OWNER'S RULE (2026-12-30): a change to the approval gate, the rules, the
+    locked box, the cloud review, CLAUDE.md, the test setup or CI waits for the
+    owner. One list, `jarvis_self_improve.protected_file`. Every changed file is
+    read, both names of a rename; a list that cannot be read in full is a
+    refusal, never a pass."""
+    GH = _gh()
+    if str(repo or "").casefold() != str(GH.OWN_REPO).casefold():
+        return ""
+    unread = ("Atlas could not read every file it changes, so it does not merge "
+              "it by itself.")
+    try:
+        import jarvis_self_improve as SI
+        token = GH._token()
+        headers = GH._headers(token)
+        number = int(doc.get("number"))
+        seen = 0
+        for page in range(1, 31):                    # GitHub lists at most 3000
+            files, err = GH._read(
+                fetch, f"{GH._repo_path(repo)}/pulls/{number}/files"
+                f"?per_page=30&page={page}", headers, token)
+            if err or not isinstance(files, list):
+                return unread
+            for one in files:
+                seen += 1
+                for name in (one.get("filename"), one.get("previous_filename")):
+                    if name and SI.protected_file(str(name)):
+                        return (f"It changes {name}, which decides what Atlas may do or "
+                                "how changes are checked, so you merge it yourself.")
+            if len(files) < 30:
+                return "" if seen else unread
+        return unread
+    except Exception:                                    # noqa: BLE001
+        return unread
+
+
 def merge(repo: str, doc: dict, *, fetch: Optional[Callable] = None) -> dict:
     """Merge ONE pull request, pinned to the head commit whose checks were read.
 
@@ -1064,6 +1103,9 @@ def merge(repo: str, doc: dict, *, fetch: Optional[Callable] = None) -> dict:
         login = ""
     if not _is_own_pr(doc, login):
         return {"ok": False, "error": NOT_YOURS}
+    why = protected_merge_refusal(repo, doc, fetch=fetch or GH._default_fetch)
+    if why:
+        return {"ok": False, "error": why}
     try:
         r = GH.plan_merge_pr({"repo": repo, "number": str(doc.get("number")),
                               "head_sha": str((doc.get("head") or {}).get("sha") or ""),
@@ -1712,6 +1754,9 @@ def fix_with_model(repo: str, doc: dict, failing: list, *,
                                worktree=(worktree.replace("\\", "/")
                                          or "(not prepared in this test)"),
                                evidence=evidence or "(no evidence was fetched in this test)")
+    book = jarvis_fix_loop.notebook(repo)
+    if book:
+        prompt += "\n\n" + book
     gate = (make_gate or worker_gate)(repo, number, notes)
     if deadline is not None:
         base_gate = gate

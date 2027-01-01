@@ -1,9 +1,9 @@
 ---
 title: Close apps on your phone
-status: built
+status: in-progress
 area: phone
 aliases: close background apps, force stop, Shizuku, battery
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # Close apps on your phone

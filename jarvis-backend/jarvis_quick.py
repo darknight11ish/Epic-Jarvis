@@ -6602,6 +6602,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _deepseek_review_intent(s)
     if got is not None:
         return got
+    got = _fix_record_intent(s)
+    if got is not None:
+        return got
     got = _pr_worker_priority_intent(s)
     if got is not None:
         return got
@@ -31070,6 +31073,28 @@ def _run_deepseek_review(name: str, f: dict) -> Result:
     except Exception:                                    # noqa: BLE001
         return Result("I could not reach the code review on this PC, so nothing was "
                       "sent.", name)
+
+
+#: The count of Atlas's own fix jobs (jarvis_fix_loop, 2026-12-30). Whole
+#: sentences only, and every one says "your"/"Atlas" or "fix record", so a
+#: question about the owner's own fixes is left to the model.
+_FIX_RECORD = re.compile(
+    r"(?:how\s+are\s+your\s+fix(?:es|\s+jobs)\s+(?:going|doing)"
+    r"|how\s+many\s+of\s+your\s+fixes\s+(?:have\s+)?(?:passed|worked|failed)"
+    r"|(?:show|give)(?:\s+me)?\s+(?:the\s+|your\s+)?fix(?:\s+trial)?\s+record)")
+
+
+def _fix_record_intent(s: str) -> Optional[Intent]:
+    text = " ".join(str(s or "").split()).lower().rstrip(" ?.!")
+    return Intent("fix_record", {}) if _FIX_RECORD.fullmatch(text) else None
+
+
+def _run_fix_record(name: str) -> Result:
+    try:
+        import jarvis_fix_loop
+        return Result(jarvis_fix_loop.summary(), name)
+    except Exception:                                    # noqa: BLE001
+        return Result("I could not read the fix record on this PC.", name)
 
 
 def _pr_worker_priority_intent(s: str) -> Optional[Intent]:
@@ -55567,6 +55592,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_connected(intent)
     if n == "github_self":
         return _run_github_self(f, peer=peer, local=local)
+    if n == "fix_record":
+        return _run_fix_record(n)
     if n in ("deepseek_review", "deepseek_review_answer"):
         return _run_deepseek_review(n, f)
     if n == "pr_worker_priority":
@@ -56523,6 +56550,8 @@ _PRIVATE_DETERMINISTIC_READS = frozenset({
     "pr_worker_status",
     # What DeepSeek said is kept on this PC (2026-12-27).
     "deepseek_review_answer",
+    # So is the count of Atlas's own fix jobs.
+    "fix_record",
     # The Notion/file answers are fixed local words, so a private chat gets
     # them from this PC too rather than handing them to a model that would
     # deny the import exists (the owner's phone finding, 2026-11-07).
@@ -56696,6 +56725,8 @@ READ_ONLY_INTENTS = frozenset({
     "pr_worker_status",
     # What DeepSeek said about a pull request: a read of this PC's memory.
     "deepseek_review_answer",
+    # The count of Atlas's own fix jobs: a read of one local file.
+    "fix_record",
 
     # "What reminders do I have" (2026-12-12) only reads the scheduler.
     "reminder_list", "opening_list",

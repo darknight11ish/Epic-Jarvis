@@ -25,9 +25,21 @@ export function webLink(url) {
   return /^https?:\/\/[^\s]+$/i.test(String(url || "")) ? String(url) : "";
 }
 
-/** The ideas under each status, in the PC's own status order, empty ones left out. */
-export function groups(view) {
+/** The topic buttons: "All", then the PC's own topics with how many ideas each
+ * has. None from a PC that sends no topics. */
+export function topicChoices(view) {
+  const topics = Array.isArray(view && view.topics) ? view.topics : [];
   const ideas = Array.isArray(view && view.ideas) ? view.ideas : [];
+  if (!topics.length) return [];
+  return [{ id: "", label: `All (${ideas.length})` }].concat(topics.map((t) => (
+    { id: t.id, label: `${t.label} (${ideas.filter((i) => i.topic === t.id).length})` })));
+}
+
+/** The ideas under each status, in the PC's own status order, empty ones left
+ * out; with a `topic`, only that topic's. */
+export function groups(view, topic = "") {
+  const ideas = (Array.isArray(view && view.ideas) ? view.ideas : [])
+    .filter((i) => !topic || i.topic === topic);
   return (Array.isArray(view && view.statuses) ? view.statuses : [])
     .map((s) => ({ label: s.label, ideas: ideas.filter((i) => i.status === s.id) }))
     .filter((g) => g.ideas.length > 0);
@@ -116,12 +128,30 @@ function ideaBlock(idea) {
   return box;
 }
 
+let topic = "";
+
 export function paint(view) {
+  const choices = topicChoices(view);
+  if (!choices.some((c) => c.id === topic)) topic = "";
+  const bar = $("rm-topics");
+  bar.textContent = "";
+  bar.hidden = !choices.length;
+  for (const choice of choices) {
+    const button = node("button", "btn small choice", choice.label);
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(choice.id === topic));
+    button.addEventListener("click", () => {
+      topic = choice.id;
+      paint(view);
+      bar.querySelector('[aria-pressed="true"]')?.focus();
+    });
+    bar.append(button);
+  }
   const rows = $("rm-rows");
   const status = $("rm-status");
   rows.textContent = "";
   status.textContent = view && view.ok === false ? view.error || "The roadmap could not be read." : "";
-  for (const group of groups(view)) {
+  for (const group of groups(view, topic)) {
     rows.append(node("h4", "subhead", `${group.label} (${group.ideas.length})`));
     for (const idea of group.ideas) rows.append(ideaBlock(idea));
   }

@@ -43,6 +43,7 @@ internal fun RoadmapPlate() {
     var status by remember { mutableStateOf<Roadmap.Status?>(null) }
     var filter by remember { mutableStateOf(Roadmap.Filter.ALL) }
     var openGroup by remember { mutableStateOf<String?>(null) }
+    var topic by remember { mutableStateOf("") }
 
     fun load() {
         scope.launch {
@@ -113,7 +114,13 @@ internal fun RoadmapPlate() {
             if (v.problem.isNotEmpty()) {
                 Text(v.problem, style = MaterialTheme.typography.bodySmall, color = chrome.warnInk)
             }
-            v.groups.forEach { group ->
+            val choices = v.choices()
+            // A topic the PC no longer has shows everything.
+            val picked = topic.takeIf { id -> choices.any { it.id == id } }.orEmpty()
+            choices.forEach { c ->
+                Quiet(if (c.id == picked) "● ${c.label}" else c.label, onClick = { topic = c.id })
+            }
+            v.inTopic(picked).forEach { group ->
                 Gap(10)
                 Text("${group.label} (${group.ideas.size})", style = MaterialTheme.typography.titleSmall,
                     color = chrome.textHi)

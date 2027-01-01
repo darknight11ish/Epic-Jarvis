@@ -1,0 +1,1 @@
+- **Atlas fixes code more carefully:** it will not write a change that no longer parses, stops after three failed tries, runs tests only inside the locked box (set it up once with `python jarvis_code_box.py prepare`, or code checks are refused), and never changes or self-merges its own safety files. Ask "how are your fixes going?" for the count.

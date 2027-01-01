@@ -22,7 +22,7 @@ enum class StartupStyle(val id: String, val label: String) {
 
     companion object {
         const val TITLE = "Start-up animation"
-        const val CAPTION = "Plays when Atlas opens, while everything loads behind it. " +
+        const val CAPTION = "Plays when Atlas opens, and waits on the finished picture until Atlas is ready. " +
             "Click or tap to skip. Stays off when this device asks for less motion. " +
             "Or ask Atlas: \"turn off the startup animation\"."
         const val COLOUR_TITLE = "Start-up colour"
@@ -33,6 +33,21 @@ enum class StartupStyle(val id: String, val label: String) {
         const val BASE_MS = 900
         const val SPEED_MIN = 0.25f
         const val SPEED_MAX = 2f
+
+        /** Where the picture is finished and the fade begins: it holds here until the app is ready. */
+        const val HOLD_AT = 0.88f
+
+        /** The longest it waits for the app to be ready (the PC off or slow). */
+        const val GIVE_UP_MS = 6000
+
+        /**
+         * The share of the whole after [dtMs] more of an animation lasting [ms]:
+         * it stops at [HOLD_AT] while the app is not [ready] (the PC's advance).
+         */
+        fun advance(share: Float, dtMs: Float, ms: Int, ready: Boolean): Float {
+            val next = (share + dtMs / ms).coerceAtMost(1f)
+            return if (ready || share > HOLD_AT) next else next.coerceAtMost(HOLD_AT)
+        }
 
         /** What "slower" and "faster" step through, and the chat's ids for them. */
         val SPEED_STEPS = listOf(0.25f, 0.3f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)

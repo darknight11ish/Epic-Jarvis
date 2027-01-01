@@ -1,10 +1,12 @@
 /**
- * Plays the chosen start-up animation once and closes its window. A click or
- * any key skips it. Nothing plays when it is Off, when Windows has animation
+ * Plays the chosen start-up animation once and closes its window. The finished
+ * picture holds still until Atlas is ready (the desktop program sets
+ * `window.__atlasReady`), or for a few seconds at most. A click or any key
+ * skips it. Nothing plays when it is Off, when Windows has animation
  * effects off, or when Atlas's Motion setting is Still.
  *
  * It only reads this computer's settings and shows, then closes, its own
- * window: nothing in Atlas waits for it or is asked anything by it.
+ * window: nothing in Atlas waits for it, and it asks Atlas nothing.
  *
  * Everything is worked out from the clock, so it takes the same time at 60, 90
  * or 144 Hz. It draws at the screen's own rate, or at 60 a second when the
@@ -12,7 +14,7 @@
  */
 import { areaStill, capsAt60, pace60, readMotion, systemAsksStill } from "./motion.js";
 import {
-  durationMs, nextColour, readColour, readSpeed, readStartup,
+  advance, durationMs, GIVE_UP_MS, nextColour, readColour, readSpeed, readStartup,
   RIBBON_LAYERS, ribbonAt, STARTUP_ART,
 } from "./startup-anim.js";
 
@@ -30,20 +32,26 @@ function theme() {
   }
 }
 
-/** Calls `draw(share)` once a frame until the whole time has passed. */
+/** Calls `draw(share)` once a frame until the end, holding while not ready. */
 function run(ms, draw, done) {
-  let start = null;
+  let last = null;
+  let share = 0;
+  let drawn = 0;
   let due = 0;
   const step = (now) => {
-    start ??= now;
-    const share = Math.min(1, (now - start) / ms);
-    let paint = true;
-    if (capsAt60(readMotion(), Boolean(window.__atlasEnergySaver))) {
+    const ready = Boolean(window.__atlasReady) || performance.now() >= GIVE_UP_MS;
+    share = advance(share, now - (last ?? now), ms, ready);
+    last = now;
+    let paint = share !== drawn;
+    if (paint && capsAt60(readMotion(), Boolean(window.__atlasEnergySaver))) {
       const pace = pace60(due, now);
       paint = pace.step;
       due = pace.due;
     }
-    if (paint || share >= 1) draw(share);
+    if (paint || share >= 1) {
+      draw(share);
+      drawn = share;
+    }
     if (share < 1) requestAnimationFrame(step);
     else done();
   };
