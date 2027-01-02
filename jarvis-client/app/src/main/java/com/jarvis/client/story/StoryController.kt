@@ -93,7 +93,7 @@ class StoryController(
     private val _message = MutableStateFlow("")
     val message: StateFlow<String> = _message.asStateFlow()
 
-    private val recorder = StoryRecorder(app, scope)
+    private val recorder = StoryRecorder(app, scope, onTrouble = { tell(it) })
     val recording: StateFlow<Recording> = recorder.state
 
     private val _waiting = MutableStateFlow<List<WaitingRecording>>(emptyList())
@@ -727,7 +727,7 @@ class StoryController(
     private fun saveMarks(id: String) {
         if (id.isEmpty()) return
         val lines = spots.map { "${it.at} ${it.until ?: ""}" } + listOfNotNull(keptFrom?.let { "$it 86400.0" })
-        if (lines.isNotEmpty()) runCatching { marksFile(id).writeText(lines.joinToString("\n")) }
+        if (lines.isNotEmpty()) StoryFiles.replace(marksFile(id), lines.joinToString("\n"))
     }
 
     /** The recording [id] has stopped (null: thrown away): settle its marks and start afresh. */
@@ -811,10 +811,13 @@ class StoryController(
 
     /** Stops, keeps it on this phone, and tries to send it. */
     fun stopRecording() {
-        val id = recorder.stop()
-        keepMarks(id)
+        val done = recorder.stop()
+        keepMarks(done.id)
         refreshWaiting()
-        if (id != null) send(id)
+        tell(done.said)
+        // One that ended badly waits for the owner's Send now: the sentence above is
+        // then not replaced by the send's own, and the phone keeps its copy meanwhile.
+        if (done.id != null && !done.cut) send(done.id)
     }
 
     /** Stops and throws the recording away. */
@@ -865,7 +868,7 @@ class StoryController(
                 }
                 val stamp = SimpleDateFormat("yyyy-MM-dd HH-mm", Locale.US).format(Date(item.at))
                 val sent = upload(
-                    item.person, "Recording $stamp.m4a", recorder.sound(id), item.title,
+                    item.person, "Recording $stamp.${recorder.sound(id).extension}", recorder.sound(id), item.title,
                     recorded = true, intoFiles = false,
                     state = sends.getOrPut(id) { StoryDesk.SendState() },
                 ) { sending(id, true, it) }

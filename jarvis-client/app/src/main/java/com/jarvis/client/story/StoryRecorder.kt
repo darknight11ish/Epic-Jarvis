@@ -17,7 +17,6 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.jarvis.client.MainActivity
 import com.jarvis.client.R
-import com.jarvis.client.net.JarvisJson
 import com.jarvis.client.service.NotificationIds
 import com.jarvis.client.voice.MicNow
 import com.jarvis.client.voice.MicOwner
@@ -32,13 +31,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.longOrNull
-import kotlinx.serialization.json.put
 
 /** The recording being made right now. [level] is 0..1. */
 data class Recording(
@@ -49,29 +41,22 @@ data class Recording(
     val level: Float = 0f,
 )
 
-/** A recording still on this phone, not yet saved by the PC. */
-data class WaitingRecording(
-    val id: String,
-    val person: String,
-    val personName: String,
-    val title: String,
-    val seconds: Double,
-    val bytes: Long,
-    val at: Long,
-    /** The app stopped before the recording was closed, so the file may not play. */
-    val unfinished: Boolean = false,
-    val sending: Boolean = false,
-    val sentBytes: Long = 0,
-)
-
 /**
- * A long recording of one person, saved on this phone first: AAC in .m4a, in the
- * app's private storage that Android never backs up. [StoryRecordService] keeps the
- * microphone while the screen is off.
+ * A long recording of one person, saved on this phone first: AAC that plays
+ * up to the last moment written ([StoryFiles.SAFE]), in the app's private storage that
+ * Android never backs up. [StoryRecordService] keeps the microphone while the screen is off.
+ *
+ * [onTrouble] gets one plain sentence when a running recording is no longer being saved.
  */
-class StoryRecorder(private val context: Context, private val scope: CoroutineScope) {
+class StoryRecorder(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val onTrouble: (String) -> Unit = {},
+) {
 
-    private val folder = File(context.noBackupFilesDir, "story-recordings")
+    private val files = StoryFiles(File(context.noBackupFilesDir, "story-recordings"))
+    private var watch = SavingWatch()
+    private var ticks = 0
 
     private val _state = MutableStateFlow(Recording())
     val state: StateFlow<Recording> = _state.asStateFlow()
@@ -94,7 +79,8 @@ class StoryRecorder(private val context: Context, private val scope: CoroutineSc
         if (_state.value.active) return "A recording is already on."
         val may = MicNow.mayOpen(MicOwner.Use.TALK)
         if (!may.allowed) return may.why
-        folder.mkdirs()
+        files.folder.mkdirs()
+        if (files.full()) return StoryFiles.FULL
         id = UUID.randomUUID().toString()
         personName = name
         title = titleText.trim()
@@ -102,32 +88,22 @@ class StoryRecorder(private val context: Context, private val scope: CoroutineSc
         before = 0
         val made = runCatching {
             ContextCompat.startForegroundService(context, Intent(context, StoryRecordService::class.java))
-            val m = MediaRecorder(context)
-            try {
-                m.setAudioSource(MediaRecorder.AudioSource.MIC)
-                m.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-                m.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-                m.setAudioChannels(1)
-                m.setAudioSamplingRate(44_100)
-                m.setAudioEncodingBitRate(64_000)
-                m.setOutputFile(sound(id).absolutePath)
-                m.prepare()
-                m.start()
-            } catch (e: Exception) {
-                m.release()
-                throw e
+            // The kind that survives a cut first. A phone that refuses it records as before.
+            runCatching { open(StoryFiles.SAFE, MediaRecorder.OutputFormat.AAC_ADTS) }.getOrElse {
+                Log.w(TAG, "no AAC stream recording here; using MP4", it)
+                open(StoryFiles.OLD, MediaRecorder.OutputFormat.MPEG_4)
             }
-            m
         }
         media = made.getOrElse {
             Log.w(TAG, "could not start recording", it)
-            sound(id).delete()
             stopService()
             return "This phone could not start recording. Check the microphone permission."
         }
         MicNow.opened(MicOwner.Use.TALK)
         runningSince = SystemClock.elapsedRealtime()
         _state.value = Recording(active = true, person = person)
+        watch = SavingWatch()
+        ticks = 0
         save(person, finished = false)
         ticker = scope.launch(Dispatchers.Default) {
             while (isActive) {
@@ -136,6 +112,28 @@ class StoryRecorder(private val context: Context, private val scope: CoroutineSc
             }
         }
         return ""
+    }
+
+    /** One recorder, running and writing to a new file of [kind]; or it throws and leaves no file. */
+    private fun open(kind: String, format: Int): MediaRecorder {
+        val file = files.fresh(id, kind)
+        val m = MediaRecorder(context)
+        try {
+            m.setAudioSource(MediaRecorder.AudioSource.MIC)
+            m.setOutputFormat(format)
+            m.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            m.setAudioChannels(1)
+            m.setAudioSamplingRate(44_100)
+            m.setAudioEncodingBitRate(64_000)
+            m.setOutputFile(file.absolutePath)
+            m.prepare()
+            m.start()
+            return m
+        } catch (e: Exception) {
+            m.release()
+            file.delete()
+            throw e
+        }
     }
 
     private fun elapsed(): Long =
@@ -154,7 +152,20 @@ class StoryRecorder(private val context: Context, private val scope: CoroutineSc
         } else {
             (runCatching { m.maxAmplitude }.getOrDefault(0) / 32767f).coerceIn(0f, 1f)
         }
-        _state.value = _state.value.copy(elapsedMs = elapsed(), level = level)
+        val ms = elapsed()
+        _state.value = _state.value.copy(elapsedMs = ms, level = level)
+        ticks++
+        if (ticks % LOOK_TICKS == 0 && watch.look(ms, files.sound(id).length())) {
+            val words = SavingWatch.words(watch.savedMs, survives())
+            Log.w(TAG, "the recording stopped growing")
+            onTrouble(words)
+            StoryRecordService.trouble(context, words)
+        }
+        if (ticks % SETTLE_TICKS == 0) {
+            save(now.person, finished = false, ms = watch.savedMs)
+            val running = id
+            scope.launch(Dispatchers.IO) { files.settle(running) }
+        }
     }
 
     @Synchronized
@@ -177,75 +188,74 @@ class StoryRecorder(private val context: Context, private val scope: CoroutineSc
         _state.value = now.copy(paused = false)
     }
 
-    /** Stops and keeps the file. Returns its id, or null when nothing was kept. */
+    /** [id]: the recording that was kept, or null. [cut]: it ended badly. [said]: "" when all is well. */
+    data class Stopped(val id: String?, val cut: Boolean = false, val said: String = "")
+
+    /** Stops and keeps the file. Only a recording with nothing in it is not kept. */
     @Synchronized
-    fun stop(discard: Boolean = false): String? {
+    fun stop(discard: Boolean = false): Stopped {
         val now = _state.value
-        val m = media ?: return null
+        val m = media ?: return Stopped(null)
         val ms = elapsed()
         ticker?.cancel()
-        // stop() throws when almost nothing was recorded; the file is then useless.
-        val closed = runCatching { m.stop() }.isSuccess
+        // stop() throws when almost nothing was recorded, and also when the phone is
+        // full or the recorder died: then everything before that is in the file.
+        val closed = runCatching { m.stop() }
+            .onFailure { Log.w(TAG, "the recorder did not close cleanly", it) }.isSuccess
         runCatching { m.release() }
         media = null
         MicNow.closed(MicOwner.Use.TALK)
         _state.value = Recording()
         stopService()
-        if (discard || !closed) {
+        StoryRecordService.clearTrouble(context)
+        if (discard) {
             delete(id)
-            return null
+            return Stopped(null)
         }
-        save(now.person, finished = true, ms = ms)
-        return id
+        return when (StoryFiles.ending(closed, ms, files.sound(id).length())) {
+            StoryFiles.Ending.KEPT -> {
+                save(now.person, finished = true, ms = ms)
+                Stopped(id)
+            }
+            StoryFiles.Ending.KEPT_CUT -> {
+                save(now.person, finished = false, ms = if (watch.stalled) watch.savedMs else ms)
+                Stopped(id, cut = true, said = StoryFiles.cut(survives()))
+            }
+            StoryFiles.Ending.NOTHING -> {
+                delete(id)
+                Stopped(null, said = if (ms < StoryFiles.TOO_SHORT_MS) StoryFiles.WAS_SHORT else StoryFiles.NOTHING_SAVED)
+            }
+        }
     }
+
+    /** Does the running recording play up to a cut? */
+    private fun survives() = files.sound(id).extension == StoryFiles.SAFE
 
     private fun stopService() {
         context.stopService(Intent(context, StoryRecordService::class.java))
     }
 
-    fun sound(id: String) = File(folder, "$id.m4a")
-    private fun info(id: String) = File(folder, "$id.json")
+    fun sound(id: String) = files.sound(id)
 
     private fun save(person: String, finished: Boolean, ms: Long = 0) {
-        val text = buildJsonObject {
-            put("person", person)
-            put("name", personName)
-            put("title", title)
-            put("seconds", ms / 1000.0)
-            put("at", startedAt)
-            put("finished", finished)
-        }.toString()
-        runCatching { info(id).writeText(text) }
+        files.save(id, person, personName, title, ms, startedAt, finished)
     }
 
     /** Every recording still on the phone, newest first. The one being made is left out. */
     @Synchronized
-    fun waiting(): List<WaitingRecording> =
-        folder.listFiles { f -> f.name.endsWith(".m4a") }.orEmpty().mapNotNull { f ->
-            val key = f.name.removeSuffix(".m4a")
-            if (_state.value.active && key == id) return@mapNotNull null
-            val o = runCatching { JarvisJson.parseToJsonElement(info(key).readText()) as? JsonObject }.getOrNull()
-            fun str(k: String) = (o?.get(k) as? JsonPrimitive)?.contentOrNull.orEmpty()
-            WaitingRecording(
-                id = key,
-                person = str("person"),
-                personName = str("name"),
-                title = str("title"),
-                seconds = (o?.get("seconds") as? JsonPrimitive)?.doubleOrNull ?: 0.0,
-                bytes = f.length(),
-                at = (o?.get("at") as? JsonPrimitive)?.longOrNull ?: f.lastModified(),
-                unfinished = str("finished") != "true",
-            )
-        }.sortedByDescending { it.at }
+    fun waiting(): List<WaitingRecording> = files.waiting(runningId)
 
-    fun delete(id: String) {
-        sound(id).delete()
-        info(id).delete()
-    }
+    fun delete(id: String) = files.delete(id)
 
     private companion object {
         const val TAG = "StoryRecorder"
         const val TICK_MS = 200L
+
+        /** Is the file still growing? Once a second. */
+        const val LOOK_TICKS = 5
+
+        /** What is written so far is made safe every 15 seconds. */
+        const val SETTLE_TICKS = 75
     }
 }
 
@@ -310,8 +320,43 @@ class StoryRecordService : Service() {
             .build()
     }
 
-    private companion object {
-        const val CHANNEL = "story_record"
-        const val ACTION_STOP = "com.jarvis.client.story.STOP"
+    companion object {
+        private const val CHANNEL = "story_record"
+        private const val TROUBLE_CHANNEL = "story_record_trouble"
+        private const val ACTION_STOP = "com.jarvis.client.story.STOP"
+
+        /** With a sound: the phone may be lying on the table with its screen off. */
+        fun trouble(context: Context, words: String) {
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            runCatching {
+                manager.createNotificationChannel(
+                    NotificationChannel(
+                        TROUBLE_CHANNEL, "Story recording trouble", NotificationManager.IMPORTANCE_DEFAULT,
+                    ).apply { description = "Shown when a story recording can no longer be saved." },
+                )
+                val open = PendingIntent.getActivity(
+                    context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+                )
+                manager.notify(
+                    NotificationIds.STORY_TROUBLE,
+                    NotificationCompat.Builder(context, TROUBLE_CHANNEL)
+                        .setSmallIcon(R.drawable.ic_notification)
+                        .setContentTitle("Your recording is not being saved")
+                        .setContentText(words)
+                        .setStyle(NotificationCompat.BigTextStyle().bigText(words))
+                        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                        .setContentIntent(open)
+                        .setAutoCancel(true)
+                        .setLocalOnly(true)
+                        .build(),
+                )
+            }.onFailure { Log.w("StoryRecorder", "could not post the trouble notice", it) }
+        }
+
+        fun clearTrouble(context: Context) {
+            runCatching {
+                context.getSystemService(NotificationManager::class.java)?.cancel(NotificationIds.STORY_TROUBLE)
+            }
+        }
     }
 }

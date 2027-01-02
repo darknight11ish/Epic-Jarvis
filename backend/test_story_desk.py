@@ -163,6 +163,24 @@ if shutil.which("ffmpeg"):
     check("its length is known", abs(get("recording", person=P, rec=rid)[1]["seconds"] - 31) < 0.5)
     (ROOT / "recordings" / "Phone.ogg").unlink()
 
+    # The phone records a plain AAC stream, because it still plays when the phone or the app
+    # dies mid-recording (bug audit 2026-12-31). Quiet then loud: ffmpeg's guess is far off.
+    aac = ROOT / "recordings" / "Recording.aac"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                    "anoisesrc=r=44100:d=60:a=0.5:seed=1,volume='if(lt(t,20),1,0.0001)':eval=frame",
+                    "-ac", "1", "-c:a", "aac", "-b:a", "64k", str(aac)], check=True)
+    rid = next(r["id"] for r in get("person", person=P)[1]["recordings"] if r["title"] == "Recording")
+    got = get("recording", person=P, rec=rid)[1]["seconds"]
+    check("the length of a phone's AAC recording is counted, not guessed", abs(got - 60) < 0.2, got)
+    aac.write_bytes(aac.read_bytes()[:-3])
+    got = get("recording", person=P, rec=rid)[1]["seconds"]
+    check("one cut off in the middle of a frame still has its length", abs(got - 60) < 0.2, got)
+    code, a = get("audio", person=P, rec=rid, **{"from": "30"})
+    check("and it plays from the middle", code == 200 and abs(a["seconds"] - 15) < 0.2, a.get("seconds"))
+    wav_to = TMP / "aac.wav"
+    check("and the transcript reader can hear all of it", abs(T.decode_to_wav(str(aac), str(wav_to)) - 60) < 0.2)
+    aac.unlink()
+
 # --- transcripts -----------------------------------------------------------------------
 check("listening before there is a transcript is a plain sentence", do("listen", person=P, rec=R, at=5)[0] == 409)
 code, out = do("make", person=P, what="transcribe", rec=R)

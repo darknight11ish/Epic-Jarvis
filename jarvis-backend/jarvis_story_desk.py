@@ -58,6 +58,7 @@ import datetime as _dt
 import hashlib
 import io
 import json
+import mmap
 import os
 import re
 import secrets
@@ -539,6 +540,23 @@ def _header_seconds(head: str) -> float:
     return float(got.group(1)) if got else 0.0
 
 
+_AAC_RATES = (96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000)
+
+
+def _aac_seconds(path: Path) -> float:
+    """The length of an .aac stream (the phone's own recordings), counted frame by frame.
+    The file says it nowhere, and ffmpeg only guesses it. 0.0 when it is not such a stream."""
+    at = frames = rate = 0
+    with open(path, "rb") as handle, mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ) as data:
+        while at + 7 <= len(data):
+            index, size = (data[at + 2] >> 2) & 15, ((data[at + 3] & 3) << 11) | (data[at + 4] << 3) | (data[at + 5] >> 5)
+            if data[at] != 0xFF or data[at + 1] & 0xF6 != 0xF0 or size < 7 or index >= len(_AAC_RATES):
+                return 0.0
+            rate = rate or _AAC_RATES[index]
+            at, frames = at + size, frames + 1
+    return frames * 1024 / rate if rate else 0.0
+
+
 _LENGTHS: dict = {}
 
 
@@ -557,7 +575,9 @@ def length_of(path: Path, head: str = "") -> float:
             with wave.open(str(path), "rb") as handle:
                 seconds = handle.getnframes() / float(handle.getframerate() or RATE)
         else:
-            exe = _tr()._ffmpeg()
+            if path.suffix.lower() == ".aac":
+                seconds = _aac_seconds(path)
+            exe = None if seconds else _tr()._ffmpeg()
             if exe:
                 done = subprocess.run([exe, "-nostdin", "-hide_banner", "-protocol_whitelist", "file,pipe",
                                        "-i", str(path)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
