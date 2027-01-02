@@ -15820,6 +15820,21 @@ object JarvisRuntime {
         if (!fromPcWait) _phoneOffer.value = null
         // Read now, so switching Incognito mid-send cannot get this one kept.
         val incognito = chat.temporary.value
+        // "Start a private chat" is this phone's own switch: the words go nowhere.
+        // Only the owner's own typed or spoken words.
+        if (!fromPcWait && picture == null && attachment == null && shared == null &&
+            (provenance == com.jarvis.client.net.Provenance.TYPED ||
+                provenance == com.jarvis.client.net.Provenance.VOICE) &&
+            com.jarvis.client.net.TemporaryChat.asksToStart(message)
+        ) {
+            val line = when {
+                incognito -> com.jarvis.client.net.TemporaryChat.ALREADY
+                phoneOnlyNow() -> com.jarvis.client.net.TemporaryChat.NEEDS_PC
+                else -> setTemporaryChat(true) ?: return null
+            }
+            setNotice(line)
+            return line
+        }
         // The car reader add-on (car/): a typed sentence about the car is read
         // by this phone from the plug. Nothing is intercepted until it is set up.
         if (!fromPcWait && provenance == com.jarvis.client.net.Provenance.TYPED &&

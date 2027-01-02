@@ -4865,10 +4865,15 @@ def flex_normalise(text: str) -> str:
     return out
 
 
+#: The same words the desktop bar (private-chat.js) and the phone
+#: (TemporaryChat.asksToStart) act on themselves. "Private chat" too (batch 2,
+#: 2027-01-02): it was read as a program to open.
 _INCOGNITO_ASK = re.compile(
-    r"(?:(?:can|could|will) you |please )?"
+    r"(?:(?:hey )?atlas[, ]+)?(?:(?:can|could|will) you |please )?"
     r"(?:(?:start|open|begin|enable|turn on|switch on|switch to|go|use)\s+)"
-    r"(?:(?:a|an|the)\s+)?(?:new\s+)?incognito(?:\s+(?:chat|mode|conversation))?"
+    r"(?:(?:a|an|the)\s+)?(?:new\s+)?"
+    r"(?:incognito(?:\s+(?:chat|mode|conversation))?"
+    r"|(?:private|temporary)\s+(?:chat|mode|conversation))"
     r"(?:\s+please)?", re.I)
 INCOGNITO_HOW = ("I can't switch Incognito on from a message. On your phone, tap More, "
                  "then Modes, then Incognito. On your PC, press Incognito in the Atlas bar.")

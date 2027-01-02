@@ -61,4 +61,18 @@ class PrivateChatTest {
         assertEquals("private", TemporaryChat.PRIVATE_FIELD)
         assertTrue(TemporaryChat.PRIVATE_NOTE.contains("no tools"))
     }
+
+    @Test
+    fun startAPrivateChatIsAWholeSentence() {
+        for (words in listOf("start a private chat", "Start a new private chat.", "open an incognito chat",
+            "turn on incognito", "go incognito", "switch to incognito mode please",
+            "can you start a temporary chat?", "hey Atlas, start a private chat")) {
+            assertTrue(words, TemporaryChat.asksToStart(words))
+        }
+        for (words in listOf("open the private folder", "start a chat about private schools",
+            "what is a private chat?", "how do I start a private chat", "don't start a private chat",
+            "start over", "go", "use private", "")) {
+            assertFalse(words, TemporaryChat.asksToStart(words))
+        }
+    }
 }

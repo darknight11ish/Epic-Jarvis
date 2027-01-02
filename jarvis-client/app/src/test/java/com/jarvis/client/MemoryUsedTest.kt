@@ -137,11 +137,11 @@ class MemoryUsedTest {
         val send = session.substring(session.indexOf("suspend fun send("))
         // The refusal: the error set, then nothing sent (the plain-errors
         // line that also sets `_problem` may sit between them).
-        val refuse = send.substring(send.indexOf("if (asTemporary && !canTemporary()) {"))
+        val refuse = send.substring(send.indexOf("if (asTemporary && !canPrivate()) {"))
         val block = refuse.substring(0, refuse.indexOf("\n        }"))
         assertTrue(block.contains("_error.value = TemporaryChat.UNAVAILABLE"))
         assertTrue(block.trimEnd().endsWith("return null"))
-        assertTrue(send.indexOf("canTemporary()") < send.indexOf("api.chatCall("))
+        assertTrue(send.indexOf("canPrivate()) {") < send.indexOf("api.chatCall("))
         // Turning it on or off starts a new conversation.
         val toggle = session.substring(session.indexOf("fun setTemporary("))
         assertTrue(toggle.substring(0, toggle.indexOf("\n    }\n")).contains("newConversation()"))

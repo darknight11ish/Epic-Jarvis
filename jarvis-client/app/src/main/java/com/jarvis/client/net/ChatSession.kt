@@ -785,7 +785,7 @@ class ChatSession(
      */
     fun setTemporary(on: Boolean): String? {
         if (on == _temporary.value) return null
-        if (on && !canTemporary()) return TemporaryChat.UNAVAILABLE
+        if (on && !canPrivate()) return TemporaryChat.UNAVAILABLE
         // The chat this ends was kept, unless it was itself temporary: say
         // where it went (the second chat audit, phone C6 - it used to go silently).
         val kept = hasKeptChat()
@@ -1007,7 +1007,7 @@ class ChatSession(
         val asTemporary = _temporary.value
         // The stricter private mode, when this PC has it (see [canPrivate]).
         val asPrivate = asTemporary && canPrivate()
-        if (asTemporary && !canTemporary()) {
+        if (asTemporary && !canPrivate()) {
             _problem.value = PlainErrors.shown("pc_said", TemporaryChat.UNAVAILABLE).copy(chat = true)
             _error.value = TemporaryChat.UNAVAILABLE
             return null
@@ -1888,7 +1888,7 @@ class ChatSession(
     ): SideQuestions.Outcome {
         val asTemporary = _temporary.value
         val asPrivate = asTemporary && canPrivate()
-        if (asTemporary && !canTemporary()) return SideQuestions.Outcome.Failed(TemporaryChat.UNAVAILABLE)
+        if (asTemporary && !canPrivate()) return SideQuestions.Outcome.Failed(TemporaryChat.UNAVAILABLE)
         val c = api.chatCall(
             ChatHistory.asking(message, provenance),
             history = emptyList(),
