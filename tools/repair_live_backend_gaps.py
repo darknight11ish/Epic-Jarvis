@@ -3855,6 +3855,23 @@ CLEAR_APPROVAL_PROMPTS = Repair(
 )
 
 
+#: The daily clean-up of answered approval cards (2027-01-01). One new function,
+#: called only by jarvis_loose_ends.py; a gate without it keeps every card.
+_CLEAR_ANSWERED_ANCHOR = '''# --------------------------------------------------------------------------
+#   Push (optional)
+# --------------------------------------------------------------------------
+'''
+CLEAR_ANSWERED = Repair(
+    name="clear-answered-cards",
+    filename="jarvis_gate.py",
+    probes=('def clear_answered(before: float, keep=(), *, really: bool = True, batch: int = 100) -> int:',
+            'ANSWERED_STATES = ("approved", "denied", "expired")'),
+    anchor=_CLEAR_ANSWERED_ANCHOR,
+    replace_with=_block("repair-clear-answered-cards.txt") + _CLEAR_ANSWERED_ANCHOR,
+    why="answered approval cards are kept for ever, whatever \"Delete after\" says",
+)
+
+
 TODAYS_PIECES = (
     CLOUD_REQUEST_BODY, CLOUD_REFUSAL_WORDS,
     SKILL_FILE_KINDS, SKILL_INSTALL_GUARD,
@@ -3864,7 +3881,7 @@ TODAYS_PIECES = (
     ABOUT_YOU_CHAT, FACTS_NOT_PROOF, LOCKDOWN_PUSH, VOICE_CARD_TITLE,
     TOOL_CARD_NAME, FALLBACK_CARD_NAME, TOOL_UNDO_WARNING, LIVE_CLOUD_VOICE_RISK,
     LIVE_CLOUD_VOICE_NO_RULE, LIVE_CLOUD_TOOL_RESULT_RISK, LIVE_CLOUD_TOOL_RESULT_NO_RULE, CLOUD_REVIEW_RISK,
-    CLOUD_REVIEW_NO_RULE, CLEAR_APPROVAL_PROMPTS,
+    CLOUD_REVIEW_NO_RULE, CLEAR_APPROVAL_PROMPTS, CLEAR_ANSWERED,
     *(_page_file(name) for name in PAGE_FILES),
 )
 

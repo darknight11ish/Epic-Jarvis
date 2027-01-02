@@ -65,7 +65,8 @@ const browser = await K.launch();
  *  page reads while it loads is not the backup card's business). */
 const NAMES = ["new_backup_code", "confirm_backup_code", "set_backup_auto",
   "set_backup_place", "clear_backup_place", "hide_backup_option",
-  "set_backup_before_update", "keep_backup", "backup_now", "restore_backup", "check_backup_code", "accept_backup_shrink"];
+  "set_backup_before_update", "keep_backup", "backup_now", "restore_backup", "check_backup_code", "accept_backup_shrink",
+  "accept_backup_loss"];
 
 /** Settings with a scripted read, and every other backup command recorded. */
 async function open(answer, answers = {}) {
@@ -108,7 +109,7 @@ await check("an older PC draws none of it, and Back up now still works", async (
   for (const extra of [{}, { one_code: null }]) {
     const page = await open(view(extra));
     for (const id of ["bk-auto-row", "bk-one-row", "bk-setup", "bk-extras", "bk-hidden-row",
-      "bk-program-row", "bk-permissions-row", "bk-shrunk-row", "bk-check-row", "bk-warn", "bk-card", "bk-old-codes"]) {
+      "bk-program-row", "bk-permissions-row", "bk-shrunk-row", "bk-lost-row", "bk-check-row", "bk-warn", "bk-card", "bk-old-codes"]) {
       assert.equal(await page.locator(`#${id}`).isHidden(), true, `#${id} is shown`);
     }
     assert.equal(await page.locator("#bk-now").isEnabled(), true);
@@ -274,7 +275,36 @@ await check("vanished data and the three-monthly code check", async () => {
   await page.close();
 });
 
-await browser.close(); close();
+await check("a lost key and vanished data each have their own words and button", async () => {
+  const lostWords = "The key that opens your medical record is missing from this PC.";
+  const shrunkWords = "Much less is there than before in your projects.";
+  const lost = { lost: ["health.db"], lost_warning: lostWords };
+  let page = await open(view({ one_code: one({ ...lost, warning: lostWords }) }));
+  page.on("dialog", (d) => d.accept());
+  assert.equal(await page.locator("#bk-shrunk").isVisible(), false);
+  assert.equal(await page.locator("#bk-warn").isHidden(), true);
+  assert.match(await page.locator("#bk-lost-row").innerText(), /medical record[^]*let it go/);
+  await page.press(page.locator("#bk-lost"));
+  assert.deepEqual(await page.calls(), [["accept_backup_loss", { what: ["health.db"] }]]);
+  await page.close();
+  page = await open(view({ one_code: one({ ...lost, data_shrunk: true,
+    shrunk_warning: shrunkWords, warning: `${lostWords} ${shrunkWords}` }) }));
+  const shrunk = await page.locator("#bk-shrunk-row").innerText();
+  assert.match(shrunk, /projects[^]*I meant to remove it/);
+  assert.ok(!/medical/.test(shrunk));
+  assert.ok(!/projects/.test(await page.locator("#bk-lost-row").innerText()));
+  await page.close();
+});
+
+await check("what no backup holds is shown in the PC's own words, and only when there is some", async () => {
+  const words = "Not in your backups: custom voices. Copy anything you want to keep safe yourself.";
+  let page = await open(view({ one_code: one(), not_inside: words }));
+  assert.equal((await page.locator("#bk-not-inside").innerText()).trim(), words);
+  await page.close();
+  page = await open(view({ one_code: one() }));
+  assert.equal(await page.locator("#bk-not-inside").isHidden(), true);
+  await page.close();
+});
 
 await check("every new command is registered, allowed and declared", async () => {
   const lib = read("src-tauri/src/lib.rs");
@@ -283,7 +313,7 @@ await check("every new command is registered, allowed and declared", async () =>
   for (const cmd of ["new_backup_code", "confirm_backup_code", "set_backup_auto",
     "set_backup_place", "clear_backup_place", "hide_backup_option",
     "set_backup_before_update", "keep_backup", "check_backup_code",
-    "accept_backup_shrink"]) {
+    "accept_backup_shrink", "accept_backup_loss"]) {
     assert.ok(lib.includes(`backup::${cmd},`), `${cmd} in lib.rs`);
     assert.ok(build.includes(`"${cmd}",`), `${cmd} in build.rs`);
     assert.ok(surfaces.includes(`"allow-${cmd.replaceAll("_", "-")}",`), `${cmd} allowed`);
@@ -300,6 +330,8 @@ await check("only the direction that raises a card is held on a stale link", asy
     assert.ok(!call.includes("card:"), `${cmd} must not be held: ${call}`);
   }
 });
+
+await browser.close(); close();
 
 if (fails.length) {
   console.log(`\n${fails.length} failed: ${fails.join(", ")}`);

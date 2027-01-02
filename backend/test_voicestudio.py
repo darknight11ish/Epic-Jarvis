@@ -775,7 +775,7 @@ def t_the_switch_refuses_a_file_it_cannot_change_safely():
 def t_a_failed_write_changes_nothing():
     from unittest import mock
     def body(fake, path):
-        with mock.patch.object(V.os, "replace", side_effect=OSError("denied")):
+        with mock.patch.object(V.SF.os, "replace", side_effect=OSError("denied")):
             ok, words = V.set_enabled(True)
         check("switch: a write that fails reports failure", ok is False, words)
         check("switch: ... in words that say nothing changed",
@@ -980,7 +980,7 @@ def t_the_module_is_stdlib_plus_our_own_opener():
                "pathlib", "tomllib", "tomli",
                "urllib", "urllib.error", "urllib.parse",
                "urllib.request", "jarvis_local_http", "jarvis_framework",
-               "jarvis_gate"}
+               "jarvis_gate", "jarvis_safe_file"}
     imported = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -1004,20 +1004,16 @@ def t_the_module_is_stdlib_plus_our_own_opener():
             calls.add(node.func.id)
     check("code: no exec()/eval()", not (calls & {"exec", "eval"}),
           sorted(calls & {"exec", "eval"}))
-    # The ONE file this module may write: `open(tmp, "w", ...)` inside
-    # set_enabled, then os.replace. A second bare open() would be a new file
-    # write nobody decided.
+    # The ONE file this module may write is the settings file, inside
+    # set_enabled, through jarvis_safe_file (flushed, then moved into place). A
+    # bare open(), or a second write, would be a new file write nobody decided.
     opens = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
              and isinstance(n.func, ast.Name) and n.func.id == "open"]
-    check("code: exactly one open(), and it is the settings write",
-          len(opens) == 1, len(opens))
-    if opens:
-        modes = [a.value for a in opens[0].args
-                 if isinstance(a, ast.Constant) and isinstance(a.value, str)]
-        check("... opened for writing, utf-8",
-              "w" in modes and any(
-                  k.arg == "encoding" and getattr(k.value, "value", "") == "utf-8"
-                  for k in opens[0].keywords), modes)
+    writes = [n.func.attr for n in ast.walk(tree) if isinstance(n, ast.Call)
+              and isinstance(n.func, ast.Attribute)
+              and n.func.attr in ("write_bytes", "write_text", "write_json", "write_toml")]
+    check("code: no bare open(), and exactly one write: the settings write",
+          not opens and writes == ["write_bytes"], (len(opens), writes))
     check("code: it never starts or imports a program",
           not (imported & {"subprocess"})
           and not any(isinstance(n, ast.Attribute) and n.attr in

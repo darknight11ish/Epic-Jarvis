@@ -58,7 +58,7 @@ def db_path() -> Path:
 def _default_provider() -> bytes:
     """The review decks' key, from the same Credential Manager entry."""
     import jarvis_decks
-    return jarvis_decks._default_provider()
+    return jarvis_decks._default_provider(db_path())
 
 
 def _seal(aead, text: str, aad: str) -> bytes:
@@ -99,10 +99,20 @@ class Record:
             c.execute(stmt)
         return c
 
+    def _still_opens(self) -> bool:
+        """The key in hand is the file's (jarvis_decks.Decks._still_opens)."""
+        with closing(self._connect()) as c:
+            row = c.execute("SELECT v FROM meta WHERE k=?", (_CHECK_KEY,)).fetchone()
+        try:
+            return row is not None and _open(self._aead, row[0], _CHECK_KEY).encode() == _CHECK
+        except Exception:
+            return False
+
     def _cipher(self):
         with self._lock:
-            if self._aead is not None:
+            if self._aead is not None and self._still_opens():
                 return self._aead
+            self._aead = None
             if AESGCM is None:
                 raise RecordError("record_unavailable",
                                   "The encryption package (cryptography) is not installed, "
@@ -110,8 +120,9 @@ class Record:
             try:
                 key = self._provider()
             except Exception as exc:
+                why = str(exc) if type(exc).__name__ == "KeyUnavailable" else type(exc).__name__
                 raise RecordError("record_unavailable",
-                                  f"The study record's key could not be had ({type(exc).__name__}). "
+                                  f"The study record's key could not be had ({why}). "
                                   "Nothing was kept.")
             if not isinstance(key, (bytes, bytearray)) or len(key) != 32:
                 raise RecordError("record_unavailable",
@@ -128,6 +139,11 @@ class Record:
                         ok = _open(aead, row[0], _CHECK_KEY).encode() == _CHECK
                     except Exception:
                         ok = False
+                    if not ok:
+                        # Nothing sealed is left in the file: start again.
+                        import jarvis_decks
+                        ok = jarvis_decks.restart_check(
+                            c, _CHECK_KEY, _seal(aead, _CHECK.decode(), _CHECK_KEY))
                     if not ok:
                         raise RecordError("record_unavailable",
                                           "The key in Credential Manager does not open the study "

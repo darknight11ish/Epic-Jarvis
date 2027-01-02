@@ -32,7 +32,7 @@ class El {
   setAttribute() {}
   walk(out = []) { out.push(this); this.children.forEach((c) => c.walk(out)); return out; }
 }
-for (const id of ["lf-rows", "lf-status"]) els[id] = new El("div");
+for (const id of ["lf-rows", "lf-status", "lf-notes"]) els[id] = new El("div");
 globalThis.document = { hidden: false, getElementById: (id) => els[id] || null, createElement: (t) => new El(t), addEventListener() {} };
 globalThis.window = globalThis;
 const calls = [];
@@ -91,6 +91,13 @@ await check("a refusal shows plain words and the row stays as the PC had it", as
   assert.match(els["lf-status"].textContent, /lock library/);
   assert.equal(els["lf-status"].dataset.mood, "bad");
 });
+await check("the PC's notes are drawn as they came, and a PC without them draws none", () => {
+  const drawn = () => els["lf-notes"].children.map((c) => c.textContent);
+  L.paint({ ...view([file()]), notes: ["Make a backup first.", "", 7, "Drive encryption is off."] });
+  assert.deepEqual(drawn(), ["Make a backup first.", "Drive encryption is off."]);
+  L.paint(view([file()]));
+  assert.deepEqual(drawn(), []);
+});
 await check("jargon in an error is replaced by a plain sentence", async () => {
   assert.match(L.problemWords(new Error("undefined {x}")), /Try again/);
 });
@@ -111,7 +118,7 @@ await check("the page, Rust, build list and permissions agree", () => {
     assert.ok(read("src-tauri/permissions/surfaces.toml").includes(`allow-${c.replaceAll("_", "-")}`), `surfaces ${c}`);
   }
   const html = read("src/settings.html");
-  for (const id of ["lf-rows", "lf-status", "lock-files"]) assert.ok(html.includes(`id="${id}"`), id);
+  for (const id of ["lf-rows", "lf-status", "lf-notes", "lock-files"]) assert.ok(html.includes(`id="${id}"`), id);
   assert.ok(html.includes('src="lock-settings.js"'));
 });
 await check("nothing in the page locks by itself", () => {

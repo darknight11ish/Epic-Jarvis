@@ -556,6 +556,10 @@ SHIPPED = (
     # (2026-10-08: the WinError 32 "schedule.json is being used by another
     # process" failure, fixed by hand three times before it was shared).
     "jarvis_sqlite.py",
+    # The ONE careful read and save for small settings files: a damaged one is
+    # kept and never saved over, and every writer of the main settings file
+    # shares its lock (2027-01-01).
+    "jarvis_safe_file.py",
     "jarvis_schedule.py", "jarvis_quick.py",
     # The ONE "Coming up" read both apps use (jarvis_schedule_upcoming.py,
     # 2026-11-30, PR-S2): today / tomorrow / this week / overdue, behind

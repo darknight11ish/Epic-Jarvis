@@ -196,6 +196,8 @@ import uuid
 from pathlib import Path
 from typing import Callable, Optional
 
+import jarvis_safe_file as SF
+
 try:
     import jarvis_framework as fw
 except Exception:  # pragma: no cover - shipped beside it on the PC
@@ -2492,7 +2494,7 @@ def permissions(groups: list, now: Optional[float] = None) -> dict:
 # Writing one tier line
 # ---------------------------------------------------------------------------
 
-_FILE_LOCK = threading.Lock()
+_FILE_LOCK = SF.TOML_LOCK     # shared by every module that edits this file
 _HEADER = re.compile(r"^[ \t]*\[[ \t]*autonomy[ \t]*\.[ \t]*tiers[ \t]*\][ \t]*(?:#.*)?$")
 _ANY_HEADER = re.compile(r"^[ \t]*\[")
 _KEY_LINE = re.compile(r"^[ \t]*(?:[A-Za-z0-9_-]+|\"[^\"]*\"|'[^']*')[ \t]*=")

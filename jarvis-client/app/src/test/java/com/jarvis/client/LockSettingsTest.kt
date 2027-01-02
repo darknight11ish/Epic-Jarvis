@@ -63,6 +63,13 @@ class LockSettingsTest {
     }
 
     @Test
+    fun thePcsNotesAreReadAndAnOlderPcHasNone() {
+        val v = LockSettings.read(obj("""{"files": [], "notes": ["Make a backup first.", "", 7]}"""))!!
+        assertEquals(listOf("Make a backup first."), v.notes)
+        assertTrue(LockSettings.read(obj(answer))!!.notes.isEmpty())
+    }
+
+    @Test
     fun aRequestSendsOnlyTheFileAndTheChange() {
         val sent = obj(LockSettings.body("memory", "lock"))
         assertEquals(setOf("file", "change"), sent.keys)

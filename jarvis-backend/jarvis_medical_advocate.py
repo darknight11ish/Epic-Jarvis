@@ -329,24 +329,64 @@ def _checked_key(key) -> bytes:
     return bytes(key)
 
 
+#: The tables that hold nothing sealed but the check row itself.
+_NOT_RECORDS = ("health_meta", "health_audit_log")
+
+
+def needs_key(path) -> bool:
+    """True when the medical file holds a record, or cannot be read. Its check
+    row and its log of ids and counts are not records: an erased or never used
+    file needs no key. Refuses a file from the unencrypted version in its own
+    words."""
+    path = Path(path)
+    if not path.is_file():
+        return False
+    import jarvis_chat_log as CL
+
+    def ask(conn):
+        _refuse_unencrypted_legacy(conn, path)
+        return any(v for n, v in CL.store_rows(conn).items() if n not in _NOT_RECORDS)
+    try:
+        return CL.read_store(path, ask)
+    except MedicalStoreUnavailable:
+        raise
+    except Exception:                              # noqa: BLE001 - unreadable
+        return True
+
+
+def verify_key_opens_db(path, key) -> bool:
+    """True only when `key` opens the medical file at `path`. Never raises."""
+    import jarvis_chat_log as CL
+    try:
+        row = CL.read_store(path, lambda c: c.execute(
+            "SELECT v FROM health_meta WHERE k='check'").fetchone())
+        return _open(AESGCM(bytes(key)), row[0], b"check") == _CHECK
+    except Exception:                              # noqa: BLE001
+        return False
+
+
 def _credential_key() -> bytes:
     """The 32-byte key from Windows Credential Manager, under KEY_TARGET.
 
-    The key is made on first use and read back before it is used, through the
-    SAME helper chat history and the review decks use
+    The key is made on first use ONLY WHILE THE RECORD HOLDS NOTHING (a new key
+    over an old record opens nothing, 2027-01-01) and read back before it is
+    used, through the SAME helper chat history and the review decks use
     (`jarvis_chat_log.CredentialKey`), filed under this store's own target - a
     second key, never the chats'. This module never writes it to a file, never
     logs it and never returns it to a caller. The one other copy is inside a
     .jbak archive, which is itself encrypted, exactly as chat history's key is.
     """
     try:
-        from jarvis_chat_log import CredentialKey
+        import jarvis_chat_log
     except Exception:                              # noqa: BLE001 - reported
         raise MedicalStoreUnavailable(
             "The program that keeps Atlas's keys is not installed, so the medical "
             "record was not read or written.") from None
     try:
-        key = CredentialKey(KEY_TARGET)()
+        key = jarvis_chat_log.store_key(KEY_TARGET, needs_key(store_path()),
+                                        "your medical record")
+    except MedicalStoreUnavailable:
+        raise
     except Exception as exc:                       # noqa: BLE001 - reported
         # Only that helper's own plain-words exception is repeated; anything
         # else is named by type, so no key text could ever reach a message.
@@ -425,10 +465,16 @@ def _ensure_store(aead) -> Path:
             except Exception:                      # noqa: BLE001 - a wrong key
                 ok = False
             if not ok:
+                # Nothing sealed is left (erased, or never used): start again.
+                import jarvis_chat_log as CL
+                ok = CL.restart_check(conn, "health_meta", _NOT_RECORDS, "check",
+                                      _seal(aead, _CHECK, b"check"))
+            if not ok:
                 raise MedicalStoreUnavailable(
                     "The key in Windows Credential Manager does not open the medical "
                     "record kept on this PC (it was replaced or deleted), so nothing "
-                    f"was read or written. The record is at {path}")
+                    "was read or written. An older backup may hold the right key: restore "
+                    f"one in Settings, Backups, on the PC. The record is at {path}")
     finally:
         conn.close()
     return path

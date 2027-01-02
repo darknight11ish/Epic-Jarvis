@@ -2616,7 +2616,7 @@ neither app says it would.
 | `/api/watch/remove` | POST | object | `brain.rs:228` | **no** | |
 | `/api/watch/seen` | POST | object | `brain.rs:248` | **no** | The consume, vs the GET peek. |
 | `/api/skills/decide` | POST | `{"name": …, "remove": true}` | `brain.rs:258` | **no** | **Removal only.** There is deliberately no install route: installing runs the scanner and the gate inside the module. |
-| `/api/models/install` | POST | `{"ref": …}` | `brain.rs:434` | `JarvisApi.kt:326` | Allowed from the phone since the 2026-09-20 amendment: tier `ask`, same shape as switch. No catalogue - the ref is typed in, never browsed. A dropped connection is retried under the same one card (since 2026-12-21, `jarvis_download_retry.py`: 8 failures in a row with no new bytes, about nine minutes of waiting, then it stops); progress arrives as `model` events `{ref, status, completed, total, pct}`, and a lost connection as `{ref, words, download: {state: "reconnecting" \| "downloading" \| "stopped" \| "failed", try, of}}`. Both apps show `words`; "Continue" after "stopped" is this same route again, so a new card. |
+| `/api/models/install` | POST | `{"ref": …}` | `brain.rs:434` | `JarvisApi.kt:326` | Allowed from the phone since the 2026-09-20 amendment: tier `ask`, same shape as switch. No catalogue - the ref is typed in, never browsed. A dropped connection is retried under the same one card (since 2026-12-21, `jarvis_download_retry.py`: 8 failures in a row with no new bytes, about nine minutes of waiting, then it stops); progress arrives as `model` events `{ref, status, completed, total, pct}`, and a lost connection as `{ref, words, download: {state: "reconnecting" \| "downloading" \| "stopped" \| "failed", try, of}}`. Both apps show `words`; "Continue" after "stopped" is this same route again, so a new card. A download that would leave the models' drive under 25 GB free is refused before the card when its size is known, else at the first size Ollama reports: `download.state` "failed" with the reason in `words` (2027-01-01). |
 | `/api/models/switch` | POST | `{"ref": …}` | `brain.rs:435` | `JarvisApi.kt:310` | Allowed from the phone since the 2026-09-18 amendment: tier `ask`, so success means "a card was raised". |
 | `/api/models/rollback` | POST | `{}` | `brain.rs:436` | `JarvisApi.kt:314` | Tier `auto`; never waits. |
 | `/api/memory/decide` | POST | `{"id": <int>, "accept": bool}` | `brain.rs:283` | `JarvisApi.kt:417` | One id, one decision. **No list form anywhere** — a "keep all" would be an approve-all with another name. Since 2026-11-09 the HUD's Memory tab sends this same decision for ONE plain new fact (no flags, no replacement, not a retire card, not the sleep offer) through the Brain's own `brain_memory_decide`, granted by `hud-memory-keep`; every other card is still decided in the Brain. |
@@ -5250,6 +5250,12 @@ Manager cannot be used, or the key does not open what is already kept (it
 was deleted or replaced), **nothing is recorded and nothing is written in
 plain text**. `recording` is `false` and `why_not` says why, in words the
 apps show as they are.
+
+**When a chat could not be written** (a full disk, a damaged or held file;
+2027-01-01), the chat itself goes on, `recording` turns `false`, `why_not`
+says "new chats are not being saved: ..." and both apps get one `notice`
+(kept in memory, because a full disk cannot hold one). The next good save
+clears it. Until then it is told again only after six hours.
 
 **Keeping and deleting.** `keep_days` is `0` (keep until deleted - the
 default), `30`, `90` or `365`. Conversations whose last turn is older are
@@ -13478,6 +13484,34 @@ One `.jbak` file: a zip archive, encrypted, holding -
   back the older program**; the restore card says so in plain words and
   points at `apply-patches.ps1` for getting later updates back.
 
+**Not inside yet, and said so** (2027-01-01). Eight kinds of things the owner
+made or keeps are in no backup: apps Atlas built, custom voices, websites he
+taught Atlas, his privacy-removal details, saved cloud lessons, call
+recordings, audio episodes and pictures Atlas made. Whether a backup should hold
+them is his choice and is not made, so nothing new goes in. What changed is that
+each backup names the ones this PC really has: `counts.not_inside` (a list of
+plain names), the `message`, `not_inside` in `GET /api/backup` (PC only) and in
+the restore preview (a whole sentence), and the restore card. It never makes a
+backup count as incomplete. `OPTIONAL_KINDS` in `jarvis_backup.py` is the one
+table: custom voices, taught websites and the privacy details are built and
+tested and need only `"on": True` (they travel under `addons/<id>/`, and voices
+and taught websites come back only with the permission tick). The other five are
+not ready, each with its reason in the table: too big for the one file held in
+memory (they need a separate file, like the stories), or, for cloud lessons,
+locked with a key a backup may not carry. Every other folder a module keeps has
+a written reason in `NOT_BACKED_UP_PATHS`, and `test_backup.py` fails for a new
+folder or nested file with neither.
+
+**A lost key is noticed** (2027-01-01). `study.db` and `health.db` go in only
+when their key really opens the copy beside it, as the chat history already did;
+otherwise they are left out and named. The decks and the medical record make a
+new key only while they hold nothing. A backup that left a store out because of
+its key stops all removing of complete older backups until a backup has that
+store again, says so once in a notice, and the Backups page points at an older
+backup. A restore tests the keys too: a store no key here opens is left as it is
+on this PC (`applied.stores_refused`), and a key that does not open its file is
+never written.
+
 **Never backed up**, on purpose (rule 3): the pairing token and every API
 key (Exa, Tavily, Brave, DeepSeek, GitHub, ...) - all of them live in Windows
 Credential Manager under their own target names, never in a settings
@@ -13830,8 +13864,11 @@ limit beside the pass. To prove a backup opens, open it on the PC with its code
   accepted it because the alternative was a run the phone could never finish.
 - **Restoring while Atlas is running can fail** if another part of the
   backend holds the database file open in a way Windows will not let this
-  request replace; the restore fails cleanly (the safety backup already
-  made is still there) rather than half-apply. On success the answer says
+  request replace. Since 2027-01-01 it waits a few seconds for each file, asks
+  about every file before touching the first, and, when one stays in use, says
+  "Nothing was restored: <file> was in use ... Restart Atlas ... and try again"
+  (`failed_busy`), not the alarm for a half-done restore. The safety backup
+  already made is still there. On success the answer says
   to restart Atlas so every part of it uses the restored data.
 - **Not run on Windows.** The Windows Hello prompt for this card is the
   same approval-gap machinery §32.5 already says is untested on Windows.
@@ -13898,7 +13935,9 @@ copy gets its own random code kept inside the locked main file.
 `/api/backup/auto` `{"on"}` (on is one card, off is immediate, any device);
 `/api/backup/place` `{"place": "cloud"|"usb"|"second_pc", "path"}` (one card;
 `""` removes); `/api/backup/options` `{"hide"|"show"}` (any device),
-`{"before_update"}`, `{"keep", "on"}`, `{"accept_shrink": true}` (PC only);
+`{"before_update"}`, `{"keep", "on"}`, `{"accept_shrink": true}`,
+`{"let_go": [names]}` (PC only; names from `one_code.lost`: what has no key left
+or is a damaged settings file, 2027-01-01);
 `/api/backup/code/check` `{"code"}` (PC only) opens the newest backup made with
 the current code, in memory, and writes nothing back.
 `POST /api/backup/restore` takes `"program": true` to put Atlas's program files
@@ -39226,7 +39265,7 @@ The seven categories, and what each does when cleared:
 |---|---|---|---|
 | `pycache` | `__pycache__` folders and `.pyc`/`.pyo` files | **delete** (they rebuild themselves) | **yes** - the only default |
 | `logs` | the log files (`.log`, `.txt`) in Atlas's own `_jarvis-logs` folder, never the update switches and rollback record kept beside them | **move to quarantine** - never deleted | no; ask for it by name |
-| `old_deploy_snapshots` | `_jarvis-deploy-backup-*` folders and `.before-*`/`.backup-*`/`.old-*` copies an update left behind (a plain `.bak` is deliberately NOT on the list: it may be the only copy of something) | **move to quarantine** - never deleted | no; ask for it by name |
+| `old_deploy_snapshots` | `_jarvis-deploy-backup-*` folders and `.before-*`/`.backup-*`/`.old-*` copies an update left behind (a plain `.bak` is deliberately NOT on the list: it may be the only copy of something). The newest 3 `_jarvis-deploy-backup-tool-*` folders, and every folder the last update's record names, are never offered or moved (2027-01-01) | **move to quarantine** - never deleted | no; ask for it by name |
 | `temp_files` | scratch files with Atlas's own prefixes (`jarvis-`, `f6-`, `openjarvis-`) in `%TEMP%` | **delete** | no; ask for it by name |
 | `set_aside` | what earlier cleanups moved aside: the `jarvis-quarantine--<date>` folders in `storage-quarantine` (2026-12-22) | **delete** - this is what frees the space | no; ask for it by name |
 | `old_update_backups` | the `_jarvis-backup-<date>` folders `apply-patches.ps1` makes, except those of the newest 3 updates (2026-12-26; in chat: "clear old update backups") | **delete** | no; ask for it by name |
@@ -46070,9 +46109,11 @@ KDE Connect idea 1 (ideas only). Until now every ability was a PC-wide switch; s
 
 ## 240. Lock private files: the Settings line and its approval card (2026-12-11)
 
-`GET /api/lock` answers `{"ok", "title", "detail", "when", "library", "any_locked", "files": [{"id", "title", "state", "locked", "key", "plain_copies", "pending", "waiting", "said", "last", "can_lock", "can_unlock"}]}` for six files: `memory`, `schedule`, `habits`, `mood`, `receipts` and `corrections`. `state` is `plain`, `locked` or `missing`; `said` is the PC's own sentence (waiting for a yes, or will change at the next start). A read, never a card.
+`GET /api/lock` answers `{"ok", "title", "detail", "when", "library", "any_locked", "notes": [sentence, ...], "files": [{"id", "title", "state", "locked", "key", "plain_copies", "pending", "waiting", "said", "last", "can_lock", "can_unlock"}]}` for six files: `memory`, `schedule`, `habits`, `mood`, `receipts` and `corrections`. `state` is `plain`, `locked` or `missing`; `said` is the PC's own sentence (waiting for a yes, or will change at the next start). A read, never a card.
 
 `POST /api/lock {"file": id, "change": "lock"|"unlock"}` ASKS. It always raises ONE approval card (`lock_private_file`, tier `ask`; any other tier answers 503) and never touches a file itself. 202 `{"waiting": true, "view", "message"}` means the card is up; 200 `{"changed": false, "message", "view"}` means there was nothing to do (already locked, not locked, no such file yet); 400 names a bad file or change; 503 says the lock library is missing. A yes writes `lock-pending.json`; the lock or unlock is made the next time Atlas starts and the outcome is in the file's `last`. A no, a timeout or a broken gate changes nothing. Both apps draw it (desktop Settings `lock_settings.rs`/`lock-settings.js`; phone Brain `net/LockSettings.kt`/`LockFilesPlate.kt`); the phone never answers the card.
+
+**A backup first (2027-01-01).** A `lock` with no complete backup in the last three days answers 409 `{"ok": false, "reason": "backup_first", "error": sentence}` and raises no card. `unlock` is never held back. `notes` are the PC's own sentences for both apps to draw above the list: whether there is a fresh backup, whether a plain copy is still beside a locked file, and whether Windows drive encryption is on for the drive these files are on (read only, asked off the request, so the first read may not carry it; an answer Windows does not give is "could not tell", never "off"). An older PC sends no `notes`. The briefing may also carry one `lock_offer` section, on one day only and never again, while the files are plain.
 
 ## Progress updates to the phone (2026-12-11)
 
@@ -47425,7 +47466,10 @@ No new route: both apps ask in chat, and the card is the usual one.
 "Where should my models go" reads the drives and suggests; "move <model> to
 the fast drive" / "move <model> back" raise ONE `move_model` card (tier
 "ask"), check free space, copy and check each file by its SHA-256, and leave
-a link where the original was. Atlas keeps its model loaded by default;
+a link where the original was. Removing a moved model (`/api/models/remove`)
+also deletes its real files there and clears the record, never a file another
+model uses or one the record, the manifest and the link do not all agree on
+(2027-01-01). Atlas keeps its model loaded by default;
 `unload_idle` / `unload_for_games` come from the welcome setup, and "unload
 the model after N minutes" sets the wait.
 
@@ -48006,11 +48050,11 @@ changes it, at once, with no card. It is one change per request.
 | `GET /api/loose-ends` (`?app_locked=1&hide_memory_lists=1` can only hide more) | - | the list below |
 | `POST /api/loose-ends` | `{"set": {...}, "confirm"?}` or `{"do": ..., "key"}` or `{"do": "clear", "confirm"}` | `{"ok", "said", "message", "ask_off"?}`; 409 `{"needs_confirm": true, "count", "message"}` |
 
-**List:** `{"ok", "on", "show": "sure"|"guesses", "fade_days", "delete_days", "count", "items", "hidden", "shown": 5, "guess_warning", "types": [{"id","label","guess","on"}], "show_choices", "fade_choices", "delete_choices", "why"}`. An item: `{"key", "type", "title", "why", "at", "guess", "older", "pinned", "say", "where", "remind_say"}`. `say` and `remind_say` are sentences the owner can copy and send; the apps never send them. `count` is the sure items not yet faded. Hidden private lists: `items` is empty, `hidden` true.
+**List:** `{"ok", "on", "show": "sure"|"guesses", "fade_days", "delete_days", "cards", "count", "items", "hidden", "shown": 5, "guess_warning", "types": [{"id","label","guess","on"}], "show_choices", "fade_choices", "delete_choices", "why"}`. An item: `{"key", "type", "title", "why", "at", "guess", "older", "pinned", "say", "where", "remind_say"}`. `say` and `remind_say` are sentences the owner can copy and send; the apps never send them. `count` is the sure items not yet faded. Hidden private lists: `items` is empty, `hidden` true.
 
 **Types:** `cards` (timed-out approval cards: title and time only), `jobs` (failed jobs), `setups` (setup questions started, not finished), `goals` (no movement, the briefing's own rule), and the guess `asked` (a saved chat that stops on a question from Atlas; only with `show: "guesses"`; chats the sensitive-topic rules match are left out). Not yet: project steps, cut-off replies, promises, quiet email threads, offers, a briefing line.
 
-**`set`:** `on`, `show` (`sure` default), `fade_days` (7, 14 default, 30, 0 = never), `delete_days` (30, 90 default, 365, 0 = keep until cleared), `types: {"<id>": bool}`. A shorter `delete_days` that would remove lines answers 409 until `confirm` is true. Deleting removes the list line only.
+**`set`:** `on`, `show` (`sure` default), `fade_days` (7, 14 default, 30, 0 = never), `delete_days` (30, 90 default, 365, 0 = keep until cleared), `types: {"<id>": bool}`. A shorter `delete_days` that would remove lines or old approval cards, or whose lines or cards cannot be counted just now, answers 409 until `confirm` is true. Deleting removes the list line, and the jobs, goals and chats behind it stay. **Approval cards (2027-01-01):** `cards` is false until the owner turns it on, and turning it on always answers 409 first, with how many would go and the PC's date (400 while `delete_days` is 0). While it is on, and Loose ends is on, the PC also deletes once a day, from the gate's own record, cards answered or timed out longer ago than `delete_days` (`jarvis_gate.clear_answered`, called by the event pump). A card marked `keep` here stays, 0 deletes none, and a waiting card is never touched. Ages are counted from that yes onwards in steps of at most a day and a half between daily runs, so a clock that jumps ahead deletes nothing early; a longer gap counts as one day, so after days off a card can go later than the setting says. While `cards` is on, the `history` list in `GET /api/pending` goes back at most that far.
 
 **`do`:** `done`, `drop`, `not_unfinished` (all remove the line for good), `keep`, `unkeep` (a kept line never fades or is deleted), `clear`. Two drops in a row of one type answer `ask_off: {"type", "question"}`.
 

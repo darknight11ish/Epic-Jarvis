@@ -132,6 +132,8 @@ import unicodedata
 from pathlib import Path
 from typing import Callable, Optional
 
+import jarvis_safe_file as SF
+
 # --------------------------------------------------------------------------
 #   The menu
 # --------------------------------------------------------------------------
@@ -890,9 +892,10 @@ class Store:
     def _read(self) -> list:
         p = self._file()
         try:
-            if not p.exists() or p.stat().st_size > 256 * 1024:
+            if p.exists() and p.stat().st_size > 256 * 1024:
+                SF.unread(p)                # too big to read, so never saved over
                 return []
-            data = json.loads(p.read_text(encoding="utf-8"))
+            data = SF.read_json(p)
         except Exception:
             return []
         rows = data.get("widgets") if isinstance(data, dict) else None
@@ -925,12 +928,8 @@ class Store:
         return out
 
     def _write(self, rows: list) -> None:
-        p = self._file()
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_name(p.name + ".tmp")
-        tmp.write_text(json.dumps({"version": 1, "widgets": rows}, ensure_ascii=False, indent=1),
-                       encoding="utf-8")
-        os.replace(tmp, p)
+        SF.write_json(self._file(), {"version": 1, "widgets": rows},
+                      ensure_ascii=False, indent=1)
 
     def widgets(self) -> list:
         with self._lock:
@@ -1616,7 +1615,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         try:
             code, out = handle_get(route, parsed.query)
         except Exception as exc:
-            code, out = 500, {"ok": False, "error": type(exc).__name__}
+            code, out = 500, {"ok": False, "error": SF.said(exc)}
         return self._send(code, out)
 
     def do_POST(self):
@@ -1636,7 +1635,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         try:
             code, out = handle_post(route, body)
         except Exception as exc:
-            code, out = 500, {"ok": False, "error": type(exc).__name__}
+            code, out = 500, {"ok": False, "error": SF.said(exc)}
         return self._send(code, out)
 
     handler_cls._jarvis_widgets_on = True

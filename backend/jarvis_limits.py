@@ -43,14 +43,12 @@ nothing about a print; the one thing it takes from one is the bar.
 """
 from __future__ import annotations
 
-import os
 import re
-import stat
-import tempfile
-import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
+
+import jarvis_safe_file as SF
 
 try:
     import jarvis_framework as fw
@@ -84,7 +82,7 @@ RAISE_MORE = "That lets Atlas do more."
 
 ROUTE = "/api/limits/settings"
 
-_SECTION_LINE = re.compile(r"^\s*\[(?P<name>[^\]]+)\]\s*$")
+_SECTION_LINE = SF.SECTION_LINE      # with or without a note after the heading
 _SCALAR_LINE = re.compile(r"^(?P<indent>\s*)(?P<key>[A-Za-z_][A-Za-z0-9_]*)"
                           r"(?P<eq>\s*=\s*)(?P<value>[^#\r\n]*?)(?P<rest>\s*(?:#.*)?)$")
 
@@ -1785,7 +1783,7 @@ def _rewrite(text: str, section: str, key: str, literal: str) -> tuple:
     return "".join(lines), None
 
 
-_LOCK = threading.RLock()
+_LOCK = SF.TOML_LOCK           # shared by every module that edits this file
 
 
 def set_limit(key: str, value, *, path: Optional[Path] = None) -> dict:
@@ -1834,24 +1832,12 @@ def set_limit(key: str, value, *, path: Optional[Path] = None) -> dict:
         if new == text:
             return {"ok": True, "key": key, "from": now, "to": want,
                     "changed": False, "loosening": False}
-        data = (b"\xef\xbb\xbf" if bom else b"") + new.encode("utf-8")
-        fd, tmp = tempfile.mkstemp(prefix=p.name + ".", suffix=".tmp",
-                                   dir=str(p.parent))
         try:
-            with os.fdopen(fd, "wb") as fh:
-                fh.write(data)
-                fh.flush()
-                os.fsync(fh.fileno())
-            try:
-                os.chmod(tmp, stat.S_IMODE(os.stat(p).st_mode))
-            except OSError:
-                pass
-            os.replace(tmp, p)
+            SF.write_toml(p, text, new, bom=bom,
+                          changed=[(limit.section, limit.name)])
+        except SF.TomlRefused as exc:
+            raise SettingsFileError(str(exc))
         except OSError as exc:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
             raise SettingsFileError(f"Your settings file could not be written "
                                     f"({type(exc).__name__}), so nothing was changed")
     _reload()

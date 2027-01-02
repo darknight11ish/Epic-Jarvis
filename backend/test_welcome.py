@@ -127,7 +127,10 @@ check("a disk limit keeps the total under it", dl["now_gb"] <= 8 and dl["later"]
 tiny = W.summarise([NV12], 32.0, "", [{"drive": "C:\\", "free_gb": 12.0,
                                          "total_gb": 100.0, "models_here": True}])
 dl = W.download_list(plan["jobs"], {"download": "everything"}, tiny)
-check("the free disk keeps 10 GB spare", dl["now_gb"] <= 2.0, dl)
+check("nothing is suggested that would leave under 25 GB free", not dl["now"], dl)
+import jarvis_storage  # noqa: E402
+check("the plan keeps the same space free that every download is held to",
+      W.DISK_RESERVE_GB == jarvis_storage.MIN_FREE_AFTER_DOWNLOAD / 1e9)
 
 # --------------------------------------------------------------------------
 print("\n-- the flow: nothing is read before the yes --")

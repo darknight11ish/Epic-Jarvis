@@ -23,6 +23,7 @@ object LooseEnds {
     const val INTRO = "Things that stopped half way. Nothing here runs or approves anything."
     const val EMPTY = "No loose ends right now."
     const val CATCH_UP = "Catch me up on a chat when I ask"
+    const val OLD_CARDS = "Delete old approval cards after that time too"
     const val COPIED = "Copied. Paste it in the chat box and send it if you want to."
     const val MISSING = "Your PC's Atlas has no Loose ends list yet - update Atlas on the PC."
 
@@ -47,6 +48,8 @@ object LooseEnds {
         val on: Boolean,
         /** "Catch me up on this chat"; null on a PC without it. */
         val catchUp: Boolean? = null,
+        /** Old approval cards are deleted after "Delete after" too; null on a PC without it. */
+        val oldCards: Boolean? = null,
         val count: Int,
         val shown: Int,
         val why: String,
@@ -85,6 +88,7 @@ object LooseEnds {
         return View(
             on = body.flag("on"),
             catchUp = (body["catch_up"] as? JsonPrimitive)?.booleanOrNull,
+            oldCards = (body["cards"] as? JsonPrimitive)?.booleanOrNull,
             count = body.number("count"),
             shown = body.number("shown").takeIf { it > 0 } ?: 5,
             why = body.text("why"),

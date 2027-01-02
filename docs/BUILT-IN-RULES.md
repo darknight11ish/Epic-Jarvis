@@ -86,7 +86,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **Your chats are kept on your PC, locked.** Chats and what you say by voice are saved on your PC, encrypted, which means scrambled so other programs cannot read them.  
   *Who and when:* You decided it on 24 September 2026.  
   *Change it:* You can switch chat history off in Settings. Turning it off is immediate.
-- **Nothing about how you use Atlas is recorded unless you turn it on.** Timing and usage history is off until you turn it on. When on, it holds numbers only, never your words or audio, and stays on your PC.  
+- **Nothing about how you use Atlas is recorded unless you turn it on.** Timing and usage history is off until you turn it on. When on, it holds numbers only, never your words or audio, and stays on your PC. The technical lines in this PC's own log follow the same switch; the safety lines (approvals, refusals, security) are always kept.  
   *Who and when:* You decided it on 31 December 2026.  
   *Change it:* Turn it on, off or delete it under "How Atlas is doing". Turning it on takes an approval card; off is immediate.
 - **Temporary chats are not kept in history or learned from.** A temporary chat uses none of your saved memory, is not kept in chat history, and is never learned from. Other local records may still note that a turn happened.  
@@ -131,6 +131,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## What changed, newest first
 
+- 1 January 2027, Nothing about how you use Atlas is recorded unless you turn it on: The technical usage lines in this PC's own log follow the same switch. Approvals, refusals and security lines do not.
 - 1 January 2027, I never change or merge my own safety files: Only a short list of harmless files merges by itself.
 - 31 December 2026, Nothing about how you use Atlas is recorded unless you turn it on: You ruled that all analytics logging is opt-in: nothing is recorded until you turn it on.
 - 30 December 2026, Keys are kept secret: The promise about logs was made accurate: the scrubbers are a safety net, not a guarantee.

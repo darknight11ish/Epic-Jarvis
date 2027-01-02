@@ -43,8 +43,6 @@ import json
 import os
 import re
 import sqlite3
-import stat
-import tempfile
 import threading
 import time
 import uuid
@@ -52,6 +50,8 @@ from contextlib import closing
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Any, Optional
+
+import jarvis_safe_file as SF
 
 try:
     import jarvis_framework as fw
@@ -274,7 +274,7 @@ def unmute(now: Optional[float] = None) -> dict:
 SPOKEN_PER_DAY_MIN, SPOKEN_PER_DAY_MAX = 0, 24
 DIGEST_HOUR_MIN, DIGEST_HOUR_MAX = 0, 23
 
-_SECTION_LINE = re.compile(r"^\s*\[(?P<name>[^\]]+)\]\s*$")
+_SECTION_LINE = SF.SECTION_LINE      # with or without a note after the heading
 _NUMBER_LINE = re.compile(r"^(?P<indent>\s*)(?P<key>[A-Za-z_][A-Za-z0-9_]*)"
                           r"(?P<eq>\s*=\s*)(?P<value>[^#\r\n]*?)(?P<rest>\s*(?:#.*)?)$")
 
@@ -358,7 +358,7 @@ def _set_number(key: str, value, *, low: int, high: int,
         raise SettingsFileError("Atlas could not find your settings file "
                                 "(jarvis-framework.toml), so nothing was changed")
     p = Path(p)
-    with _LOCK:
+    with SF.TOML_LOCK:
         try:
             raw = p.read_bytes()
         except OSError as exc:
@@ -373,25 +373,12 @@ def _set_number(key: str, value, *, low: int, high: int,
         new, old = _rewrite_number(text, key, n)
         if new == text:
             return {"ok": True, "from": old, "to": n, "changed": False}
-        data = (b"\xef\xbb\xbf" if bom else b"") + new.encode("utf-8")
-        fd, tmp = tempfile.mkstemp(prefix=p.name + ".", suffix=".tmp",
-                                   dir=str(p.parent))
         try:
-            with os.fdopen(fd, "wb") as fh:
-                fh.write(data)
-                fh.flush()
-                os.fsync(fh.fileno())
-            try:
-                # The file's own permissions, not the temporary file's.
-                os.chmod(tmp, stat.S_IMODE(os.stat(p).st_mode))
-            except OSError:
-                pass
-            os.replace(tmp, p)
+            SF.write_toml(p, text, new, bom=bom,
+                          changed=[("arbiter", key)])
+        except SF.TomlRefused as exc:
+            raise SettingsFileError(str(exc))
         except OSError as exc:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
             raise SettingsFileError(f"Your settings file could not be written "
                                     f"({type(exc).__name__}), so nothing was changed")
     _reload()

@@ -1366,6 +1366,11 @@ redact_private_content_in_logs = true  # log that a gate fired, never the privat
 # PARTIALLY ENFORCED. Written today, one JSON line each, to log_directory:
 #   - every routing decision (lane, gate, reason, complexity, taint)
 #   - every gate event: auto, notify, asked, approved, denied, expired, refused
+# While usage history is off (it is, until you turn it on with a card) the
+# purely technical lines are left out: an ordinary answer from this PC's own
+# model, a model starting or stopping, and the like (USAGE_EVENTS in
+# jarvis_framework.py). Approvals, grants, refusals, security events and
+# anything that left this PC are always written.
 # Not written yet: self-modification attempts, since no self-mod pipeline
 # exists to attempt anything (see pipeline_implemented above).
 # A failed log write now prints once to stderr instead of vanishing.

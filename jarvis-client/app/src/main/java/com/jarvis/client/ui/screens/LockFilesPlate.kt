@@ -60,7 +60,7 @@ internal fun LockFilesPlate() {
     Section("Lock private files") {
         Plate {
             Text(
-                "Scrambles one of Atlas's private files so nothing else on the PC can read it.",
+                "Scrambles one of Atlas's private files so nobody who copies it off the PC can read it.",
                 style = MaterialTheme.typography.labelSmall,
                 color = chrome.textLo,
             )
@@ -76,6 +76,10 @@ internal fun LockFilesPlate() {
             } else {
                 if (v.libraryMissing) {
                     Text(LockSettings.LIBRARY_MISSING, style = MaterialTheme.typography.bodySmall, color = chrome.warnInk)
+                    Gap(6)
+                }
+                v.notes.forEach { note ->
+                    Text(note, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
                     Gap(6)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

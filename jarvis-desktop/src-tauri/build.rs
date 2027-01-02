@@ -964,6 +964,7 @@ fn main() {
             "keep_backup",
             "check_backup_code",
             "accept_backup_shrink",
+            "accept_backup_loss",
             // Settings' "Free up space" (2026-12-29): a dry-run size list and
             // one approval card for the ticked things only.
             "get_storage_plan",

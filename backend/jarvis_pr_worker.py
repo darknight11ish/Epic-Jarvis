@@ -132,6 +132,7 @@ import uuid
 from pathlib import Path
 from typing import Callable, Optional
 
+import jarvis_safe_file as SF
 import jarvis_child_env
 import jarvis_fix_loop
 import jarvis_task_limits
@@ -410,7 +411,7 @@ def _rewrite_bool(text: str, section: str, key: str, value: bool) -> str:
     head = f"[{section}]"
     start = None
     for i, line in enumerate(lines):
-        if line.strip() == head:
+        if SF.heading(line) == section:
             start = i
             break
     if start is None:
@@ -418,8 +419,7 @@ def _rewrite_bool(text: str, section: str, key: str, value: bool) -> str:
         return f"{text}{sep}\n{head}\n{key} = {want}\n"
     end = len(lines)
     for j in range(start + 1, len(lines)):
-        s = lines[j].strip()
-        if s.startswith("[") and s.endswith("]"):
+        if SF.heading(lines[j]):
             end = j
             break
     for j in range(start + 1, end):
@@ -436,6 +436,7 @@ def _rewrite_bool(text: str, section: str, key: str, value: bool) -> str:
     return "".join(lines)
 
 
+@SF.toml_edit
 def set_enabled(on: bool, *, path: Optional[Path] = None) -> dict:
     """Write `[pr_worker] enabled` atomically and read it back."""
     on = bool(on)
@@ -452,16 +453,11 @@ def set_enabled(on: bool, *, path: Optional[Path] = None) -> dict:
                             f"({type(exc).__name__}), so nothing was changed.")
     new = _rewrite_bool(text, SECTION, SWITCH_KEY, on)
     if new != text:
-        fd, tmp = tempfile.mkstemp(prefix=p.name + ".", suffix=".tmp", dir=str(p.parent))
         try:
-            with os.fdopen(fd, "wb") as fh:
-                fh.write((b"\xef\xbb\xbf" if bom else b"") + new.encode("utf-8"))
-            os.replace(tmp, p)
+            SF.write_toml(p, text, new, bom=bom, changed=[(SECTION, SWITCH_KEY)])
+        except SF.TomlRefused as exc:
+            raise SwitchRefused(f"{exc}.")
         except OSError as exc:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
             raise SwitchRefused(f"Your settings file could not be saved "
                                 f"({type(exc).__name__}), so nothing was changed.")
     try:
@@ -521,7 +517,7 @@ def _rewrite_list(text: str, section: str, key: str, values: list) -> str:
     head = f"[{section}]"
     start = None
     for i, line in enumerate(lines):
-        if line.strip() == head:
+        if SF.heading(line) == section:
             start = i
             break
     if start is None:
@@ -529,8 +525,7 @@ def _rewrite_list(text: str, section: str, key: str, values: list) -> str:
         return f"{text}{sep}\n{head}\n{key} = {rendered}\n"
     end = len(lines)
     for j in range(start + 1, len(lines)):
-        s = lines[j].strip()
-        if s.startswith("[") and s.endswith("]"):
+        if SF.heading(lines[j]):
             end = j
             break
     for j in range(start + 1, end):
@@ -555,6 +550,7 @@ def _rewrite_list(text: str, section: str, key: str, values: list) -> str:
     return "".join(lines)
 
 
+@SF.toml_edit
 def set_priority(numbers, *, path: Optional[Path] = None) -> dict:
     """Write `[pr_worker] priority = [...]` atomically and read it back.
 
@@ -581,16 +577,11 @@ def set_priority(numbers, *, path: Optional[Path] = None) -> dict:
                             f"({type(exc).__name__}), so the priority list was not changed.")
     new = _rewrite_list(text, SECTION, "priority", wanted)
     if new != text:
-        fd, tmp = tempfile.mkstemp(prefix=p.name + ".", suffix=".tmp", dir=str(p.parent))
         try:
-            with os.fdopen(fd, "wb") as fh:
-                fh.write((b"\xef\xbb\xbf" if bom else b"") + new.encode("utf-8"))
-            os.replace(tmp, p)
+            SF.write_toml(p, text, new, bom=bom, changed=[(SECTION, "priority")])
+        except SF.TomlRefused as exc:
+            raise SwitchRefused(f"{exc}.")
         except OSError as exc:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
             raise SwitchRefused(f"Your settings file could not be saved "
                                 f"({type(exc).__name__}), so the priority list was not changed.")
     try:

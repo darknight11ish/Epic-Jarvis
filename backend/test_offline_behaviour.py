@@ -70,6 +70,7 @@ socket.socket.connect_ex = _no_connect_ex
 import jarvis_calendar as CAL            # noqa: E402
 import jarvis_deep_research as DR        # noqa: E402
 import jarvis_download_retry as DL       # noqa: E402
+DL.free_for_models = lambda: 900 * 1024 ** 3   # this suite is not about disk room
 import jarvis_email as EM                # noqa: E402
 import jarvis_home as HA                 # noqa: E402
 import jarvis_job_read as JR             # noqa: E402

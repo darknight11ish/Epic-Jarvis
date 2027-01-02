@@ -111,7 +111,7 @@
     },
     {
      "title": "Nothing about how you use Atlas is recorded unless you turn it on",
-     "what": "Timing and usage history is off until you turn it on. When on, it holds numbers only, never your words or audio, and stays on your PC."
+     "what": "Timing and usage history is off until you turn it on. When on, it holds numbers only, never your words or audio, and stays on your PC. The technical lines in this PC's own log follow the same switch; the safety lines (approvals, refusals, security) are always kept."
     },
     {
      "title": "Temporary chats are not kept in history or learned from",

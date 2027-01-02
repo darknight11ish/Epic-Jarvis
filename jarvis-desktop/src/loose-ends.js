@@ -7,6 +7,7 @@
 export const WARN_FALLBACK = "These may be wrong. Atlas will look through your saved chats on this PC.";
 export const EMPTY = "No loose ends right now.";
 export const CATCH_UP = "Catch me up on a chat when I ask";
+export const OLD_CARDS = "Delete old approval cards after that time too";
 
 /** The lines in their four groups. */
 export function groups(view) {
@@ -152,6 +153,9 @@ export function createLooseEnds({ root, invoke, isTauri, toast, canAct, live, er
     box.append(make("p", "note", view.guess_warning || WARN_FALLBACK));
     box.append(choice("Fade after", view.fade_choices, view.fade_days, "fade_days"));
     box.append(choice("Delete after", view.delete_choices, view.delete_days, "delete_days"));
+    if (typeof view.cards === "boolean") {
+      box.append(toggle(OLD_CARDS, view.cards, (cards) => ({ cards })));
+    }
     for (const t of view.types || []) {
       if (t.guess && view.show !== "guesses") continue;
       box.append(toggle(t.label, t.on, (on) => ({ types: { [t.id]: on } })));

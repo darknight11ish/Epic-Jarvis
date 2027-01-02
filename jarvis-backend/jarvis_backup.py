@@ -829,7 +829,44 @@ NOT_BACKED_UP_PATHS = {
     # the live state, so a restore does not need it and a stale copy would only
     # claim changes the restored state contradicts.
     "changes.jsonl": "a bounded local record of what changed, rebuilt from the live state; no owner content",
-    "bench-scores.jsonl": "the benchmark scorecards (model/quant/ctx/date and measured numbers) written by jarvis_bench; re-measurable on this PC and never owner content",
+    # Folders and nested files (2027-01-01): the check in test_backup.py now sees
+    # them too. What the owner MADE is not here: that is OPTIONAL_KINDS above.
+    "atlas-trash/": "things already deleted, kept a while for Undo; carrying them would bring deleted files back",
+    "backup-options.state": "the backup's own settings and marks; an old copy would point at the wrong folder and files",
+    "brief-changes.snap": "what the last briefings compared, locked with a key a backup does not carry; rebuilt by the next one",
+    "browser-https/": "this PC's own certificate for the browser page and its locked key; made again",
+    "browser-profile/": "the browser's own sign-ins, which are credentials and never go in a backup",
+    "signed-in/": "website sign-ins, which are credentials and never go in a backup",
+    "chatbot/support-check.txt": "the time of the last support-page check; made again",
+    "chatbot/terms-warning.json": "which warnings were already shown; showing one again does no harm",
+    "devices/registry.json": "the paired phones; pairing is a credential and is done again on a new PC",
+    "litellm-proxy.yaml": "a file Atlas writes for a helper program from its own settings; written again",
+    "live/": "Atlas Live's permission switches for this PC and its test photos; the switches are chosen again on a new PC",
+    "logs/": "logs, not the owner's data",
+    "big-model-engine.log": "a log, not the owner's data",
+    "obscura.log": "a log, not the owner's data",
+    "screen-picture-ollama.log": "a log, not the owner's data",
+    "second-card-ollama.log": "a log, not the owner's data",
+    "model-benchmarks/": "measured numbers about models; measured again",
+    "models/": "downloaded model files; downloaded again",
+    "voice-models/": "downloaded voice engine files; downloaded again",
+    "obscura/": "a downloaded helper program; downloaded again",
+    "ollama-update/": "a downloaded installer; downloaded again",
+    "tools/": "downloaded helper programs and their working copies; downloaded again",
+    "tool_update_snapshots/": "lists of the package versions on this PC, for undoing an update here",
+    "personas/": "persona folders from the original template; Atlas only lists them and writes none",
+    "purge-auth.key": "a secret made on this PC; never in a backup, and made again",
+    "token": "the pairing token, a credential that never goes in a backup",
+    "recording-transcripts/": "the queue of recordings waiting to be written down; the transcript goes beside its recording",
+    "share/replies.json": "someone else's replies to a shared copy, kept apart and locked with a key a backup does not carry",
+    "creator-incoming/": "a new skill still waiting for its checks; not installed yet",
+    "SOUL.md": "a template page; unedited when measured (2026-10-13)",
+    "USER.md": "a template page; unedited when measured (2026-10-13)",
+    "update-helper.lock": "a lock while an update runs",
+    "update-in-progress.lock": "a lock while an update runs",
+    "vault-organizer-backups/": "older copies of notes kept for undo; the vault is the owner's own folder",
+    "voice/": "the voice-print, locked to this PC (see VOICE_REENROL_NOTE); enrolled again on a new one",
+    "bench-scores.jsonl": "the benchmark scorecards (model/quant/ctx/date and measured numbers) written by the benchmark runner; re-measurable on this PC and never owner content",
 }
 
 #: The settings files the `*.json` glob cannot reach, because their extension is
@@ -947,6 +984,46 @@ ADDON_SKIP_DIRS = ("__pycache__",)
 ADDON_SKIP_SUFFIXES = (".pyc", ".pyo")
 ADDON_TOO_BIG = "left out: past the size limit for one backup"
 
+#: WHAT IS STILL NOT INSIDE A BACKUP (2027-01-01). Things the owner made that no
+#: backup carries yet. WHAT a backup should hold is the owner's choice and he has
+#: not made it, so every kind is OFF: this table only makes each backup SAY what
+#: it lacks, and makes a kind easy to switch on. One row each:
+#:   id      its folder inside the archive, `addons/<id>/` (an older Atlas that
+#:           restores such a file skips a folder it does not know)
+#:   label   the plain words every screen uses
+#:   on      True carries it. Nothing else has to change for a `ready` kind.
+#:   ready   the way in and back out is built and tested
+#:   why_not why a kind that is not `ready` cannot simply be switched on
+#:   only    the exact file names, when it is not a whole folder
+#:   asks    True: a restore puts it back only with the permission tick, because
+#:           a card said yes to it once
+OPTIONAL_KINDS = (
+    {"id": "built-apps", "label": "apps Atlas built for you", "on": False, "ready": False,
+     "why_not": "an app can be far bigger than the one locked file can hold, and its "
+                "history folder has read-only files that would stop a restore on Windows; "
+                "it needs a separate file, like the stories"},
+    {"id": "custom-voices", "label": "custom voices", "on": False, "ready": True, "asks": True},
+    {"id": "taught-websites", "label": "websites you taught Atlas", "on": False, "ready": True,
+     "only": ("taught-sites.json",), "asks": True},
+    {"id": "privacy-details", "label": "your details for privacy removal", "on": False,
+     "ready": True, "only": ("profile.json",)},
+    {"id": "cloud-lessons", "label": "saved cloud lessons", "on": False, "ready": False,
+     "why_not": "they are locked with a key this PC keeps, and a backup may not carry "
+                "that key until the owner says so"},
+    {"id": "call-recordings", "label": "call recordings", "on": False, "ready": False,
+     "why_not": "recordings can be gigabytes; they need a separate file, like the stories"},
+    {"id": "audio-episodes", "label": "audio episodes", "on": False, "ready": False,
+     "why_not": "they can be gigabytes; they need a separate file, like the stories"},
+    {"id": "pictures", "label": "pictures Atlas made", "on": False, "ready": False,
+     "why_not": "they can be gigabytes; they need a separate file, like the stories"},
+)
+OPTIONAL_BY_ID = {k["id"]: k for k in OPTIONAL_KINDS}
+NOT_INSIDE_TAIL = "Copy anything you want to keep safe yourself."
+#: For a backup made before backups said this about themselves.
+NOT_INSIDE_OLDER = ("This backup does not hold any "
+                    + ", ".join(k["label"] for k in OPTIONAL_KINDS[:-1])
+                    + " or " + OPTIONAL_KINDS[-1]["label"] + ".")
+
 MISSING = "backup.py could not be reached - run apply-patches.ps1 on this PC"
 NO_CRYPTO = ("Backing up needs the `cryptography` package, which is not installed on this "
              "PC - without it nothing is ever written unencrypted, so backups are off "
@@ -984,7 +1061,16 @@ CHAT_HISTORY_KEY_MISSING = ("encryption key missing or mismatched in Windows "
 #: archive AND named, exactly like a chat history whose key does not open it.
 SEALED_KEY_UNREADABLE = ("encryption key missing or unreadable in Windows "
                          "Credential Manager")
+#: And when there IS a key but it does not open the file (2027-01-01): the day
+#: a lost key had been replaced by a new one, backups went on reading as complete
+#: while every copy of the decks or the medical record in them was unopenable.
+SEALED_KEY_WRONG = ("the encryption key in Windows Credential Manager does not "
+                    "open it")
 SNAPSHOT_FAILED = "could not be read"
+#: A settings file that is there but does not read as settings (2027-01-01). It is
+#: left out and named in `damaged_settings`, and holds the older backups the way a
+#: lost key does: one of them may hold the last good copy.
+SETTINGS_DAMAGED = "damaged, so it cannot be read"
 #: Why a settings file is not in the archive, in the brackets its
 #: `excluded_settings` entry carries (2026-10-30). It should never fire: a file
 #: attached to a chat is never written down. It exists so that if one ever is,
@@ -1630,6 +1716,73 @@ def _medical_key_b64() -> Optional[str]:
         return None
 
 
+def _sealed_module(name: str):
+    """The module that owns a sealed store; it knows how to test a key."""
+    import importlib
+    return importlib.import_module({STUDY_DB: "jarvis_decks",
+                                    MEDICAL_DB: "jarvis_medical_advocate"}[name])
+
+
+def _store_needs_key(name: str, db_path) -> bool:
+    """True when the store holds something sealed. Unsure is True."""
+    try:
+        return bool(_sealed_module(name).needs_key(db_path))
+    except Exception:                              # noqa: BLE001
+        return True
+
+
+def _store_key_opens(name: str, key_b64, db_path) -> bool:
+    """True only when the base64 key really opens the store at `db_path`."""
+    if not key_b64:
+        return False
+    try:
+        if isinstance(key_b64, (bytes, bytearray)):
+            key_b64 = bytes(key_b64).decode("ascii").strip()
+        key = base64.b64decode(key_b64, validate=True)
+        return bool(_sealed_module(name).verify_key_opens_db(db_path, key))
+    except Exception:                              # noqa: BLE001
+        return False
+
+
+def _entry_name(entry) -> str:
+    return str(entry).split(" (", 1)[0]
+
+
+def key_trouble(manifest) -> list:
+    """What a backup left out because nothing here opens it: a store whose key
+    is gone, or a damaged settings file."""
+    why = (CHAT_HISTORY_KEY_MISSING, SEALED_KEY_UNREADABLE, SEALED_KEY_WRONG)
+    manifest = manifest or {}
+    return ([_entry_name(e) for e in manifest.get("excluded_dbs") or []
+             if str(e).endswith(tuple(f"({w})" for w in why))]
+            + [str(n) for n in manifest.get("damaged_settings") or []])
+
+
+def _settings_bytes(path: Path) -> tuple:
+    """(bytes, "") for a settings file that reads; (None, "") when it holds
+    nothing at all, which is the same as no file; (None, why) otherwise."""
+    import jarvis_safe_file as SF
+    try:
+        raw = SF._bytes(path)
+    except OSError:
+        return None, SNAPSHOT_FAILED
+    if raw is None:
+        # Nothing in it. Bytes that are all zeros or spaces are what a power cut
+        # leaves, so the older backups that hold the real file are kept.
+        try:
+            hollow = path.stat().st_size > 0
+        except OSError:
+            hollow = False
+        return None, SETTINGS_DAMAGED if hollow else ""
+    return (raw, "") if SF._parse(raw, object)[1] else (None, SETTINGS_DAMAGED)
+
+
+def _leave_out_settings(manifest: dict, name: str, why: str) -> None:
+    manifest.setdefault("excluded_settings", []).append(f"{name} ({why})")
+    if why == SETTINGS_DAMAGED:
+        manifest.setdefault("damaged_settings", []).append(name)
+
+
 #: The job helper's two private files (2026-12-10). When sealed, the key that
 #: opens them travels inside this encrypted archive, or the files are left out
 #: (and named): a sealed file nobody can open is not a backup.
@@ -1700,6 +1853,75 @@ def _addon_roots() -> dict:
             "plugins": plugins}
 
 
+def _optional_places() -> dict:
+    """kind id -> where it lives on this PC: a folder (or, for a kind with
+    `only`, the folder its files are in). Asked at call time."""
+    conf = _config_dir()
+    out = {"built-apps": conf / "apps", "custom-voices": conf / "voices",
+           "taught-websites": conf / "chatbot", "privacy-details": conf / "privacy",
+           "cloud-lessons": conf,
+           "call-recordings": Path(os.environ.get("JARVIS_CALL_RECORDINGS")
+                                   or conf / "call-recordings"),
+           "audio-episodes": conf / "episodes"}
+    try:
+        import jarvis_audio_episode
+        out["audio-episodes"] = Path(jarvis_audio_episode.episodes_folder())
+    except Exception:                                   # noqa: BLE001
+        pass
+    out["pictures"] = _pictures_folder(conf)
+    return out
+
+
+def _pictures_folder(conf: Path) -> Path:
+    """Where made pictures are saved. The settings file is read here: the
+    picture module itself is kept out of every other module's reach."""
+    try:
+        chosen = json.loads((conf / "pictures.json").read_text(encoding="utf-8")).get("folder")
+        if isinstance(chosen, str) and chosen.strip():
+            return Path(chosen.strip())
+    except Exception:                                   # noqa: BLE001
+        pass
+    home = os.environ.get("USERPROFILE") or os.environ.get("HOME") or ""
+    return Path(home) / "Pictures" / "Jarvis" if home else Path.cwd() / "Jarvis pictures"
+
+
+def _kind_has_something(kind: dict, root: Path) -> bool:
+    """Whether this PC holds anything of this kind. Stops at the first file."""
+    try:
+        if kind["id"] == "cloud-lessons":
+            return (root / "cloud-lessons-store.bin").is_file()
+        if kind.get("only"):
+            return any((root / n).is_file() for n in kind["only"])
+        for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+            dirnames[:] = [d for d in dirnames if d != ".tasks"]
+            if any(not (kind["id"] == "custom-voices" and Path(dirpath) == root)
+                   for _n in filenames):       # voices/state.json is a setting, not a voice
+                return True
+    except OSError:
+        pass
+    return False
+
+
+def not_inside() -> list:
+    """The labels of what is on this PC and not in its backups, in table order."""
+    places = _optional_places()
+    return [k["label"] for k in OPTIONAL_KINDS
+            if not (k["on"] and k["ready"]) and k["id"] in places
+            and _kind_has_something(k, places[k["id"]])]
+
+
+def not_inside_words(labels) -> str:
+    """"Not in this backup: a and b. ...", or "" when nothing is missing."""
+    labels = [str(n) for n in labels or [] if n]
+    return f"Not in this backup: {_name_list(labels)}. {NOT_INSIDE_TAIL}" if labels else ""
+
+
+def manifest_not_inside(manifest) -> str:
+    """The same words about a backup already made."""
+    got = (manifest or {}).get("not_inside")
+    return not_inside_words(got) if isinstance(got, list) else NOT_INSIDE_OLDER
+
+
 def _addon_files(root: Path):
     """Every file to carry under `root`, as (path, posix relative name), in
     a fixed order. Links are never followed or carried: a link could point the
@@ -1720,9 +1942,16 @@ def _addon_files(root: Path):
 def _archive_addons(zf: zipfile.ZipFile, manifest: dict) -> None:
     """The owner's add-on folders, under `addons/<tree>/` (see ADDON_TREES)."""
     counts = {}
-    for tree, root in _addon_roots().items():
+    roots = dict(_addon_roots())
+    places = _optional_places()
+    roots.update({k["id"]: places[k["id"]] for k in OPTIONAL_KINDS
+                  if k["on"] and k["ready"] and k["id"] in places})
+    for tree, root in roots.items():
         n, size, left_out = 0, 0, 0
+        only = OPTIONAL_BY_ID.get(tree, {}).get("only")
         for f, rel in _addon_files(root):
+            if only and rel not in only:
+                continue
             try:
                 st = f.stat().st_size
             except OSError:
@@ -1742,6 +1971,7 @@ def _archive_addons(zf: zipfile.ZipFile, manifest: dict) -> None:
                 f"{left_out} file{'' if left_out == 1 else 's'} in your {tree} "
                 f"folder ({ADDON_TOO_BIG})")
     manifest["addon_files"] = counts
+    manifest["not_inside"] = not_inside()
 
 
 def _archive_settings_names(zf: zipfile.ZipFile, conf: Path, manifest: dict) -> None:
@@ -1775,13 +2005,13 @@ def _archive_money_limits(zf: zipfile.ZipFile, conf: Path, manifest: dict) -> No
     src = conf.joinpath(*MONEY_LIVE_PARTS)
     if not src.is_file():
         return
-    try:
-        raw = src.read_bytes()
-        ok = isinstance(json.loads(raw.decode("utf-8")), dict)
-    except (OSError, ValueError):
-        ok = False
-        raw = b""
-    if not ok:
+    raw, why = _settings_bytes(src)
+    if why:
+        _leave_out_settings(manifest, MONEY_LIVE_PARTS[-1], why)
+        return
+    if raw is None:
+        return
+    if not isinstance(json.loads(raw.decode("utf-8-sig")), dict):
         manifest.setdefault("excluded_settings", []).append(
             f"{MONEY_LIVE_PARTS[-1]} (could not be read as the spending limits)")
         return
@@ -1917,49 +2147,14 @@ def build_archive() -> tuple:
     with tempfile.TemporaryDirectory(prefix=TEMP_PREFIX) as tmp:
         tmp_path = Path(tmp)
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-            study_key_b64 = None
-            medical_key_b64 = None
             chat_key_b64 = None
+            store_key_b64 = None
             for name in SOURCE_DBS:
                 src = (_medical_db() if name == MEDICAL_DB
                        else _tracker_db() if name == TRACKER_DB else conf / name)
                 dest = tmp_path / name
-                if name == STUDY_DB:
-                    # Sealed words are useless (and a restore of them would
-                    # replace a working file) without their key: no key, no file.
-                    if not src.is_file():
-                        continue
-                    study_key_b64 = _study_decks_key_b64()
-                    if not study_key_b64:
-                        # LEFT OUT **AND NAMED** (data-integrity audit F1,
-                        # 2026-10-28 - the same rule the chat history gets).
-                        # This `continue` used to be silent, so a PC whose decks'
-                        # key was gone got an archive without study.db and a
-                        # sentence that read as complete. Only a deck store that
-                        # really holds something is worth a line in the result;
-                        # an empty one is left out without a warning, because
-                        # nothing in it can be lost.
-                        if _db_has_rows(src):
-                            manifest["excluded_dbs"].append(
-                                f"{name} ({SEALED_KEY_UNREADABLE})")
-                        continue
-                if name == MEDICAL_DB:
-                    # The same rule for the medical record (2026-10-24): every
-                    # payload in it is sealed, so its key travels inside this
-                    # encrypted archive or the file is left out. A restore on a
-                    # new PC has no Credential Manager entry of its own yet -
-                    # that is what the embedded key is for.
-                    if not src.is_file():
-                        continue
-                    medical_key_b64 = _medical_key_b64()
-                    if not medical_key_b64:
-                        # Named for the same reason as study.db above: the
-                        # record is the one store whose loss a bare "Backed up."
-                        # would hide worst.
-                        if _db_has_rows(src):
-                            manifest["excluded_dbs"].append(
-                                f"{name} ({SEALED_KEY_UNREADABLE})")
-                        continue
+                if name in (STUDY_DB, MEDICAL_DB) and not src.is_file():
+                    continue
                 made = _snapshot_db(src, dest)
                 excluded = ""
                 if made and name == CHAT_HISTORY_DB:
@@ -1980,17 +2175,32 @@ def build_archive() -> tuple:
                             excluded = CHAT_HISTORY_KEY_MISSING
                         else:
                             chat_key_b64 = None
+                if made and name in (STUDY_DB, MEDICAL_DB):
+                    # The same rule for the decks and the medical record
+                    # (2026-10-24, 2026-10-28; PROVED since 2027-01-01, not only
+                    # read): their rows are sealed, so the key that opens them
+                    # travels inside this encrypted archive, or the file is left
+                    # out AND NAMED. A store with nothing sealed in it rides
+                    # without a key.
+                    store_key_b64 = None
+                    if _store_needs_key(name, dest):
+                        store_key_b64 = (_study_decks_key_b64() if name == STUDY_DB
+                                         else _medical_key_b64())
+                        if not _store_key_opens(name, store_key_b64, dest):
+                            excluded = (SEALED_KEY_WRONG if store_key_b64
+                                        else SEALED_KEY_UNREADABLE)
+                            made = False
                 if made:
                     manifest["databases"][name] = _table_counts(dest)
                     arcname = (f"db/{MEDICAL_ARCHIVE_DB}" if name == MEDICAL_DB
                                else f"db/{TRACKER_ARCHIVE_DB}" if name == TRACKER_DB
                                else f"db/{name}")
                     zf.write(dest, arcname=arcname)
-                    if name == STUDY_DB:
-                        zf.writestr("secrets/study-decks-key.b64", study_key_b64)
+                    if name == STUDY_DB and store_key_b64:
+                        zf.writestr("secrets/study-decks-key.b64", store_key_b64)
                         manifest["study_decks_key"] = True
-                    if name == MEDICAL_DB:
-                        zf.writestr("secrets/medical-key.b64", medical_key_b64)
+                    if name == MEDICAL_DB and store_key_b64:
+                        zf.writestr("secrets/medical-key.b64", store_key_b64)
                         manifest["medical_key"] = True
                     if name == CHAT_HISTORY_DB and chat_key_b64:
                         zf.writestr("secrets/chat-history-key.b64", chat_key_b64)
@@ -1998,10 +2208,7 @@ def build_archive() -> tuple:
                 elif src.is_file():
                     # F4 (2026-10-28): a database that IS on this PC and did
                     # not make it into the archive is named, not silently
-                    # dropped. `study.db` and `health.db` are left out BEFORE
-                    # this point when their own key cannot be read, and that
-                    # deliberate rule is documented at their `continue`s above -
-                    # if one of them reaches here, its snapshot really failed.
+                    # dropped.
                     manifest["excluded_dbs"].append(
                         f"{name} ({excluded or SNAPSHOT_FAILED})")
             own = {name.casefold() for name in _own_settings_files()}
@@ -2014,6 +2221,18 @@ def build_archive() -> tuple:
                     # OLD restore as current (audit 2026-10-21, M1). Casefolded
                     # because NTFS is case-insensitive (V1 of the addendum).
                     continue
+                if _is_sealed_job_file(jf):
+                    try:
+                        raw, why = jf.read_bytes(), ""     # scrambled on purpose
+                    except OSError:
+                        raw, why = None, SNAPSHOT_FAILED
+                else:
+                    raw, why = _settings_bytes(jf)
+                if why:
+                    _leave_out_settings(manifest, jf.name, why)
+                    continue
+                if raw is None:
+                    continue              # nothing in it: the same as no file
                 if _settings_json_holds_attachment(jf):
                     # 2026-10-30: a file attached to a chat is never written
                     # down, so a backup must never carry one. A settings file
@@ -2033,11 +2252,8 @@ def build_archive() -> tuple:
                     if not manifest["job_files_key"]:
                         zf.writestr(JOB_FILES_KEY_ARCHIVE, job_key_b64)
                         manifest["job_files_key"] = True
-                try:
-                    zf.write(jf, arcname=f"settings/{jf.name}")
-                    manifest["settings_files"] += 1
-                except OSError:
-                    continue
+                zf.writestr(f"settings/{jf.name}", raw)
+                manifest["settings_files"] += 1
             # The settings files whose extension the glob above cannot match
             # (2026-10-13). See SETTINGS_NAMES.
             _archive_settings_names(zf, conf, manifest)
@@ -2304,6 +2520,13 @@ def status_view() -> dict:
         "prepared": prepared,
         "one_code": _auto().view(here=False) if _auto() is not None else None,
     }
+
+
+def _still_missing(manifest) -> bool:
+    """Something the owner has not let go of was left out of this backup."""
+    auto = _auto()
+    left = auto.unsettled(manifest) if auto is not None else (manifest or {})
+    return bool(left.get("excluded_dbs") or left.get("damaged_settings"))
 
 
 def _retain(folder, keep_name: Optional[str] = None) -> None:
@@ -2920,9 +3143,10 @@ def _backup_now(folder, *, code: Optional[str] = None, stories: Optional[bool] =
         else:
             if auto is None or not auto.held():
                 _retain_stories(real)
-    if not manifest.get("excluded_dbs"):
+    if not _still_missing(manifest):
         # A backup with a database left out never pushes out an older one: that
-        # older file may hold the only copy of what is missing (2026-12-22).
+        # older file may hold the only copy of what is missing (2026-12-22),
+        # unless the owner has said to let that go (2027-01-01).
         if one_code_ready():
             _auto().retain(real, keep_name=name)
         else:
@@ -3134,6 +3358,10 @@ def manifest_warnings(manifest) -> list:
     if excluded:
         out.append(f"{_name_list(excluded)} "
                    f"{'is' if len(excluded) == 1 else 'are'} NOT in this backup")
+    hurt = [str(n) for n in (manifest.get("damaged_settings") or []) if n]
+    if hurt:
+        out.append(f"{_name_list(hurt)} {'is' if len(hurt) == 1 else 'are'} damaged and NOT in "
+                   "this backup")
     # Add-on files past the size limit (2026-12-15) are named the same way.
     out += [str(n) for n in (manifest.get("excluded_addons") or []) if n]
     return out
@@ -3155,7 +3383,13 @@ def backup_message(manifest, *, one_code: bool = False) -> str:
     addons = [str(n) for n in (manifest.get("excluded_addons") or []) if n]
     # Add-on files cut for size (2026-12-15) are said too, never dropped quietly.
     cut = (f" Not carried: {_name_list(addons)}." if addons else "")
+    hurt = [str(n) for n in (manifest.get("damaged_settings") or []) if n]
+    if hurt:
+        cut += (f" NOT in it, because {'it is' if len(hurt) == 1 else 'they are'} damaged: "
+                f"{_name_list(hurt)}.")
     cut += _stories_words(manifest)
+    if manifest.get("not_inside"):
+        cut += " " + not_inside_words(manifest["not_inside"])
     tail = "" if one_code else f" {LOST_CODE}"
     if not excluded:
         return f"Backed up.{cut}{tail}"
@@ -3553,7 +3787,7 @@ def _delete_older_now(folder: str) -> dict:
     fresh = backup_now(folder)
     deleted = 0
     counts = fresh.get("counts") or {}
-    if (counts.get("excluded_dbs") or "left_out" in (counts.get("stories") or {})
+    if (_still_missing(counts) or "left_out" in (counts.get("stories") or {})
             or (_auto() is not None and _auto().held())):
         # The fresh one is not whole, so an older file may be the only copy of
         # what it lacks. Deleting cannot be undone; the owner is told instead.
@@ -3637,7 +3871,8 @@ def request_delete_older(body=None, *, peer=None, local=None, here: Optional[boo
     if not st["folder"]:
         return 409, {"ok": False, "error": NO_FOLDER}
     if _auto() is not None and _auto().held():
-        return 409, {"ok": False, "error": "Some of your data is much smaller than before, so "
+        return 409, {"ok": False, "error": _auto().key_lost_words() or
+                                           "Some of your data is much smaller than before, so "
                                            "the older backups may be the only good ones. "
                                            "Deal with that warning first."}
     kept = set(_auto().kept_names()) if _auto() is not None else set()
@@ -3706,7 +3941,8 @@ def preview_restore(body, *, peer=None, local=None, here: Optional[bool] = None)
     except (OSError, zipfile.BadZipFile, BackupUnavailable) as exc:
         return 500, {"ok": False, "error": f"that backup could not be read ({type(exc).__name__})"}
     return 200, {"ok": True, "name": body["name"], "created_at": manifest.get("created_at"),
-                "counts": manifest, "erase_limit": ERASE_LIMIT}
+                "counts": manifest, "not_inside": manifest_not_inside(manifest),
+                "erase_limit": ERASE_LIMIT}
 
 
 # ---------------------------------------------------------------------------
@@ -3749,12 +3985,19 @@ RESTORE_LAST_WORDS = {
     # not the same as never made - the sentence stays plain and true for both.
     "failed_before": "It was approved, but the safety backup could not be made or verified "
                      "first, so nothing was restored and your data was not changed.",
+    # A file was open (2027-01-01). Nothing is wrong with the data, so this must
+    # not read like an alarm.
+    "failed_busy": "Nothing was restored: {files} was in use, so Atlas could not replace "
+                   "it. Your data is as it was before. Restart Atlas (tray icon, Stop the "
+                   "backend, then Start the backend) and try again. If it happens again, "
+                   "restart the PC first.",
     "failed_partial": "It was approved, but the restore failed part-way AND putting things "
                       "back did not fully work, so some of your files may now be the backup's "
                       "and some may be as they were. Do not carry on as normal: your data as "
-                      "it was just before the restore is in the safety backup (its recovery "
-                      "code is shown once in this panel) - restore that one to get back to "
-                      "where you were.",
+                      "it was just before the restore is in the safety backup. If this panel "
+                      "shows a recovery code for it, write that down first (it is shown once). "
+                      "Then restart Atlas (tray icon, Stop the backend, then Start the "
+                      "backend) and restore that one to get back to where you were.",
 }
 #: Added to "restored" when one thing could not be put back.
 KEY_WARNING = ("WARNING: the key that opens your restored chat history could not be put back "
@@ -3779,6 +4022,16 @@ HISTORY_REFUSED_WARNING = ("WARNING: chat-history.db in this backup could not be
                            "so chat-history.db on this PC was left exactly as it was and the "
                            "backup's chat history was NOT restored. Your chats are still the "
                            "ones you had before this restore.")
+#: Added to "restored" when the decks or the medical record in the backup could
+#: not be opened by any key here (2027-01-01).
+STORE_WORDS = {"study.db": "your study decks", "health.db": "your medical record"}
+STORE_REFUSED_WARNING = ("WARNING: {what} in this backup could not be opened - neither the key "
+                         "inside the backup nor the key on this PC opens it - so what is on "
+                         "this PC was left exactly as it was. An older backup may hold the "
+                         "right key.")
+STORE_KEY_WARNING = ("WARNING: the key that opens {what} could not be put back in Windows "
+                     "Credential Manager, so what was restored may not open. Restore again "
+                     "once Windows Credential Manager works.")
 #: Said in the CARD, before the owner approves, when the archive has no chat
 #: history in it (`excluded_dbs` named it when the backup was made). Nothing on
 #: this PC is replaced for it - the DB is simply not in the archive.
@@ -3818,7 +4071,8 @@ SAFE_SETTINGS = frozenset((
 #: recordings a card said yes to, so neither is in the list above.)
 #: Add-on folders that give Atlas abilities: skills and plug-ins.
 ABILITY_PREFIXES = tuple(ADDON_PREFIX + p for p in (
-    "skills/", "skills-off/", "plugins/", "private/skills/", "private/plugins/"))
+    "skills/", "skills-off/", "plugins/", "private/skills/", "private/plugins/")
+    + tuple(k["id"] + "/" for k in OPTIONAL_KINDS if k.get("asks")))
 #: Scheduled kinds that never needed a card, so they may come back running.
 _CARDLESS_KINDS = ("alarm", "reminder", "timer", "todo", "goal_checkin",
                    "habit_checkin", "week_review", "review")
@@ -4003,6 +4257,7 @@ def restore_card(name: str, manifest: dict) -> str:
         # history in it (data-integrity audit F1's backup rule, 2026-10-28): a
         # restore he believes brings his chats back, and does not, is exactly
         # the claim this change exists to stop.
+        manifest_not_inside(manifest),
         *([NO_HISTORY_IN_BACKUP_CARD] if _excludes_chat_history(manifest) else []),
         "",
         # The story copy is a separate file a restore never reads (2026-12-27).
@@ -4280,9 +4535,11 @@ class RestoreError(Exception):
     still name the files that may now be the backup's. None when nothing was
     written, or when everything was put back."""
 
-    def __init__(self, message: str, state: str = "unchanged", applied=None):
+    def __init__(self, message: str, state: str = "unchanged", applied=None, busy=None):
         super().__init__(message)
         self.state = state
+        #: The names of files that were in use (2027-01-01), or [].
+        self.busy = list(busy or [])
         self.applied = applied
 
 
@@ -4468,6 +4725,8 @@ def _apply_restore(zip_bytes: bytes) -> dict:
                # the archive, not the one on this PC - so the live database was
                # left exactly as it was and no key was written.
                "chat_history_refused": False, "chat_history_key_refused": False,
+               # The same for the decks and the medical record (2027-01-01).
+               "stores_refused": [],
                # The EXACT names behind those counts (2026-10-20, ruling 8.1).
                # Filled below and handed to the audit record and the receipt.
                "restored": {"databases": [], "settings_files": [], "notes_files": [],
@@ -4588,6 +4847,10 @@ def _apply_restore(zip_bytes: bytes) -> dict:
                 shown = name[len(ADDON_PREFIX):]
                 tree, _sep, rel = shown.partition("/")
                 root = _addon_roots().get(tree)
+                kind = OPTIONAL_BY_ID.get(tree)
+                if kind and kind["ready"] and rel in (kind.get("only") or (rel,)):
+                    # Put back whatever the backup holds, switched on or not.
+                    root = _optional_places().get(tree)
                 where = ("addon_files", _inside(root, rel) if root is not None and rel
                          else None)
             if where is not None and where[1] is None:
@@ -4612,8 +4875,7 @@ def _apply_restore(zip_bytes: bytes) -> dict:
                 job_key_data = data
     tag = uuid.uuid4().hex[:8]
     staged: list = []            # (dest, temp, is_database, group, shown name)
-    swapped: list = []           # (dest, copy of the old file or None)
-    aside: list = []             # (path, where it was moved to) - wal/shm
+    steps: list = []             # what was done to each file, for putting it back
     #: group -> the names really replaced (a swap that succeeded). Built while
     #: swapping, not while planning: a PARTIAL failure must not claim a file it
     #: never got to (audit 2026-10-21, LOW-2).
@@ -4637,7 +4899,7 @@ def _apply_restore(zip_bytes: bytes) -> dict:
                 except OSError:
                     pass
     except BaseException as exc:
-        _remove_all([t for _d, t, _i, _g, _s in staged])
+        _remove_all(_staged_files(staged))
         raise RestoreError(f"could not prepare the files ({type(exc).__name__})") from exc
     # VERIFY the staged databases BEFORE the first live file is replaced
     # (Backup-Gap 2, 2026-10-23): a cut-short or corrupted .db must refuse the
@@ -4650,7 +4912,7 @@ def _apply_restore(zip_bytes: bytes) -> dict:
             if not ok:
                 bad.append(why)
     if bad:
-        _remove_all([t for _d, t, _i, _g, _s in staged])
+        _remove_all(_staged_files(staged))
         raise BackupRestoreRefusedError(
             "the backup was refused, and nothing on this PC was changed: "
             + "; ".join(bad[:3]) + ".")
@@ -4690,44 +4952,87 @@ def _apply_restore(zip_bytes: bytes) -> dict:
             history_refused = True
             applied["chat_history_refused"] = True
             applied["databases"] = max(0, applied["databases"] - 1)
+    # The same rule for the decks and the medical record (2027-01-01): a file no
+    # key here opens never replaces the live one, and a key that does not open the
+    # file it came with is never written over this PC's key.
+    refused = {history_tmp} if history_refused else set()
+    for store, member, key, live in (
+            (STUDY_DB, STUDY_DB, study_key_data, _study_decks_key_b64),
+            (MEDICAL_DB, MEDICAL_ARCHIVE_DB, medical_key_data, _medical_key_b64)):
+        store_tmp = next((tmp for _d, tmp, is_db, _g, shown in staged
+                          if is_db and shown == member), None)
+        proved = store_tmp is not None and _store_key_opens(store, key, store_tmp)
+        if not proved:
+            if store == STUDY_DB:
+                study_key_data = None
+            else:
+                medical_key_data = None
+        if (store_tmp is not None and not proved and _store_needs_key(store, store_tmp)
+                and not _store_key_opens(store, live(), store_tmp)):
+            refused.add(store_tmp)
+            applied["stores_refused"].append(store)
+            applied["databases"] = max(0, applied["databases"] - 1)
+    todo = []
+    for dest, tmp, is_db, group, shown in staged:
+        if tmp in refused:
+            continue                # refused just above: the live file is untouched
+        if _same_bytes(tmp, dest) and not (is_db and any(s.exists() for s in _sides(dest))):
+            if shown:               # already exactly the backup's
+                done[group].append(shown)
+            continue
+        todo.append((dest, tmp, is_db, group, shown))
+    # Windows will not replace or delete a file while something has it open
+    # (2027-01-01). Every file is asked about BEFORE the first one is touched.
+    until = time.monotonic() + BUSY_WAIT_S
+    busy = []
+    for dest, _tmp, is_db, _group, _shown in todo:
+        for path in [dest] + (_sides(dest) if is_db else []):
+            try:
+                _patiently(lambda: _ask_if_free(path), until)
+            except OSError:
+                busy.append(dest.name)
+                break
+    if busy:
+        _remove_all(_staged_files(staged))
+        raise RestoreError(f"in use: {_name_list(busy)}", "unchanged", busy=busy)
     try:
-        for dest, tmp, is_db, group, shown in staged:
-            if history_refused and is_db and dest.name == CHAT_HISTORY_DB:
-                # Refused just above: the live file (and its key) is untouched.
-                continue
+        for dest, tmp, is_db, group, shown in todo:
+            until = time.monotonic() + BUSY_WAIT_S
+            step = {"dest": dest, "tmp": tmp, "old": None, "sides": [], "folded": False}
+            steps.append(step)
             if is_db:
                 # The old write log goes BEFORE the new database arrives. SQLite
                 # replays any -wal it finds beside a database, so a power cut
                 # between the two steps, taken the other way round, wrote the old
                 # rows over the restored ones and still passed its own check.
-                sides = [dest.parent / (dest.name + suffix) for suffix in ("-wal", "-shm")]
-                for side in sides:
+                for side in _sides(dest):
                     if side.exists():
                         moved = dest.parent / f".{side.name}.{tag}.old"
                         shutil.copyfile(side, moved)
-                        aside.append((side, moved))
-                _fold_in_wal(dest)
-                for side in sides:
-                    side.unlink(missing_ok=True)
-            old = None
+                        step["sides"].append((side, moved))
+                step["folded"] = _fold_in_wal(dest)
+                for side in _sides(dest):
+                    _patiently(lambda: side.unlink(missing_ok=True), until)
             if dest.exists():
                 old = dest.parent / f".{dest.name}.{tag}.old"
                 shutil.copyfile(dest, old)
-            swapped.append((dest, old))
-            os.replace(tmp, dest)
+                step["old"] = old
+            _patiently(lambda: os.replace(tmp, dest), until)
             if shown:
                 done[group].append(shown)
     except BaseException as exc:
-        problems = _put_back(swapped, aside)
-        _remove_all([t for _d, t, _i, _g, _s in staged])
+        problems = _put_back(steps)
+        _remove_all(_staged_files(staged))
         # When putting back failed too, the names replaced before the stop are
         # exactly what may now be the backup's - handed to the record.
         applied["restored"].update({g: sorted(v) for g, v in done.items()})
         raise RestoreError(f"could not replace a file ({type(exc).__name__})",
                            "partial" if problems else "unchanged",
-                           applied=applied if problems else None) from exc
-    _remove_all([old for _d, old in swapped if old] + [m for _p, m in aside]
-                + ([history_tmp] if history_refused and history_tmp else []))
+                           applied=applied if problems else None,
+                           busy=([steps[-1]["dest"].name] if steps
+                                 and isinstance(exc, PermissionError) else None)) from exc
+    _remove_all([p for s in steps for p in [s["old"]] + [m for _p, m in s["sides"]] if p]
+                + _staged_files(staged))
     if key_data is not None and not history_refused:
         # A KEY THAT OPENS NOTHING MUST NEVER REPLACE THE LIVE ONE (data-
         # integrity audit F1, 2026-10-28). An archive made by an older version
@@ -4807,21 +5112,71 @@ def _apply_restore(zip_bytes: bytes) -> dict:
     return applied
 
 
-def _fold_in_wal(path: Path) -> None:
+#: How long a restore waits for a file another program has open (2027-01-01).
+BUSY_WAIT_S = 6.0
+
+
+def _patiently(act, until: float):
+    """`act()`, tried again while the file is in use, up to the time `until`.
+    Always tried at least once; the last refusal is raised."""
+    while True:
+        try:
+            return act()
+        except PermissionError:
+            if time.monotonic() >= until:
+                raise
+            time.sleep(0.1)
+
+
+def _ask_if_free(path) -> None:
+    """Raises PermissionError when Windows would refuse to replace `path`: a
+    rename to its own name needs the same access and changes nothing."""
+    if Path(path).exists():
+        os.rename(path, path)
+
+
+def _sides(path) -> list:
+    return [Path(path).parent / (Path(path).name + s) for s in ("-wal", "-shm")]
+
+
+def _staged_files(staged: list) -> list:
+    """Every temp file, with the little files checking a database leaves."""
+    return [p for _d, t, _i, _g, _s in staged for p in [t] + _sides(t)]
+
+
+def _same_bytes(a, b) -> bool:
+    """True only when both files can be read and hold the same bytes."""
+    try:
+        if Path(a).stat().st_size != Path(b).stat().st_size:
+            return False
+        with open(a, "rb") as fa, open(b, "rb") as fb:
+            while True:
+                x = fa.read(1 << 20)
+                if x != fb.read(1 << 20):
+                    return False
+                if not x:
+                    return True
+    except OSError:
+        return False
+
+
+def _fold_in_wal(path: Path) -> bool:
     """Best effort: move what is in a database's -wal into the database itself,
-    so the live file is whole on its own once the -wal is taken away. A file
-    that cannot be opened is left for the caller, which keeps a copy of both."""
+    so the live file is whole on its own once the -wal is taken away. True when
+    all of it went in. A file that cannot be opened is left for the caller, which
+    keeps a copy of both."""
     if not path.is_file():
-        return
+        return False
     try:
         import jarvis_sqlite
         conn = jarvis_sqlite.connect(str(path), timeout=2)
         try:
-            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            row = conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
         finally:
             conn.close()
+        return bool(row) and row[0] == 0
     except Exception:                              # noqa: BLE001 - best effort
-        pass
+        return False
 
 
 def _remove_all(paths) -> None:
@@ -4832,22 +5187,42 @@ def _remove_all(paths) -> None:
             pass
 
 
-def _put_back(swapped: list, aside: list) -> list:
-    """Undoes a half-finished swap. Returns what could NOT be put back."""
-    problems = []
-    for dest, old in reversed(swapped):
+def _put_back(steps: list) -> list:
+    """Undoes a half-finished swap. Returns what could NOT be put back. A file
+    that was never replaced is left alone: it is still the owner's own."""
+    problems, spent = [], []
+    until = time.monotonic() + BUSY_WAIT_S
+    for step in reversed(steps):
+        dest, old = Path(step["dest"]), step["old"]
+        replaced = not Path(step["tmp"]).exists()
         try:
-            if old is not None:
-                os.replace(old, dest)
-            elif Path(dest).exists():
-                Path(dest).unlink()
+            if replaced and old is not None:
+                _patiently(lambda: os.replace(old, dest), until)
+            elif replaced and dest.exists():
+                _patiently(dest.unlink, until)
         except OSError as exc:
-            problems.append((str(dest), type(exc).__name__))
-    for side, moved in aside:
-        try:
-            os.replace(moved, side)
-        except OSError as exc:
-            problems.append((str(side), type(exc).__name__))
+            if old is None or not _same_bytes(old, dest):
+                problems.append((str(dest), type(exc).__name__))
+                continue            # its old write log never goes beside the backup's file
+        # Whether the file is byte for byte the one the old write log belongs to.
+        untouched = replaced or old is None or _same_bytes(old, dest)
+        for side, moved in step["sides"]:
+            extra = step["folded"] or side.name.endswith("-shm")
+            if side.exists():
+                if not extra and not _same_bytes(moved, side):
+                    problems.append((str(side), "changed"))
+                    continue
+            elif untouched or not extra:
+                try:
+                    _patiently(lambda: os.replace(moved, side), until)
+                except OSError as exc:
+                    if not extra:
+                        problems.append((str(side), type(exc).__name__))
+                        continue
+            spent.append(moved)
+        if old is not None:
+            spent.append(old)
+    _remove_all(spent)
     return problems
 
 
@@ -5058,9 +5433,12 @@ def _decide_restore(pid: str, name: str, code: str, manifest: dict, zip_bytes: b
         except Exception as exc:
             # "Your data was not changed" is only said when that is true.
             partial = getattr(exc, "state", "unchanged") == "partial"
+            busy = [str(n) for n in getattr(exc, "busy", None) or []]
+            kind = ("failed_partial" if partial else "failed_busy" if busy else "failed")
             return _restore_finish(
-                pid, "failed", why=type(exc).__name__, safety=safety_out,
-                message=RESTORE_LAST_WORDS["failed_partial" if partial else "failed"],
+                pid, "failed", safety=safety_out,
+                why=type(exc).__name__ + (f" (in use: {_name_list(busy)})" if busy else ""),
+                message=RESTORE_LAST_WORDS[kind].format(files=_name_list(busy)),
                 # A partial failure still names what it had replaced before it
                 # stopped (audit 2026-10-21, LOW-2).
                 applied=getattr(exc, "applied", None), partial=partial)
@@ -5084,6 +5462,13 @@ def _decide_restore(pid: str, name: str, code: str, manifest: dict, zip_bytes: b
         extras.append(KEY_REFUSED_WARNING)
     if history_refused:
         extras.append(HISTORY_REFUSED_WARNING)
+    got = applied if isinstance(applied, dict) else {}
+    if got.get("stores_refused"):
+        extras.append(STORE_REFUSED_WARNING.format(
+            what=_name_list([STORE_WORDS.get(n, n) for n in got["stores_refused"]])))
+    for flag, store in (("study_decks_key_failed", STUDY_DB), ("medical_key_failed", MEDICAL_DB)):
+        if got.get(flag):
+            extras.append(STORE_KEY_WARNING.format(what=STORE_WORDS[store]))
     warning = " ".join(extras)
     held_words = _held_words(manifest.get("held_back") or [])
     message = (RESTORE_LAST_WORDS["restored"] + " " + _after_restore_words()
@@ -5246,12 +5631,15 @@ def view(*, here: bool = False) -> dict:
     with _D_LOCK:
         delete_pending = dict(_D_STATE["pending"]) if _D_STATE["pending"] else None
     last_delete = take_delete_older_result()
+    missing = not_inside()
     return {"available": True, "folder": st["folder"], "keep": KEEP,
            "pending_delete_older_card": delete_pending, "last_delete_older": last_delete,
            "last_backup": last_backup, "pending_folder_card": pending,
            "last_folder_card": last_folder_card, "pending_restore_card": restore_pending,
            "last_restore": last_restore, "recovery_code_pending": recovery_code_pending(),
            "erase_limit": ERASE_LIMIT, "stories": stories_view(),
+           "not_inside": (f"Not in your backups: {_name_list(missing)}. {NOT_INSIDE_TAIL}"
+                          if missing else ""),
            "one_code": _auto().view(here=True) if _auto() is not None else None,
            # A run the PHONE started and the PC has not written yet, so the
            # PC's Backups panel can offer to finish it (2026-10-24). The same

@@ -44,13 +44,14 @@ from __future__ import annotations
 import datetime as _dt
 import hashlib
 import importlib
-import json
 import os
 import re
 import threading
 import time
 import uuid
 from typing import Callable, Optional
+
+import jarvis_safe_file as SF
 
 try:
     import jarvis_framework as fw
@@ -143,7 +144,7 @@ def load() -> dict:
     unreadable file reads as off with an empty list."""
     out = _default()
     try:
-        doc = json.loads(settings_path().read_text(encoding="utf-8"))
+        doc = SF.read_json(settings_path())
     except Exception:
         return out
     if not isinstance(doc, dict):
@@ -171,11 +172,7 @@ def load() -> dict:
 
 def _save(doc: dict) -> None:
     with _FILE_LOCK:
-        p = settings_path()
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_name(p.name + ".tmp")
-        tmp.write_text(json.dumps(doc), encoding="utf-8")
-        os.replace(tmp, p)
+        SF.write_json(settings_path(), doc)
 
 
 def _update(fn: Callable[[dict], None]) -> dict:
@@ -423,7 +420,7 @@ def request_enabled(enabled, *, gate: Optional[Callable] = None,
             try:
                 apply(False)
             except Exception as exc:
-                return 500, {"ok": False, "error": f"could not save the setting ({type(exc).__name__})"}
+                return 500, {"ok": False, "error": SF.why(exc)}
         _audit("checkin_list.off", {})
         return 200, dict(ok=True, checkin_list=status(), waiting=False,
                          message="Done - your check-in list is off. Your items are kept.")
@@ -745,7 +742,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         try:
             code, out = handle_get()
         except Exception as exc:                           # noqa: BLE001
-            code, out = 503, {"ok": False, "error": type(exc).__name__}
+            code, out = 503, {"ok": False, "error": SF.said(exc)}
         return self._send(code, out)
 
     def do_POST(self):
@@ -761,7 +758,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         try:
             code, out = handle_post(body)
         except Exception as exc:                           # noqa: BLE001
-            code, out = 503, {"ok": False, "error": type(exc).__name__}
+            code, out = 503, {"ok": False, "error": SF.said(exc)}
         return self._send(code, out)
 
     do_GET._jarvis_checkin_list = True      # type: ignore[attr-defined]

@@ -1244,6 +1244,31 @@ def shaped(words: str) -> tuple:
     return NOTICE_KIND, words
 
 
+#: Notices kept in memory only, for news about the disk itself: id -> view.
+_MEMORY_NOTICES: dict = {}
+_MEMORY_NOTICES_MAX = 20
+_MEMORY_LOCK = threading.Lock()
+
+
+def tell_from_memory(words: str) -> str:
+    """Show `words` once as a status notice, writing NOTHING to disk: `tell`
+    adds a row to the schedule, which a full disk refuses. Both apps read a
+    notice's words back by its id (handle_get), so this answers that read from
+    memory. Returns the id. A restart forgets it."""
+    now = time.time()
+    jid = "s" + uuid.uuid4().hex[:10]
+    view = {"id": jid, "kind": NOTICE_KIND, "text": str(words), "state": "fired", "due": None,
+            "created": now, "source": "atlas", "repeats": False, "fired_at": now,
+            "lock_screen": KINDS[NOTICE_KIND].lock_screen}
+    with _MEMORY_LOCK:
+        _MEMORY_NOTICES[jid] = view
+        while len(_MEMORY_NOTICES) > _MEMORY_NOTICES_MAX:
+            _MEMORY_NOTICES.pop(next(iter(_MEMORY_NOTICES)))
+    _publish("schedule", {"id": jid, "kind": NOTICE_KIND, "state": "fired", "late": False,
+                          "fired_at": now})
+    return jid
+
+
 def tell(words: str) -> bool:
     """Show `words` once, as a status notice on the PC and the phone. Never
     raises: the work being reported is finished either way."""
@@ -6456,10 +6481,15 @@ def handle_get(query="") -> tuple:
     if isinstance(query, str):
         from urllib.parse import parse_qs
         query = {k: v[0] for k, v in parse_qs(query).items() if v}
-    s = get()
     jid = (query or {}).get("id")
     if isinstance(jid, list):
         jid = jid[0] if jid else None
+    kept = _MEMORY_NOTICES.get(str(jid)) if jid else None
+    if kept is not None:                    # told from memory: never needs the file
+        return 200, {"available": True, "job": dict(
+            kept, age_s=max(0.0, time.time() - kept["fired_at"]),
+            went_off_at=clock(kept["fired_at"]))}
+    s = get()
     if jid:
         v = s.job(str(jid))
         if v is None:

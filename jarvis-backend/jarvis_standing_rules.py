@@ -46,13 +46,15 @@ saying so. A crisis turn gets no rules note (the calm support block owns it).
 
 from __future__ import annotations
 
-import json
+import functools
 import os
 import re
 import threading
 import time
 from pathlib import Path
 from typing import Callable, Optional
+
+import jarvis_safe_file as SF
 
 try:                                                  # beside the framework, in use
     import jarvis_framework as fw
@@ -115,7 +117,7 @@ def _rule_ok(r) -> bool:
 
 def _load() -> dict:
     try:
-        raw = json.loads(state_path().read_text(encoding="utf-8"))
+        raw = SF.read_json(state_path())
         if isinstance(raw, dict):
             rules = [r for r in (raw.get("rules") or []) if _rule_ok(r)][:MAX_RULES]
             removed = [r for r in (raw.get("removed") or []) if _rule_ok(r)][:MAX_RULES]
@@ -134,11 +136,27 @@ def _load() -> dict:
 
 
 def _save(data: dict) -> None:
-    path = state_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
-    os.replace(tmp, path)
+    SF.write_json(state_path(), data, indent=1)
+
+
+def _said(fn):
+    """A change that could not be saved is SAID, in the words the file helper
+    gives (damaged, or held by another program), never claimed."""
+    @functools.wraps(fn)
+    def run(*a, **k):
+        # The change functions read first, so a damaged file would answer
+        # "you have no standing rules", which is not true.
+        bad = SF.problem(state_path())
+        if bad:
+            return bad
+        try:
+            return fn(*a, **k)
+        except SF.DamagedFile as exc:
+            return str(exc)
+        except OSError as exc:
+            return (f"I could not save that ({type(exc).__name__}), so your standing rules "
+                    f"are as they were.")
+    return run
 
 
 # --------------------------------------------------------------------------
@@ -198,6 +216,7 @@ def is_on() -> bool:
         return bool(_load()["on"])
 
 
+@_said
 def add(words: str, *, temporary: bool = False) -> str:
     """Keep ONE rule. Returns what to say."""
     if temporary:
@@ -247,6 +266,7 @@ def _remove(match: Callable[[int, dict], bool]) -> list:
         return gone
 
 
+@_said
 def remove_number(n: int) -> str:
     gone = _remove(lambda i, r: i == n)
     if not gone:
@@ -256,6 +276,7 @@ def remove_number(n: int) -> str:
     return f"Removed: \"{gone[0]['words']}\". Say \"put that rule back\" to undo it."
 
 
+@_said
 def edit_number(n: int, words: str, *, temporary: bool = False) -> str:
     """Change rule `n` in place (2026-12-15, the owner's "change my preference"
     ask): same number, same checks as a new rule. The old wording is kept so
@@ -295,6 +316,7 @@ def edit_number(n: int, words: str, *, temporary: bool = False) -> str:
             "that rule back\" to undo it.")
 
 
+@_said
 def edit_back() -> str:
     """Undo the newest rule change."""
     with _LOCK:
@@ -314,6 +336,7 @@ def edit_back() -> str:
     return "That rule is gone now, so there's nothing to change back."
 
 
+@_said
 def remove_about(words: str) -> str:
     want = [w for w in re.findall(r"[a-z0-9']+", words.lower()) if len(w) > 2]
     if not want:
@@ -328,6 +351,7 @@ def remove_about(words: str) -> str:
     return remove_number(hits[0])
 
 
+@_said
 def remove_all() -> str:
     gone = _remove(lambda i, r: True)
     if not gone:
@@ -336,6 +360,7 @@ def remove_all() -> str:
             "Say \"put those rules back\" to undo it.")
 
 
+@_said
 def put_back() -> str:
     with _LOCK:
         data = _load()
@@ -353,6 +378,7 @@ def put_back() -> str:
     return f"Put back {len(back)} rule{'' if len(back) == 1 else 's'}."
 
 
+@_said
 def set_on(on: bool) -> str:
     with _LOCK:
         data = _load()
@@ -367,6 +393,7 @@ def set_on(on: bool) -> str:
             "say \"turn my rules back on\".")
 
 
+@_said
 def list_words() -> str:
     data = _load()
     if not data["rules"]:

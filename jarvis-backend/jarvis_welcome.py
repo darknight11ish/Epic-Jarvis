@@ -96,8 +96,10 @@ CPU_MAX_GIB = 10.0
 #: An Intel card this small is the processor's own graphics, which shares the
 #: PC's memory: it is listed, never planned for.
 INTEGRATED_GIB = 4.5
-#: Keep this much disk free after every download.
-DISK_RESERVE_GB = 10.0
+#: Keep this much disk free after every download: the one number every download
+#: is held to (jarvis_storage.MIN_FREE_AFTER_DOWNLOAD, 25 GiB), so the plan never
+#: suggests a model the download would then refuse. In the 1e9 GB used here.
+DISK_RESERVE_GB = 25 * 1024 ** 3 / 1e9
 
 #: A measured speed this far from what others measured counts as a big
 #: difference: under 60% or over 180% of the expected number.
@@ -656,7 +658,7 @@ def download_list(jobs: list, answers: dict, hw: dict) -> dict:
         words = "These download one after another; each asks you on its own card."
     if room is not None and any(r["download_gb"] > room for r in wanted):
         words += (f" Some models do not fit the {room:g} GB Atlas can use on that "
-                  "drive while keeping 10 GB free.")
+                  "drive while keeping 25 GB free.")
     return {"mode": mode, "limit_gb": limit, "now": now, "later": later,
             "now_gb": round(used, 1), "words": words}
 
@@ -793,6 +795,11 @@ def _installed(ref: str) -> bool:
 
 def _install(ref: str) -> dict:
     import jarvis_models as M
+    try:
+        import jarvis_download_retry
+        jarvis_download_retry.arm()     # room is checked before each card
+    except Exception:
+        pass
     return M.install(ref)
 
 

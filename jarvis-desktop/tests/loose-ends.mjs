@@ -21,6 +21,7 @@ const commands = [...source.matchAll(/invoke\("([a-z_]+)"/g)].map((m) => m[1]);
 assert.deepEqual([...new Set(commands)].sort(), ["change_loose_ends", "get_loose_ends"]);
 assert.ok(!source.includes("innerHTML"), "words from the PC go in as text only");
 
+assert.ok(source.includes('typeof view.cards === "boolean"'), "an older PC gets no old-cards switch");
 assert.ok(source.includes('typeof view.catch_up === "boolean"'), "an older PC gets no catch-up switch");
 
 console.log("loose-ends: ok");

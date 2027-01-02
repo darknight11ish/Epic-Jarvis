@@ -42,6 +42,14 @@ WHAT IS KEPT: loose_ends.json in the Atlas settings folder
 key with its flags (kept, dropped, deleted) and the day it was first seen.
 Never a title or a word of any chat. A damaged file shows nothing and says
 why, and is left alone.
+
+OLD APPROVAL CARDS (2027-01-01), OFF until the owner says yes once ("cards").
+Then, once a day, the event pump calls clear_old_cards(): approval cards answered
+or timed out longer ago than "Delete after" leave the gate's own record too. A
+card kept here stays, "Keep until I clear them" deletes none, a waiting card is
+never touched, and with Loose ends off or an unreadable settings file nothing is
+deleted. The PC's clock alone is never trusted: see _cards_clock(). Jobs, goals
+and chats are never touched.
 """
 from __future__ import annotations
 
@@ -105,7 +113,9 @@ def path() -> Path:
 
 def _blank() -> dict:
     return {"on": True, "show": "sure", "fade_days": 14, "delete_days": 90,
-            "off": [], "extra": [], "catch_up": True, "items": {}, "drops": {}}
+            "off": [], "extra": [], "catch_up": True, "items": {}, "drops": {},
+            # Old approval cards: the owner's yes, then _cards_clock()'s two times.
+            "cards": False, "cards_at": 0, "cards_seen": 0}
 
 
 def _read() -> dict:
@@ -122,9 +132,11 @@ def _read() -> dict:
             raise ValueError("not an object")
     except ValueError as exc:
         raise Unreadable(type(exc).__name__)
-    for key in ("on", "catch_up"):
+    for key in ("on", "catch_up", "cards"):
         if isinstance(doc.get(key), bool):
             st[key] = doc[key]
+    for key in ("cards_at", "cards_seen"):
+        st[key] = int(_num(doc.get(key)) or 0)
     if doc.get("show") in [k for k, _ in SHOW]:
         st["show"] = doc["show"]
     for key, choices in (("fade_days", FADE), ("delete_days", DELETE)):
@@ -424,7 +436,7 @@ def _collect(st: dict, now: float) -> tuple:
 
 def _sweep(st: dict, rows: list, now: float) -> list:
     """The rows still on the list. Marks what has aged out as deleted for good
-    (only its key: the record behind it is never touched)."""
+    (only its key: the record behind it is not touched here)."""
     out = []
     for row in rows:
         rec = st["items"].setdefault(row["key"], {"seen": int(now)})
@@ -486,7 +498,8 @@ def status(now: Optional[float] = None, *, hidden: bool = False) -> dict:
     if hidden:
         items = []
     return {
-        "ok": True, "on": st["on"], "catch_up": st["catch_up"], "show": st["show"],
+        "ok": True, "on": st["on"], "catch_up": st["catch_up"], "cards": st["cards"],
+        "show": st["show"],
         "fade_days": st["fade_days"],
         "delete_days": st["delete_days"], "count": count, "items": items, "hidden": hidden,
         "shown": SHOWN, "guess_warning": GUESS_WARNING,
@@ -536,7 +549,7 @@ def set_settings(changes: dict, *, confirm: bool = False, now: Optional[float] =
         st = _read()
         new = dict(st, off=list(st["off"]), extra=list(st["extra"]))
         for key, value in changes.items():
-            if key in ("on", "catch_up") and isinstance(value, bool):
+            if key in ("on", "catch_up", "cards") and isinstance(value, bool):
                 new[key] = value
             elif key == "show" and value in [k for k, _ in SHOW]:
                 new["show"] = value
@@ -555,25 +568,48 @@ def set_settings(changes: dict, *, confirm: bool = False, now: Optional[float] =
             else:
                 return _refuse("That is not a Loose ends setting.")
         days, old = new["delete_days"], st["delete_days"]
+        turning_on = new["cards"] and not st["cards"]
+        if turning_on and not days:
+            return _refuse("\"Delete after\" is set to keep everything. Choose a time there first.")
+        asks, lost = [], 0
         if days and (not old or days < old):
             # Deleting cannot be undone, so a shorter time says how many first.
-            rows, _unread = _collect(dict(new, on=True), now)
-            lost = 0
+            rows, unread = _collect(dict(new, on=True), now)
             for row in rows:
                 rec = st["items"].get(row["key"], {})
                 at = row["at"] or _num(rec.get("seen")) or now
                 if not (rec.get("gone") or rec.get("dropped") or rec.get("keep")) and now - at > days * DAY:
                     lost += 1
-            if lost and not confirm:
-                said = (f"That would remove {_plural(lost)} from Loose ends for good. "
-                        "The chats, goals and cards behind them stay. Are you sure?")
-                return 409, {"ok": False, "needs_confirm": True, "count": lost,
-                             "error": said, "message": said}
+            if lost or unread:
+                asks.append(f"That would remove {_plural(lost)} from Loose ends for good. "
+                            "The chats and goals behind them stay."
+                            + (" Some things could not be read just now, so it may be more."
+                               if unread else ""))
+        if new["cards"] and days and (turning_on or not old or days < old):
+            try:
+                cards = _old_cards(new, now - days * DAY, False)
+                many = f"{cards} now"
+            except Exception:  # noqa: BLE001 - not readable now: asked all the same
+                cards, many = None, "Atlas could not count them just now"
+            if turning_on or cards != 0:
+                asks.append(f"Approval cards answered or timed out more than {_words(days, DELETE)} "
+                            f"ago will be deleted for good, once a day ({many}). Cards you keep stay.")
+        if turning_on:
+            # The one moment the owner can see that the PC's date is right.
+            asks.append(f"This PC says today is {_day(now)}.")
+            new["cards_at"] = new["cards_seen"] = int(now)
+        if asks and not confirm:
+            said = " ".join(asks + ["Are you sure?"])
+            return 409, {"ok": False, "needs_confirm": True, "count": lost,
+                         "error": said, "message": said}
         _write(new)
     if "show" in changes and new["show"] == "guesses":
         return _done("Loose ends now includes guesses. " + GUESS_WARNING)
     if "show" in changes:
         return _done("Loose ends now shows sure things only.")
+    if "cards" in changes:
+        return _done("Old approval cards will be deleted after " + _words(new["delete_days"], DELETE)
+                     + "." if new["cards"] else "Old approval cards are kept.")
     if "delete_days" in changes:
         return _done("Delete after: " + _words(new["delete_days"], DELETE) + ".")
     if "fade_days" in changes:
@@ -589,6 +625,58 @@ def set_settings(changes: dict, *, confirm: bool = False, now: Optional[float] =
                      "These may be wrong." if on else
                      "Loose ends no longer looks through your chats for things to do.")
     return _done("Saved.")
+
+
+def _day(now: float) -> str:
+    t = time.localtime(now)
+    return f"{t.tm_mday} {time.strftime('%B %Y', t)}"
+
+
+def _old_cards(st: dict, before: float, really: bool) -> int:
+    """Cards answered before `before`, kept ones left out: counted, or deleted.
+    An older gate without clear_answered() has none."""
+    import jarvis_gate
+    clear = getattr(jarvis_gate, "clear_answered", None)
+    if clear is None:
+        return 0
+    keep = [k[len("cards:"):] for k, rec in st["items"].items()
+            if k.startswith("cards:") and rec.get("keep")]
+    return clear(before, keep, really=really)
+
+
+#: The longest step between two daily clean-ups that counts as time passing.
+CLOCK_STEP = 1.5 * DAY
+
+
+def _cards_clock(st: dict, now: float) -> float:
+    """The moment ages are counted from: never later than the real one, even if
+    the PC's clock jumps far ahead.
+
+    It starts at the yes, whose question showed the owner the PC's date, and
+    moves on only by the steps between daily clean-ups. A longer step is a clock
+    that jumped or a PC that was off; nothing here can tell which, so it counts
+    as one day. Time off therefore only makes cards go later."""
+    step = now - st["cards_seen"]
+    if step > 0:
+        counted = step if step <= CLOCK_STEP else DAY
+        st["cards_at"] = int(max(st["cards_at"], min(now, st["cards_at"] + counted)))
+    st["cards_seen"] = int(now)
+    return min(now, float(st["cards_at"]))
+
+
+def clear_old_cards(now: Optional[float] = None) -> int:
+    """The daily clean-up of answered approval cards. Returns how many went.
+    Nothing goes before the owner's yes, or while Loose ends is off.
+    Raises when the settings or the gate cannot be read or are busy: the pump
+    swallows it and the next day tries again."""
+    now = time.time() if now is None else now
+    with _LOCK:
+        st = _read()
+        if not (st["on"] and st["cards"] and st["cards_at"] and st["delete_days"]):
+            return 0
+        clock = _cards_clock(st, now)
+        _write(st)
+    return _old_cards(st, clock - st["delete_days"] * DAY, True)
 
 
 ACTS = ("done", "drop", "not_unfinished", "keep", "unkeep")

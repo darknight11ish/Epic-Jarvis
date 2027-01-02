@@ -292,7 +292,9 @@ controls you have:
 - **Lock private files.** **Settings** (desktop) or **Brain** (phone) lists
   six private files (memory, reminders, habits, mood, receipts and the
   corrections notebook) with a **Lock** button each. One card, then the
-  file is encrypted the next time Atlas starts. Off by default.
+  file is encrypted the next time Atlas starts. Off by default. Make a
+  backup first: Atlas asks for one from the last three days. The list also
+  says whether Windows drive encryption is on.
 - **Encrypted backups.** Restoring one always needs Windows Hello on the PC.
 - **App lock on the phone** (on by default) hides card words on the lock
   screen.

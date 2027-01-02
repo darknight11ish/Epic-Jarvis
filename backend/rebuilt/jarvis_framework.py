@@ -693,6 +693,74 @@ def logging_enabled() -> bool:
     return bool(cfg.get("enabled", True))
 
 
+#: TECHNICAL USAGE LINES (2027-01-01). These say only how busy Atlas was or what
+#: its own machinery did: no card, no permission, no refusal, no setting, nothing
+#: sent, changed or deleted, nothing a screen or a feature reads back. They are
+#: written only while "usage history" is on (jarvis_speed.recording_on(), off
+#: until the owner turns it on with a card).
+#:
+#: EVERY OTHER LINE IS WRITTEN WHATEVER THAT SWITCH SAYS - approvals, grants,
+#: refusals, security events, actions taken, failures, and any name not listed
+#: here. backend/fixtures/audit_events.json sorts every line name in the code,
+#: and test_audit_usage_lines.py holds the two together.
+USAGE_EVENTS = frozenset({
+    "arbiter.foreground", "arbiter.spoke", "arbiter.dropped",
+    "deep.asked", "deep.done",
+    "jobs.tick", "jobs.collected",
+    "next_time.brought_up",
+    "skills.suggest.offered",
+    "voice.live_errand",
+    "big_model.sleep", "second_card.sleep", "voices.f5.sleep", "voices.f5.start",
+    "model_lanes.duplicate_unloaded", "power.warm_up",
+})
+
+
+#: The router's reasons (its "gate") that only say "an easy question, no cloud
+#: to ask, a checked answer, or the lane you picked". Every other reason, a new
+#: one included, records why words were kept here or sent, so it is written.
+PLAIN_ROUTES = frozenset({"complexity", "unavailable", "checked", "manual"})
+
+
+def _stayed_here(detail: Optional[dict]) -> bool:
+    """Is this "route" line only usage: an ordinary answer from this PC's own
+    model? One that went to another lane, was tainted, changed lane or was kept
+    here for a reason is a record of where words went, so it is kept. Unsure
+    means kept."""
+    if not isinstance(detail, dict) or detail.get("tainted") is not False \
+            or detail.get("degraded_from") or detail.get("gate") not in PLAIN_ROUTES:
+        return False
+    lane = str(detail.get("lane") or "")
+    if not lane or "cloud" in lane.lower():
+        return False
+    # The same two places jarvis_hud.py takes the local model's name from.
+    models = sys.modules.get("jarvis_models")      # never imported from here
+    mine = str((models.current_model() if models is not None else None) or "")
+    if not mine:
+        raw = (Path(CONFIG_DIR) / "config.toml").read_text(encoding="utf-8-sig")
+        mine = str((_toml.loads(raw).get("intelligence") or {}).get("default_model") or "")
+    return lane == mine
+
+
+def _usage_only(event: str, detail: Optional[dict]) -> bool:
+    """A technical usage line, by the list above. Any doubt says no."""
+    try:
+        return event in USAGE_EVENTS or (event == "route" and _stayed_here(detail))
+    except Exception:                                         # noqa: BLE001
+        return False
+
+
+def _usage_history_on() -> bool:
+    try:
+        import jarvis_speed
+        # A private or Incognito answer being timed on this thread records nothing.
+        meter = getattr(jarvis_speed._current, "meter", None)
+        if getattr(meter, "keep", True) is False:
+            return False
+        return jarvis_speed.recording_on() is True
+    except Exception:                                         # noqa: BLE001
+        return False
+
+
 def audit_log(event: str, detail: Optional[dict] = None) -> bool:
     """Append one JSON line to the audit log. Returns whether it was written.
 
@@ -711,6 +779,8 @@ def audit_log(event: str, detail: Optional[dict] = None) -> bool:
     """
     global _LOG_FAILED
     if not logging_enabled():
+        return False
+    if _usage_only(str(event), detail) and not _usage_history_on():
         return False
 
     row = {

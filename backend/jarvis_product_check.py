@@ -71,13 +71,13 @@ import datetime as _dt
 import json
 import os
 import re
-import tempfile
 import threading
 import time
 import uuid as _uuid
 from pathlib import Path
 from typing import Callable, Optional
 
+import jarvis_safe_file as SF
 import jarvis_product_capture as CAPTURE
 import jarvis_product_read as READ
 import jarvis_product_research as ENGINE
@@ -299,7 +299,7 @@ def _rewrite_bool(text: str, section: str, key: str, value: bool) -> str:
     head = f"[{section}]"
     start = None
     for i, line in enumerate(lines):
-        if line.strip() == head:
+        if SF.heading(line) == section:
             start = i
             break
     if start is None:
@@ -307,8 +307,7 @@ def _rewrite_bool(text: str, section: str, key: str, value: bool) -> str:
         return f"{text}{sep}\n{head}\n{key} = {want}\n"
     end = len(lines)
     for j in range(start + 1, len(lines)):
-        s = lines[j].strip()
-        if s.startswith("[") and s.endswith("]"):
+        if SF.heading(lines[j]):
             end = j
             break
     for j in range(start + 1, end):
@@ -353,6 +352,7 @@ def _audit(event: str, detail: dict) -> None:
         pass
 
 
+@SF.toml_edit
 def set_enabled(on: bool, *, path: Optional[Path] = None) -> dict:
     """Write `[product_check] enabled` atomically, then read it back.
 
@@ -379,19 +379,12 @@ def set_enabled(on: bool, *, path: Optional[Path] = None) -> dict:
     new = _rewrite_bool(text, SWITCH_SECTION, SWITCH_KEY, on)
     changed = new != text
     if changed:
-        data = (b"\xef\xbb\xbf" if bom else b"") + new.encode("utf-8")
-        fd, tmp = tempfile.mkstemp(prefix=p.name + ".", suffix=".tmp", dir=str(p.parent))
         try:
-            with os.fdopen(fd, "wb") as fh:
-                fh.write(data)
-                fh.flush()
-                os.fsync(fh.fileno())
-            os.replace(tmp, p)
+            SF.write_toml(p, text, new, bom=bom,
+                          changed=[(SWITCH_SECTION, SWITCH_KEY)])
+        except SF.TomlRefused as exc:
+            raise SwitchRefused(f"{exc}.")
         except OSError as exc:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
             raise SwitchRefused("Your settings file could not be written "
                                 f"({type(exc).__name__}), so nothing was changed.")
     _reload()

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-accept-backup-loss"
+description = "Enables the accept_backup_loss command without any pre-configured scope."
+commands.allow = ["accept_backup_loss"]
+
+[[permission]]
+identifier = "deny-accept-backup-loss"
+description = "Denies the accept_backup_loss command without any pre-configured scope."
+commands.deny = ["accept_backup_loss"]

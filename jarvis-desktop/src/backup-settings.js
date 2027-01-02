@@ -36,7 +36,8 @@
  *    never content. Changes nothing.
  *  - check_backup_code(code) opens the newest backup to prove the code works,
  *    and accept_backup_shrink() lets old copies go again after data vanished
- *    (both 2026-12-30).
+ *    (both 2026-12-30). accept_backup_loss(what) does the same for what has
+ *    no key left or is damaged, naming only what the page showed (2027-01-01).
  *  - restore_backup(name, code, program, permissions): ONE approval card that always needs
  *    Windows Hello. Its answer may carry a SECOND one-time recovery code -
  *    for the safety backup Atlas makes of the current state first, so
@@ -130,6 +131,7 @@ const el = {
   now: $("bk-now"),
   last: $("bk-last"),
   warn: $("bk-warn"),
+  notInside: $("bk-not-inside"),
   card: $("bk-card"),
   autoRow: $("bk-auto-row"),
   autoLine: $("bk-auto-line"),
@@ -155,6 +157,10 @@ const el = {
   permissions: $("bk-permissions"),
   shrunkRow: $("bk-shrunk-row"),
   shrunk: $("bk-shrunk"),
+  shrunkLine: $("bk-shrunk-line"),
+  lostRow: $("bk-lost-row"),
+  lost: $("bk-lost"),
+  lostLine: $("bk-lost-line"),
   checkRow: $("bk-check-row"),
   checkLine: $("bk-check-line"),
   checkCode: $("bk-check-code"),
@@ -280,7 +286,7 @@ function paintStories() {
 /** Whatever needs saying first, or "". The PC's own warning wins; this adds the
  * plain "too old" one, which the PC only says while daily backups are on. */
 function warningWords(one, last) {
-  if (!one) return "";
+  if (!one || one.lost_warning || one.shrunk_warning) return ""; // said beside its own button
   if (one.warning) return String(one.warning);
   const good = Math.max(Number(one.last_ok_at) || 0, last && last.ok ? Number(last.at) || 0 : 0);
   return good && Date.now() / 1000 - good > OLD_AFTER_S
@@ -371,8 +377,15 @@ function paintOne(lastBackup) {
   el.autoRow.hidden = el.oneRow.hidden = el.extras.hidden = !one;
   el.programRow.hidden = !one || backups.length === 0;
   el.permissionsRow.hidden = el.programRow.hidden;
+  el.notInside.textContent = String((view && view.not_inside) || "");
+  el.notInside.hidden = !el.notInside.textContent;
+  // Each button sits under its own message, also when both are there.
   el.shrunkRow.hidden = !(one && one.data_shrunk);
-  el.shrunk.disabled = busy;
+  el.shrunkLine.textContent = String((one && one.shrunk_warning) || "");
+  el.shrunkLine.hidden = !el.shrunkLine.textContent;
+  el.lostRow.hidden = !(one && one.lost_warning);
+  el.lostLine.textContent = String((one && one.lost_warning) || "");
+  el.shrunk.disabled = el.lost.disabled = busy;
   const hiddenCheck = Boolean(one && (one.hidden || []).includes("code_check"));
   el.checkRow.hidden = !code || hiddenCheck;
   el.checkLine.textContent = one && one.code_check_due
@@ -832,6 +845,9 @@ async function doPreview(name, code, out, getStories) {
       const leftOut = Array.isArray(counts.excluded_dbs)
         ? counts.excluded_dbs.filter(Boolean)
         : [];
+      for (const name of Array.isArray(counts.damaged_settings) ? counts.damaged_settings : []) {
+        leftOut.push(`${name} (it was damaged)`);
+      }
       const warns = [];
       if (leftOut.length) {
         warns.push(`${leftOut.join(", ")} ${leftOut.length === 1 ? "is" : "are"} NOT in this ` +
@@ -847,6 +863,8 @@ async function doPreview(name, code, out, getStories) {
           "which a restore does not touch.");
         if (getStories) getStories.hidden = false;
       }
+      // What no backup holds yet, in the PC's own words (2027-01-01).
+      if (resp.not_inside) warns.push(String(resp.not_inside));
       out.textContent = `Made ${when(resp.created_at)}. ${dbs ? dbs + ". " : ""}` +
         `${counts.settings_files || 0} settings files, ${counts.notes_files || 0} notes.` +
         (warns.length ? ` ${warns.join(" ")}` : "");
@@ -972,6 +990,14 @@ if (el.section) {
     if (window.confirm("Did you remove that on purpose? Atlas will then remove older " +
       "backups as usual, including ones that still hold it.")) {
       act("accept_backup_shrink");
+    }
+  });
+  el.lost.addEventListener("click", () => {
+    const what = (view && view.one_code && view.one_code.lost) || [];
+    if (window.confirm("Let it go? Atlas will then remove older backups as usual, and one of " +
+      "them may be the only thing that can still bring this back. To be safe, press " +
+      "\"Keep this one\" beside an older backup first. Nothing else is deleted.")) {
+      act("accept_backup_loss", { what });
     }
   });
 }

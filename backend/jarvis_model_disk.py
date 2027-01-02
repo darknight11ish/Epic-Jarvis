@@ -12,6 +12,10 @@ Two things, both about the models Ollama keeps on this PC:
           except by downloading it again. Nothing is ever removed without that
           card, and the module refuses any tier but "ask".
 
+A model that "move to the fast drive" moved leaves only links in Ollama's store,
+and Ollama deletes only those. So its real files are deleted here as well, under
+the same card, and nothing but them (`_moved_files`, `_clear_moved`).
+
 A model that is loaded right now, or that chat is using, or that the chosen
 preset uses, is refused before any card exists, and checked again after the
 card is approved, because the world can change while a card waits.
@@ -31,7 +35,9 @@ import hashlib
 import importlib
 import json
 import os
+import re
 import shutil
+import stat
 import subprocess
 import threading
 import time
@@ -189,10 +195,15 @@ def _user_env(name: str) -> str:
     return ""
 
 
+def store_path() -> Path:
+    """Where Ollama keeps (or will keep) its models, whether or not it exists yet."""
+    raw = os.environ.get("OLLAMA_MODELS", "").strip() or _user_env("OLLAMA_MODELS")
+    return Path(raw) if raw else Path.home() / ".ollama" / "models"
+
+
 def _real_store() -> Optional[Path]:
     """Ollama's model folder, or None when there is none to be found."""
-    raw = os.environ.get("OLLAMA_MODELS", "").strip() or _user_env("OLLAMA_MODELS")
-    path = Path(raw) if raw else Path.home() / ".ollama" / "models"
+    path = store_path()
     return path if path.is_dir() else None
 
 
@@ -481,8 +492,11 @@ def _plan(refs: Any, deps: Deps) -> tuple:
     freed, exact = freed_bytes([r["name"] for r in rows],
                                {r["name"]: r["size_bytes"] for r in rows}, got["store"])
     losing = list(dict.fromkeys(t for r in rows for t in r["presets"]))
+    record = _moved_names(deps)
+    moved = {r["name"]: record[full_name(r["name"]).lower()][1] for r in rows
+             if full_name(r["name"]).lower() in record}
     return {"rows": rows, "freed": freed, "exact": exact, "losing": losing,
-            "store": got["store"]}, ""
+            "store": got["store"], "moved": moved}, ""
 
 
 def card_text(plan: dict) -> str:
@@ -495,7 +509,13 @@ def card_text(plan: dict) -> str:
     freed = gb_words(plan["freed"])
     store = plan["store"]
     free = free_space(store)
-    where = f" on {store.drive or store.anchor}" if store else ""
+    moved = plan.get("moved") or {}
+    where = f" on {store.drive or store.anchor}" if store and not moved else ""
+    if moved:
+        free = None                             # the space is on two drives
+    for name, folder in moved.items():
+        lines.append(f"{name} was moved to a faster drive, so its files in {folder} are "
+                     "deleted too. A file another model uses is kept.")
     lines.append((f"This frees about {freed}{where}" if plan["exact"]
                   else f"This frees at most {freed}{where}")
                  + (f" ({gb_words(free)} free now)." if free is not None else "."))
@@ -552,6 +572,12 @@ def _carry_out(plan: dict, deps: Deps) -> dict:
             return _finish("refused", refs, "Nothing was removed: a preset started using one "
                            "of these while the card waited. Ask again to see the new card.",
                            deps)
+        if fresh["moved"] != plan["moved"]:
+            return _finish("refused", refs, "Nothing was removed: a model was moved to another "
+                           "drive while the card waited. Ask again to see the new card.", deps)
+        # Read now: once Ollama has deleted a model, nothing says which files it had.
+        files = {name: _moved_files(name, folder, fresh["store"])
+                 for name, folder in fresh["moved"].items()}
         done, failed = [], []
         for name in refs:
             try:
@@ -569,10 +595,146 @@ def _carry_out(plan: dict, deps: Deps) -> dict:
         said = ("Removed " + ", ".join(done) + "." if done else "Nothing was removed.")
         if failed:
             said += " Ollama did not remove: " + ", ".join(failed) + "."
+        for name in done:
+            if name in files:
+                said += " " + _clear_moved(name, fresh["moved"][name], files[name],
+                                           fresh["store"], deps)
         return _finish("done" if done and not failed else "failed", refs, said, deps)
     except Exception as exc:                                # noqa: BLE001
         return _finish("failed", refs, f"Nothing more was removed ({type(exc).__name__}).",
                        deps)
+
+
+# --- the real files of a model that was moved to a faster drive ------------
+#
+# This deletes real files, so each one must pass every check below, and a file
+# that fails any of them, or that cannot be checked, is left where it is:
+#   * the move record names the folder, and it is Atlas's own (AtlasModels/blobs);
+#   * the model's own manifest names the file, by its SHA-256;
+#   * before the removal, Ollama's store held a link to exactly that file, or
+#     its own full copy of it (see _moved_files);
+#   * after the removal, that link is gone and no model left uses the file;
+#   * it is an ordinary file, directly in that folder, reached through no link.
+
+_DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
+
+
+def _moved_names(deps: Deps) -> dict:
+    """lower-case model name -> (the name as recorded, its folder)."""
+    return {full_name(n).lower(): (n, str(folder)) for n, folder in moves(deps).items()}
+
+
+def _same_path(a, b) -> bool:
+    return os.path.normcase(os.fspath(a)) == os.path.normcase(os.fspath(b))
+
+
+def _is_moved_file(folder: str, path: Path) -> bool:
+    """Is `path` an ordinary file directly inside Atlas's own move folder, with
+    no link or junction anywhere on the way?"""
+    home = Path(folder)
+    try:
+        return (home.is_absolute() and home.parts[-2:] == (MOVED_FOLDER, "blobs")
+                and ".." not in home.parts
+                and _same_path(path.parent, home)
+                and _same_path(os.path.realpath(path), path)
+                and stat.S_ISREG(os.lstat(path).st_mode))
+    except OSError:
+        return False
+
+
+def _moved_files(name: str, folder: str, store: Optional[Path]) -> Optional[list]:
+    """[(digest, link in the store, real file)] for one moved model, with None for
+    the file when a link does not check out. None when its manifest cannot be read."""
+    found = manifests(store) if store else None
+    wanted = full_name(name).lower()
+    blobs = next((b for n, b in (found or {}).items() if full_name(n).lower() == wanted), {})
+    if not blobs:
+        return None
+    out = []
+    for digest in blobs:
+        if not _DIGEST.fullmatch(digest):
+            continue
+        link, real = _blob_file(store / "blobs", digest), _blob_file(Path(folder), digest)
+        if link.is_symlink():
+            sure = _is_moved_file(folder, real) and _same_path(os.path.realpath(link), real)
+            out.append((digest, link, real if sure else None))
+    return out
+
+
+def _users_of_files(store: Path) -> Optional[dict]:
+    """digest -> names of the installed models using it. None when ANY manifest
+    cannot be read, because then a file in use could look unused."""
+    root = store / "manifests"
+    out: dict = {}
+
+    def stop(exc):
+        raise exc
+
+    try:
+        for folder, dirs, names in os.walk(root, onerror=stop):
+            if any(os.path.islink(os.path.join(folder, d)) for d in dirs):
+                return None
+            for leaf in names:
+                path = Path(folder) / leaf
+                doc = json.loads(path.read_text("utf-8"))
+                for row in [doc.get("config")] + list(doc.get("layers") or []):
+                    if isinstance(row, dict) and row.get("digest"):
+                        out.setdefault(str(row["digest"]), set()).add(
+                            _manifest_name(path.relative_to(root).parts))
+    except Exception:                                       # noqa: BLE001
+        return None
+    return out
+
+
+def _clear_moved(name: str, folder: str, files: Optional[list], store: Optional[Path],
+                 deps: Deps) -> str:
+    """After Ollama removed `name`: delete its real files and forget the move.
+    A file that cannot be removed is said so, with its folder.
+    Returns the sentence that says what happened."""
+    users = _users_of_files(store) if store else None
+    gone, kept, left, freed = 0, set(), 0, 0
+    for digest, link, real in files or []:
+        if users is not None and digest in users:
+            kept |= users[digest]
+            continue
+        if (real is None or users is None or os.path.lexists(link)
+                or not _is_moved_file(folder, real)):
+            left += 1
+            continue
+        try:
+            size = os.lstat(real).st_size
+            real.unlink()
+        except OSError:
+            left += 1
+            continue
+        gone, freed = gone + 1, freed + size
+    said = []
+    if gone:
+        said.append(f"Its files in {folder} are deleted too ({gb_words(freed)}).")
+    kept = sorted(n for n in kept if n)
+    if kept:
+        said.append("A file it shared stays there for " + ", ".join(kept) + ".")
+    if left or files is None:
+        said.append(f"Atlas could not be sure that {'some of its' if gone else 'its'} moved "
+                    f"files were safe to delete, so it left them in {folder}.")
+    try:
+        record = _read_moves(deps)
+        if files is not None:
+            for old in [n for n in record if full_name(n).lower() == full_name(name).lower()]:
+                record.pop(old)
+        # Whoever still uses a file on the fast drive takes over the record, so
+        # removing it or moving it back still finds that file.
+        have = {full_name(n).lower() for n in record}
+        for other in kept:
+            # Only a model that really points into that folder is "moved".
+            if full_name(other).lower() not in have and any(
+                    link.is_symlink() for d, link, _r in files or []
+                    if other in (users or {}).get(d, ())):
+                record[other] = folder
+        _save_moves(deps, record)
+    except (OSError, ValueError):
+        said.append("The note of that move could not be read or saved, so it was left alone.")
+    return " ".join(said)
 
 
 def remove(refs: Any, *, deps: Optional[Deps] = None, wait: bool = False) -> tuple:
@@ -696,14 +858,25 @@ def _moves_path(deps: Deps) -> Optional[Path]:
     return seen.with_name("model-moves.json") if seen else None
 
 
-def moves(deps: Optional[Deps] = None) -> dict:
-    """model name -> the folder its files were moved to."""
-    path = _moves_path(deps or Deps())
+def _read_moves(deps: Deps) -> dict:
+    """The move record, for a caller about to write it back. Raises when it is
+    there and cannot be read: saving over it would forget every other move."""
+    path = _moves_path(deps)
     try:
         doc = json.loads(path.read_text("utf-8")) if path else {}
+    except FileNotFoundError:
+        return {}
+    if not isinstance(doc, dict):
+        raise ValueError("the note of moved models is damaged")
+    return doc
+
+
+def moves(deps: Optional[Deps] = None) -> dict:
+    """model name -> the folder its files were moved to."""
+    try:
+        return _read_moves(deps or Deps())
     except (OSError, ValueError):
         return {}
-    return doc if isinstance(doc, dict) else {}
 
 
 def _save_moves(deps: Deps, doc: dict) -> None:
@@ -911,7 +1084,7 @@ def _carry_out_move(plan: dict, deps: Deps) -> dict:
             return _finish("refused", [name], "Nothing was moved: moving a model must ask first.", deps)
         if not getattr(v, "allowed", False):
             return _finish("declined", [name], "Nothing was moved.", deps)
-        record = moves(deps)
+        record = _read_moves(deps)
         if not back:
             # Written first, so a move cut off half way can still be put back.
             record[name] = str(plan["dest"])

@@ -179,6 +179,11 @@ internal fun LooseEndsSection(canAct: Boolean, privateHidden: Boolean) {
             Text(v.guessWarning, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
             choices("Fade after", "fade_days", v.fade)
             choices("Delete after", "delete_days", v.delete)
+            v.oldCards?.let { oldCards ->
+                action("${LooseEnds.OLD_CARDS}: ${if (oldCards) "on" else "off"}") {
+                    change(LooseEnds.setBody("cards", kotlinx.serialization.json.JsonPrimitive(!oldCards)))
+                }
+            }
             Gap(8)
             v.types.filter { !it.guess || v.guesses }.forEach { t ->
                 action("${t.label}: ${if (t.on) "on" else "off"}") { change(LooseEnds.typeBody(t.id, !t.on)) }

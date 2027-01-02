@@ -56,6 +56,8 @@ import threading
 import time
 from pathlib import Path
 
+import jarvis_safe_file as SF
+
 WARM = "warm"
 PLAIN = "plain"
 MANNERS = (WARM, PLAIN)
@@ -480,7 +482,7 @@ def follow_up_of(text, today=None) -> dict | None:
 
 def _read_follow() -> list:
     try:
-        data = json.loads(follow_path().read_text(encoding="utf-8"))
+        data = SF.read_json(follow_path())
         items = data.get("items") if isinstance(data, dict) else None
     except Exception:
         return []
@@ -497,13 +499,11 @@ def _write_follow(items: list) -> bool:
     try:
         p = follow_path()
         if not items:
-            if p.exists():
-                p.unlink()
+            if SF.problem(p):
+                return False
+            p.unlink(missing_ok=True)
             return True
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"items": items[-FOLLOW_MAX_ITEMS:]}), encoding="utf-8")
-        os.replace(tmp, p)
+        SF.write_json(p, {"items": items[-FOLLOW_MAX_ITEMS:]})
         return True
     except Exception:
         return False
@@ -548,15 +548,26 @@ def due_follow_up(today=None, *, take: bool = True) -> str | None:
                 continue
             keep.append(it)
         if take and (line is not None or len(keep) != len(items)):
-            _write_follow(keep)
+            if not _write_follow(keep):
+                return None              # not taken off the list, so it would be asked again
         return line
     except Exception:
         return None
 
 
+#: The switch is off, but what it had noted is still on the disk.
+FOLLOW_KEPT = ("It is off, and Atlas will ask about nothing. But the list of what it was going "
+               "to ask about could not be deleted just now (another program may have it open). "
+               "Turn it on and off again in a moment, or delete {path} and any copy beside it.")
+
+
 def forget_follow_ups() -> bool:
-    """Forget every waiting follow-up (the switch turned off)."""
-    return _write_follow([])
+    """Forget every waiting follow-up (the switch turned off): the file, damaged
+    or not, and every copy kept of it. True only when nothing is left."""
+    try:
+        return SF.forget(follow_path())
+    except Exception:
+        return False
 
 
 MOMENT_PREFIX = "Read the moment, wording only."
@@ -1295,6 +1306,8 @@ def _read_settings_for_write() -> tuple:
         doc = json.loads(raw)
     except ValueError:
         doc = None
+        if SF.blank(raw.encode("utf-8")):
+            return {}, ""           # nothing in it: the same as no file
     if not isinstance(doc, dict):
         copy = _keep_damaged_copy(p)
         return {}, (DAMAGED_WORDS.format(copy=copy) if copy else DAMAGED_WORDS_NO_COPY)
@@ -1434,8 +1447,8 @@ def handle_set(body) -> tuple:
         ok, why = _merge_setting({name: value})
         if not ok:
             return 500, {"ok": False, "error": why}
-        if name == "follow_through" and not value:
-            forget_follow_ups()
+        if name == "follow_through" and not value and not forget_follow_ups():
+            return 500, {"ok": False, "error": FOLLOW_KEPT.format(path=follow_path())}
         said.append(TOUCHES[name]["said"][value])
     # ---- personality switch ----
     if "personality" in body:
@@ -1659,7 +1672,9 @@ def _merge_setting(patch: dict) -> tuple:
             tmp = p.with_name(p.name + ".tmp")
             tmp.write_text(json.dumps(doc), encoding="utf-8")
             try:
-                p.with_name(p.name + ".bak").write_bytes(p.read_bytes())
+                good = p.read_bytes()
+                if not SF.blank(good):       # an emptied file never replaces the last good copy
+                    p.with_name(p.name + ".bak").write_bytes(good)
             except OSError:
                 pass                # no last-good copy this time; the save still goes on
             os.replace(tmp, p)

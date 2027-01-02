@@ -53,6 +53,7 @@ fake key provider stands in). What it proves:
 from __future__ import annotations
 
 import ast
+import contextlib
 import io
 import itertools
 import json
@@ -84,6 +85,8 @@ import jarvis_documents as D  # noqa: E402
 import jarvis_owner_check as OC  # noqa: E402
 import jarvis_card_words as W  # noqa: E402
 import jarvis_framework as fw  # noqa: E402
+
+B.BUSY_WAIT_S = 0.3      # a file in use is waited for; no test needs the real wait
 
 FAILED, PASSED = [], []
 
@@ -142,6 +145,9 @@ def sync_spawn(fn):
     fn()
 
 
+_REAL_PLACES = B._optional_places
+
+
 def fresh_conf() -> Path:
     """A new, empty settings folder, with the real jarvis_documents.py and
     jarvis_backup.py both reading it, and a folder for backups beside it.
@@ -170,6 +176,8 @@ def fresh_conf() -> Path:
     # a test must never touch it. Point it into this scratch conf; a test that
     # wants a medical record writes one there.
     B._medical_db = lambda: conf / "medical" / "health.db"
+    # Pictures live outside the settings folder: never look at the real one.
+    B._optional_places = lambda: dict(_REAL_PLACES(), pictures=conf / "pics")
     fw.CONFIG_DIR = conf
     # build_archive() also reads the folder jarvis_backup.py is RUNNING FROM,
     # for the backend's own program files (2026-10-05). Left alone that is this
@@ -4758,6 +4766,490 @@ def t_turning_story_backup_on_is_one_card_and_off_is_instant():
     check("choosing the folder keeps the switch", B.stories_on() is True)
     check("off needs no card",
           B.request_set_stories({"on": False}, here=True)[0] == 200 and not B.stories_on())
+
+
+# ---------------------------------------------------------------------------
+#   Lost keys, files in use, and what a backup does not hold (2027-01-01)
+# ---------------------------------------------------------------------------
+
+
+def _b64(key: bytes) -> str:
+    import base64
+    return base64.b64encode(key).decode()
+
+
+def _make_medical(conf: Path) -> Path:
+    """A real medical file with its real key check, opened with `_FakeCredentials`."""
+    import sys
+    import jarvis_medical_advocate as MED
+    db = conf / "medical" / "health.db"
+    saved = (os.environ.get(MED.STORE_ENV), sys.modules.get("jarvis_gate"))
+    os.environ[MED.STORE_ENV] = str(db)
+    sys.modules["jarvis_gate"] = types.SimpleNamespace(latch_taint=lambda why="": True)
+    try:
+        MED.add_record("labs", label="HbA1c", note="private")
+    finally:
+        if saved[0] is None:
+            os.environ.pop(MED.STORE_ENV, None)
+        else:
+            os.environ[MED.STORE_ENV] = saved[0]
+        if saved[1] is None:
+            sys.modules.pop("jarvis_gate", None)
+        else:
+            sys.modules["jarvis_gate"] = saved[1]
+    return db
+
+
+def t_a_lost_key_is_never_replaced_over_data_it_could_not_open():
+    import sys
+    import jarvis_decks as DK
+    import jarvis_medical_advocate as MED
+    import jarvis_study_record as SR
+    conf, _b = fresh_conf()
+    sched = types.SimpleNamespace(jobs_of=lambda kind: [], act=lambda *a: None,
+                                  add_repeat=lambda *a, **k: None)
+    with _FakeCredentials() as cm:
+        d = DK.Decks(conf / "study.db", scheduler=sched)
+        with contextlib.closing(d._connect()) as c:      # a plain choice, nothing sealed
+            c.execute("INSERT INTO meta (k, v) VALUES ('new_per_day', '7')")
+        _make_deck_with(d)
+        check("an empty study file still gets a key of its own", DK.KEY_TARGET in cm.items)
+        _make_medical(conf)
+        check("...and so does an empty medical record", MED.KEY_TARGET in cm.items)
+        cm.items.clear()
+        cm.writes.clear()
+        ok, why = DK.Decks(conf / "study.db", scheduler=sched).available()
+        check("decks whose key is gone say so, point at an older backup, and make no new key",
+              not ok and "older backup" in why and DK.KEY_TARGET not in cm.writes, (why, cm.writes))
+        try:
+            SR.Record(conf / "study.db", lambda: DK._default_provider(conf / "study.db")).add(
+                "text", "Plants", 1, 2)
+            said = ""
+        except SR.RecordError as exc:
+            said = exc.words
+        check("the quiz record beside them makes none either",
+              "older backup" in said and not cm.writes, (said, cm.writes))
+        try:
+            _make_medical(conf)
+            said = ""
+        except MED.MedicalStoreUnavailable as exc:
+            said = str(exc)
+        check("the medical record does the same", "older backup" in said and not cm.writes,
+              (said, cm.writes))
+        cm.items[DK.KEY_TARGET] = _b64(b"\x55" * 32)
+        ok, why = DK.Decks(conf / "study.db", scheduler=sched).available()
+        check("a wrong key tells him to try an older backup before deleting anything",
+              not ok and why.index("older backup") < why.index("stop Atlas and delete"), why)
+
+
+def _make_deck_with(d) -> None:
+    v = d.create_deck("Plants")
+    d.keep({"deck": v["id"]}, [{"n": 1, "front": "What absorbs sunlight?", "back": "chlorophyll",
+                                "passage": "Chlorophyll absorbs sunlight.", "kind": "recall"}])
+
+
+def t_an_emptied_store_whose_key_is_gone_starts_again():
+    """Check rows and the audit log are not records (2027-01-01): a store that
+    holds none of the owner's words needs no key, and gets a new one."""
+    import jarvis_decks as DK
+    import jarvis_medical_advocate as MED
+    import jarvis_study_record as SR
+    conf, _b = fresh_conf()
+    make_memory_db(conf)
+    sched = types.SimpleNamespace(jobs_of=lambda kind: [], act=lambda *a: None,
+                                  add_repeat=lambda *a, **k: None)
+    study, real = conf / "study.db", MED._latch_taint
+    MED._latch_taint = lambda: None
+    was, os.environ[MED.STORE_ENV] = (os.environ.get(MED.STORE_ENV),
+                                      str(conf / "medical" / "health.db"))
+    with _FakeCredentials() as cm:
+        try:
+            _make_medical(conf)
+            d = DK.Decks(study, scheduler=sched)
+            _make_deck_with(d)
+            rec = SR.Record(study, lambda: DK._default_provider(study))
+            rec.add("text", "Plants", 1, 2)
+            cm.items.clear()
+            check("a record and decks with no key are left out", len(B.key_trouble(
+                B.build_archive()[1])) == 2)
+            check("a check row is never restarted over real cards", DK.needs_key(study)
+                  and not _restarts(DK, study))
+            MED.erase_all()
+            with contextlib.closing(d._connect()) as c:
+                for t in ("decks", "cards", "results"):
+                    c.execute(f"DELETE FROM {t}")
+            check("erased: neither needs a key, though the old check rows are there",
+                  not MED.needs_key(MED.store_path()) and not DK.needs_key(study))
+            check("...so the backup leaves nothing out and holds nothing",
+                  B.key_trouble(B.build_archive()[1]) == [])
+            _make_medical(conf)
+            check("the medical record works again with a new key", MED.status()["total"] >= 1
+                  and MED.KEY_TARGET in cm.items)
+            rec2 = SR.Record(study, lambda: DK._default_provider(study))
+            rec2.add("text", "Plants", 1, 2)          # the quiz record gets there first
+            _make_deck_with(d)                        # ...and d still held the OLD key
+            new = DK.Decks(study, scheduler=sched)
+            check("decks and quiz record share the one new key", new.available()[0]
+                  and DK.verify_key_opens_db(study, DK._default_provider(study))
+                  and len(rec2.results()) == 1)
+            check("...and nothing is left out of the next backup",
+                  B.key_trouble(B.build_archive()[1]) == [])
+        finally:
+            MED._latch_taint = real
+            os.environ.pop(MED.STORE_ENV)
+            if was is not None:
+                os.environ[MED.STORE_ENV] = was
+
+
+def _restarts(DK, study) -> bool:
+    import sqlite3
+    with contextlib.closing(sqlite3.connect(study, isolation_level=None)) as c:
+        return DK.restart_check(c, "check", b"x")
+
+
+def t_a_backup_proves_the_deck_and_medical_keys():
+    import jarvis_decks as DK
+    import jarvis_medical_advocate as MED
+    conf, _b = fresh_conf()
+    make_memory_db(conf)
+    _make_deck(conf, b"\x07" * 32)
+    with _FakeCredentials() as cm:
+        cm.items[DK.KEY_TARGET] = _b64(b"\x07" * 32)
+        _make_medical(conf)
+        zb, man = B.build_archive()
+        check("with the right keys both stores go in",
+              {"db/study.db", "db/medical/health.db", "secrets/study-decks-key.b64",
+               "secrets/medical-key.b64"} <= set(zf_names(zb)) and not man["excluded_dbs"], man)
+        cm.items[DK.KEY_TARGET] = _b64(b"\x08" * 32)
+        cm.items[MED.KEY_TARGET] = _b64(b"\x09" * 32)
+        zb, man = B.build_archive()
+    names = zf_names(zb)
+    check("a key that does not open them leaves both out, keys too",
+          not [n for n in names if "study" in n or "medical" in n], names)
+    check("...and both are named", man["excluded_dbs"] == [
+        f"study.db ({B.SEALED_KEY_WRONG})", f"health.db ({B.SEALED_KEY_WRONG})"],
+        man["excluded_dbs"])
+    check("...as trouble with a key, not as a read error",
+          B.key_trouble(man) == ["study.db", "health.db"]
+          and B.key_trouble({"excluded_dbs": [f"memory.db ({B.SNAPSHOT_FAILED})"]}) == [])
+
+
+def t_a_restore_tests_the_deck_and_medical_keys_before_writing():
+    """An archive made while the key was wrong (every version before 2027-01-01
+    could make one) must not replace decks that open, nor the key that opens them."""
+    import jarvis_decks as DK
+    conf, _b = fresh_conf()
+    make_memory_db(conf)
+    good, bad = b"\x07" * 32, b"\x08" * 32
+    _make_deck(conf, good)
+    with _FakeCredentials() as cm:
+        cm.items[DK.KEY_TARGET] = _b64(good)
+        zb, _m = B.build_archive()
+        poisoned = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(zb)) as src, zipfile.ZipFile(poisoned, "w") as out:
+            for n in src.namelist():
+                out.writestr(n, _b64(bad) if n.startswith("secrets/study") else src.read(n))
+        # a different live deck, same live key: the live key opens the archive's file
+        applied = B._apply_restore(poisoned.getvalue())
+        check("a wrong key in the backup is not written over the right one on this PC",
+              cm.items[DK.KEY_TARGET] == _b64(good) and applied["study_decks_key"] is False
+              and applied["stores_refused"] == [], applied)
+        live = (conf / "study.db").read_bytes()
+        cm.items[DK.KEY_TARGET] = _b64(b"\x0b" * 32)
+        cm.writes.clear()
+        applied = B._apply_restore(poisoned.getvalue())
+        check("decks no key here opens are not restored, and are named",
+              applied["stores_refused"] == ["study.db"] and not cm.writes
+              and (conf / "study.db").read_bytes() == live
+              and "study.db" not in applied["restored"]["databases"], applied)
+        check("...while the rest of the backup is", "memory.db" in applied["restored"]["databases"])
+    conf, backups = fresh_conf()
+    make_memory_db(conf)
+    B._save_settings({"folder": str(backups)})
+    out = B.backup_now(str(backups))
+    B.request_restore({"name": out["name"], "code": out["recovery_code"]}, here=True,
+                      gate=approve, tier_of=tier_ask, spawn=sync_spawn,
+                      apply_fn=lambda z: {"stores_refused": ["study.db"],
+                                          "medical_key_failed": True}, armed=lambda: True)
+    res = B.take_restore_result()
+    check("the owner is told both, in plain words", "your study decks in this backup" in
+          res["message"] and "opens your medical record could not" in res["message"], res)
+
+
+class _WindowsInUse:
+    """Imitates Windows: a file something has open cannot be replaced, renamed
+    or deleted. `frees_after`: refusals before the other program lets go."""
+
+    def __init__(self, *held, frees_after=None):
+        self.held, self.left = {Path(h) for h in held}, frees_after
+
+    def _refuse(self, *paths):
+        if self.held & {Path(p) for p in paths}:
+            if self.left is not None:
+                self.left -= 1
+                if self.left < 0:
+                    self.held = set()
+                    return
+            raise PermissionError(13, "in use")
+
+    def __enter__(self):
+        self.real = (os.replace, os.rename, Path.unlink)
+        rep, ren, unl = self.real
+        me = self
+
+        def replace(a, b, **k):
+            me._refuse(a, b)
+            return rep(a, b, **k)
+
+        def rename(a, b, **k):
+            me._refuse(a, b)
+            return ren(a, b, **k)
+
+        def unlink(p, *a, **k):
+            if p.exists():
+                me._refuse(p)
+            return unl(p, *a, **k)
+        os.replace, os.rename, Path.unlink = replace, rename, unlink
+        return self
+
+    def __exit__(self, *a):
+        os.replace, os.rename, Path.unlink = self.real
+
+
+def t_a_file_in_use_is_waited_for_and_never_a_false_alarm():
+    conf, backups = fresh_conf()
+    _plant(conf)
+    zip_bytes, _m = B.build_archive()
+    _change(conf)
+    with _WindowsInUse(conf / "memory.db", frees_after=2):
+        applied = B._apply_restore(zip_bytes)
+    check("a file in use for a moment does not stop a restore",
+          read_facts(conf) == ["original fact"] and applied["databases"] == 1, applied)
+    check("...and nothing is left behind, not even the checker's own files",
+          _leftovers(conf) == [] and not [p for p in conf.iterdir() if p.name.startswith(".")],
+          sorted(p.name for p in conf.iterdir()))
+    _change(conf)
+    before, touched = _snapshot_state(conf), []
+    saved = B._fold_in_wal
+    B._fold_in_wal = lambda p: touched.append(p) or saved(p)
+    try:
+        with _WindowsInUse(conf / "memory.db"):
+            try:
+                B._apply_restore(zip_bytes)
+                err = None
+            except B.RestoreError as exc:
+                err = exc
+    finally:
+        B._fold_in_wal = saved
+    check("a file that stays in use stops it before the first file is touched",
+          err is not None and err.state == "unchanged" and err.busy == ["memory.db"]
+          and not touched and _snapshot_state(conf) == before, (getattr(err, "state", None), touched))
+    check("...with nothing left behind", _leftovers(conf) == [], _leftovers(conf))
+
+    # Free when asked, taken just before its turn: the undo step meets it too.
+    real = B._ask_if_free
+    B._ask_if_free = lambda p: None
+    try:
+        with _WindowsInUse(conf / "memory.db"):
+            try:
+                B._apply_restore(zip_bytes)
+                err = None
+            except B.RestoreError as exc:
+                err = exc
+    finally:
+        B._ask_if_free = real
+    check("a file taken half way is still 'nothing changed', because nothing did",
+          err is not None and err.state == "unchanged" and err.busy == ["memory.db"]
+          and _snapshot_state(conf) == before, getattr(err, "state", None))
+    check("...and no '.old' copies stay", _leftovers(conf) == [], _leftovers(conf))
+
+    # Something is written to the file while the restore waits for it.
+    def busy_and_written(a, b, **k):
+        if Path(b).name == "memory.db":
+            make_memory_db(conf, rows=("saved while waiting",))
+            raise PermissionError("in use")
+        return real_replace(a, b, **k)
+    real_replace = os.replace
+    os.replace = busy_and_written
+    try:
+        try:
+            B._apply_restore(zip_bytes)
+        except B.RestoreError as exc:
+            err = exc
+    finally:
+        os.replace = real_replace
+    check("something saved during the wait is kept, not undone",
+          read_facts(conf) == ["saved while waiting"] and err.state == "unchanged",
+          read_facts(conf))
+
+    B._save_settings({"folder": str(backups)})
+    out = B.backup_now(str(backups))
+
+    def busy(_z):
+        raise B.RestoreError("x", "unchanged", busy=["memory.db"])
+    B.request_restore({"name": out["name"], "code": out["recovery_code"]}, here=True,
+                      gate=approve, tier_of=tier_ask, spawn=sync_spawn, apply_fn=busy,
+                      armed=lambda: True)
+    res = B.take_restore_result()
+    check("the owner is told to restart Atlas and try again, not to restore the safety backup",
+          "memory.db was in use" in res["message"] and "Restart Atlas" in res["message"]
+          and "try again" in res["message"] and "Do not carry on" not in res["message"], res)
+
+
+def t_an_unchanged_file_is_not_replaced():
+    conf, _b = fresh_conf()
+    _plant(conf)
+    zip_bytes, _m = B.build_archive()
+    with _WindowsInUse(conf / "a.json", conf / "notes" / "x.txt"):
+        applied = B._apply_restore(zip_bytes)
+    check("a file that already matches the backup is left alone, in use or not",
+          applied["restored"]["settings_files"] == ["a.json"]
+          and applied["restored"]["notes_files"] == ["x.txt"], applied)
+
+
+def _plant_optional(conf: Path) -> dict:
+    """One file of each optional kind. Returns id -> file."""
+    got = {"built-apps": "apps/timer/main.py", "custom-voices": "voices/v1/clip.wav",
+           "taught-websites": "chatbot/taught-sites.json",
+           "privacy-details": "privacy/profile.json",
+           "cloud-lessons": "cloud-lessons-store.bin",
+           "call-recordings": "call-recordings/2026-12/a.wav",
+           "audio-episodes": "episodes/one.mp3", "pictures": "pics/cat.png"}
+    for kind, rel in got.items():
+        f = conf / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(f"planted {kind}".encode())
+    (conf / "voices" / "state.json").write_text("{}", encoding="utf-8")
+    return {k: conf / r for k, r in got.items()}
+
+
+def t_a_backup_says_what_is_not_inside():
+    conf, backups = fresh_conf()
+    make_memory_db(conf)
+    (conf / "voices").mkdir()
+    (conf / "voices" / "state.json").write_text("{}", encoding="utf-8")
+    zb, man = B.build_archive()
+    check("with none of these things on the PC, nothing is said",
+          man["not_inside"] == [] and "Not in this backup" not in B.backup_message(man), man)
+    _plant_optional(conf)
+    zb, man = B.build_archive()
+    labels = [k["label"] for k in B.OPTIONAL_KINDS]
+    check("every kind is off until the owner chooses", not any(k["on"] for k in B.OPTIONAL_KINDS))
+    check("everything the PC has and the backup lacks is named in the manifest",
+          man["not_inside"] == labels, man["not_inside"])
+    check("...and really is not inside", not any(b"planted" in zf_read(zb, n)
+                                                  for n in zf_names(zb)))
+    said = B.backup_message(man)
+    check("the backup message names them all", all(n in said for n in labels), said)
+    check("...without calling the backup incomplete (old ones must still age out)",
+          B.manifest_warnings(man) == [] and said.startswith("Backed up."), said)
+    card = B.restore_card("x.jbak", man)
+    check("the restore card names them", all(n in card for n in labels), card)
+    old = {k: v for k, v in man.items() if k != "not_inside"}
+    check("an older backup, which did not say, gets a true sentence too",
+          B.NOT_INSIDE_OLDER in B.restore_card("x.jbak", old))
+    for text in (card, B.restore_card("x.jbak", old)):
+        check("the card still names no file the gate protects",
+              "jarvis_gate.py" not in text and "jarvis-framework" not in text)
+    B._save_settings({"folder": str(backups)})
+    v = B.view(here=True)
+    check("the Backups page is given the words", "apps Atlas built for you" in v["not_inside"]
+          and "not_inside" not in B.view(here=False), v["not_inside"])
+    out = B.backup_now(str(backups))
+    st, got = B.preview_restore({"name": out["name"], "code": out["recovery_code"]}, here=True)
+    check("so is the preview", st == 200 and "custom voices" in got["not_inside"], got)
+
+
+def t_each_ready_kind_can_be_switched_on_and_comes_back():
+    for kind in B.OPTIONAL_KINDS:
+        check(f"{kind['id']}: " + ("ready to switch on" if kind["ready"]
+                                   else "says why it is not ready"),
+              kind["ready"] or len(kind["why_not"]) > 20)
+        conf, _b = fresh_conf()
+        make_memory_db(conf)
+        planted = _plant_optional(conf)[kind["id"]]
+        if kind["id"] == "taught-websites":
+            (conf / "chatbot" / "secret.json").write_text("{}", encoding="utf-8")
+        want = planted.read_bytes()
+        kind["on"] = True
+        try:
+            zb, man = B.build_archive()
+        finally:
+            kind["on"] = False
+        inside = [n for n in zf_names(zb) if n.startswith(f"addons/{kind['id']}/")]
+        if not kind["ready"]:
+            check("...and switching it on anyway carries nothing and still says so",
+                  not inside and kind["label"] in man["not_inside"], inside)
+            continue
+        check("...on, it goes in and is no longer called missing",
+              any(zf_read(zb, n) == want for n in inside)
+              and kind["label"] not in man["not_inside"], (inside, man["not_inside"]))
+        if kind.get("only"):
+            check("...that one file only", inside == [f"addons/{kind['id']}/{planted.name}"], inside)
+        planted.unlink()
+        slim, held = B._without_permissions(zb)
+        check("...without the permission tick it comes back only if it never needed a card",
+              bool([n for n in held if kind["id"] in n]) == bool(kind.get("asks")), held)
+        B._apply_restore(zb)              # the switch is off again: a restore still works
+        check("...and a restore puts it back where it was", planted.read_bytes() == want)
+
+
+def t_a_kind_cannot_be_used_to_write_anywhere_else():
+    conf, _b = fresh_conf()
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("addons/privacy-details/tracker.db", b"x")
+        zf.writestr("addons/taught-websites/api-money.json", b"x")
+        zf.writestr("addons/built-apps/a/run.py", b"x")
+        zf.writestr("addons/call-recordings/a.wav", b"x")
+    applied = B._apply_restore(buf.getvalue())
+    check("only the named file of a kind, and only a ready kind, is ever written",
+          applied["skipped"] == 4 and not (conf / "privacy").exists()
+          and not (conf / "chatbot").exists() and not (conf / "apps").exists(), applied)
+
+
+def t_every_folder_and_nested_file_is_accounted_for():
+    """The .db/.jsonl check could not see a folder, a nested file or any other
+    ending, which is how eight kinds of things the owner made went unsaid."""
+    import re as _re
+    root = (r"(?:\b_?config_dir\(\)|\bCONFIG_DIR\)?|\bconf\b|\b_?settings_dir\(\)|\bbase\b)")
+    path = _re.compile(root + r'((?:\s*/\s*(?:"[^"\n]+"|[A-Z_][A-Z_0-9]+))+)')
+    shipped = {m.name for m in HERE.glob("jarvis_*.py")}
+    mods = sorted(HERE.glob("jarvis_*.py")) + [
+        m for m in sorted((REPO / "jarvis-backend").glob("jarvis_*.py")) if m.name not in shipped]
+    seen: dict = {}
+    for mod in mods:
+        text = mod.read_text(encoding="utf-8")
+        names = dict(_re.findall(r'^([A-Z_][A-Z_0-9]+)\s*(?::[^=\n]+)?=\s*"([^"\n]+)"', text, _re.M))
+        for m in path.finditer(text):
+            parts = [q or names.get(c, "") for q, c in
+                     _re.findall(r'"([^"\n]+)"|([A-Z_][A-Z_0-9]+)', m.group(1))]
+            if all(parts):
+                seen.setdefault("/".join(parts), set()).add(mod.name)
+    carried = {"notes", "private", "skills", "jarvis_plugins", "jarvis-framework.toml",
+               B.MONEY_ARCHIVE_NAME[len("settings/"):], "medical/health.db", "privacy/tracker.db",
+               "approvals.db", "holds.db"}
+    # Folders that are only the parent of names checked on their own.
+    carried |= {"chatbot", "privacy"}
+    # `base` there is not the settings folder: files of a voice model, and the
+    # programs a helper tool brings.
+    carried |= {"model.onnx", "voices.bin", "tokens.txt", "espeak-ng-data",
+                "parakeet-tdt-0.6b-v3", "node_modules/rea-agents",
+                "node_modules/.package-lock.json"}
+    optional = {"apps", "voices", "chatbot/taught-sites.json", "cloud-lessons-store.bin",
+                "call-recordings", "episodes"}
+    check("the scan sees the things it was written for", optional <= set(seen),
+          sorted(optional - set(seen)))
+    loose = {}
+    for name, where in seen.items():
+        flat = "/" not in name
+        if (name in carried or name in optional or B.not_backed_up_reason(name)
+                or flat and (name.endswith(".json") or name in B.SOURCE_DBS
+                             or name in B.SETTINGS_NAMES)):
+            continue
+        loose[name] = sorted(where)
+    check("every folder and nested file a module keeps is backed up, named as not inside, "
+          "or has a written reason", not loose, loose)
 
 
 if __name__ == "__main__":

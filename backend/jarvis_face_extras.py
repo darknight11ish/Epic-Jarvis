@@ -32,13 +32,14 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
-import os
 import re
 import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
+
+import jarvis_safe_file as SF
 
 PATH = "/api/face-extras"
 TITLE = "Face studio"
@@ -505,7 +506,7 @@ def settings_path() -> Path:
 
 def _doc() -> dict:
     try:
-        d = json.loads(settings_path().read_text(encoding="utf-8"))
+        d = SF.read_json(settings_path())
         return d if isinstance(d, dict) else {}
     except Exception:
         return {}
@@ -540,11 +541,7 @@ def _write(**parts) -> None:
     with _LOCK:
         d = _doc()
         d.update(parts)
-        p = settings_path()
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_name(p.name + ".tmp")
-        tmp.write_text(json.dumps(d, indent=1), encoding="utf-8")
-        os.replace(tmp, p)
+        SF.write_json(settings_path(), d, indent=1)
 
 
 # --------------------------------------------------------------- the calendar --
@@ -1064,6 +1061,9 @@ def set_option(key, value) -> tuple:
     if not valid(o, value):
         return 400, {"ok": False, "error": f"That is not a choice for {o.label}."}
     v = options()
+    bad = SF.doubt(settings_path())        # never "already so", or defaults saved, from a failed read
+    if bad:
+        return 500, {"ok": False, "error": bad}
     also = _own_pick(v, key, value)
     if v[key] == value and not also:
         return 200, {"ok": True, "said": f"{o.label}: already {_label(o, value).lower()}.", "changed": False, "view": view()}
@@ -1074,7 +1074,7 @@ def set_option(key, value) -> tuple:
         _write(values={k: x for k, x in v.items() if x != DEFAULTS[k]})
         _forget_hidden(key, *also)             # a newer choice beats what was put away
     except Exception as exc:
-        return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
+        return 500, {"ok": False, "error": SF.why(exc)}
     if key in ("place", "item", "by_weather", "by_hour") or key.startswith("follow"):
         with _LOCK:                         # asked for, so it shows at once
             _NOW.update(shown=None, asked=None, no=None, look={})
