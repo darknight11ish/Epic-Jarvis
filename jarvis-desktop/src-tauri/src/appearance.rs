@@ -485,6 +485,17 @@ pub async fn set_appearance(app: AppHandle, appearance: Appearance) -> Result<Lo
         Err(err) => Some(format!("Saved on this machine. {ROUTE}: {err}")),
     };
 
+    // Each face keeps its own colours, and the PC is what knows them: after a
+    // change of face it holds different colours from the ones just sent. Read
+    // its copy back so every window wears those.
+    if note.is_none() {
+        if let Ok(kept) = from_server(&app).await {
+            let _ = save_local(&app, &kept);
+            adopt(&app, &kept);
+            doc = kept;
+        }
+    }
+
     Ok(Loaded {
         appearance: doc,
         shared: note.is_none(),

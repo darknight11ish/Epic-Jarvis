@@ -1,0 +1,1 @@
+- **Each face keeps its own look (2027-01-02).** clothes, colors and how much it moves are now per face, on the PC and the phone, starting from what you had. You can name a face in chat or Atlas Live ("put a beanie on the cat", "make the owl purple", "what is the penguin wearing"). The waiting-for-yes and error colors stay the same on every face.

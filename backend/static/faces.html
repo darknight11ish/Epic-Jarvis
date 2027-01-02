@@ -8832,6 +8832,7 @@ async function loadAppearance() {
     LOAD_FAILED = false;
     SAVED_BINDINGS = loaded && loaded.bindings && typeof loaded.bindings === "object"
       ? JSON.parse(JSON.stringify(loaded.bindings)) : {};
+    SAVED_FACE = (loaded && loaded.face) || null;
     applyDocument(loaded);
     if (loaded.source === "default") saveState("nothing saved yet");
     else if (loaded.shared) saveState("loaded from Atlas — the phone sees this too", "ok");
@@ -8846,6 +8847,25 @@ async function loadAppearance() {
  *  with THESE, so colours still being tried out in the editor are not
  *  published by picking a face - only Save publishes those. */
 let SAVED_BINDINGS = {};
+/** The face those bindings belong to: each face keeps its own colours. */
+let SAVED_FACE = null;
+
+/** After a save that changed the face, the PC answers with the new face's
+ *  own colours. Wear those, or the next Save would write the old face's
+ *  colours onto the new one. Same face: what was sent is what is saved. */
+function adoptSaved(doc, loaded) {
+  const face = doc.face || null;
+  if (loaded.shared && face !== SAVED_FACE && loaded.bindings) {
+    SPEC.states.forEach(st => BIND[st.id] = Object.assign({}, st.default));
+    mergeBindings(loaded);
+    SAVED_BINDINGS = JSON.parse(JSON.stringify(loaded.bindings));
+    SAVED_FACE = face;
+    syncUI();
+  } else {
+    SAVED_BINDINGS = JSON.parse(JSON.stringify(doc.bindings));
+    if (loaded.shared) SAVED_FACE = face;
+  }
+}
 
 /** One write at a time, in order. Repeated presses used to issue
  *  overlapping saves whose status line was set by whichever returned last;
@@ -8871,6 +8891,7 @@ function saveDocument(doc, words) {
       // Shared and saved are different facts and the window says which. A
       // picker that claimed to have changed the phone when it had not would
       // be worse than one that admits it could not.
+      adoptSaved(doc, loaded);
       saveState(words(loaded), loaded.shared ? "ok" : undefined);
       return true;
     } catch (error) {
@@ -8885,10 +8906,9 @@ function saveDocument(doc, words) {
 
 async function saveAppearance() {
   const doc = currentDocument();
-  const ok = await saveDocument(doc, loaded => loaded.shared
+  await saveDocument(doc, loaded => loaded.shared
     ? "saved to Atlas — the phone sees this too"
     : (loaded.note || "saved on this machine only"));
-  if (ok && IS_TAURI) SAVED_BINDINGS = JSON.parse(JSON.stringify(doc.bindings));
 }
 
 /** One of the three approval looks was picked: shown at once, and saved at
@@ -8908,9 +8928,8 @@ async function pickApprovalLook(id) {
   const bindings = { ...JSON.parse(JSON.stringify(SAVED_BINDINGS)),
                      approval: doc.bindings.approval, listening: doc.bindings.listening };
   const look = APPROVAL_LOOKS.find(x => x.id === id);
-  const ok = await saveDocument({ face: SOLO_FACE || null, bindings }, loaded =>
+  await saveDocument({ face: SOLO_FACE || null, bindings }, loaded =>
     `${look.label} is on${loaded.shared ? " — the phone has it too" : ` — ${loaded.note || "saved on this machine only"}`}`);
-  if (ok && IS_TAURI) SAVED_BINDINGS = bindings;
 }
 
 function faceName(id) {

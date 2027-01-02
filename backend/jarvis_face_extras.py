@@ -46,7 +46,8 @@ TITLE = "Face studio"
 INTRO = ("Dress the face, give it a place, and say how free it is to move. Everything here can be "
          "changed or removed by asking too: \"put on a beanie\", \"take off the hat\", "
          "\"change the background to the beach\", \"hang out on my screen\", \"go away for an hour\".")
-NOTE = ("Kept on your PC and shared with your phone. Nothing here asks first: it only changes how the "
+NOTE = ("Kept on your PC and shared with your phone. Each face keeps its own clothes, colors and movement. "
+        "Nothing here asks first: it only changes how the "
         "face looks and moves. It all steps aside for an approval, an error and \"Keep the animal still\".")
 
 ANIMALS = {"redpanda": "red panda", "monkey": "monkey", "pygmyowl": "pygmy owl", "seaotter": "sea otter",
@@ -287,7 +288,7 @@ _FOLLOW_HOW = (("unless", "Follows, unless I picked one", ("unless i picked one"
                ("no", "Stays as it is", ("stays as it is", "stay as it is", "no", "off", "never", "leave it alone")))
 
 OPTIONS = (
-    Option("item", "look", "Wearing", "Fitted to each animal in 3D. Every animal also has one thing only it can wear.",
+    Option("item", "look", "Wearing", "Fitted to each animal in 3D. Every animal also has one thing only it can wear. Each face keeps its own.",
            "choice", "none", _c(WEAR), ("outfit", "clothes", "hat", "costume")),
     Option("place", "look", "Place", "Every animal has its own home, and all of them can visit the others.",
            "choice", "none", _c(PLACES), ("background", "place", "scene", "backdrop", "scenery")),
@@ -394,7 +395,7 @@ OPTIONS = (
 
     Option("movement", "moves", "Movement",
            "How much its whole body breathes, sways and settles while it rests, listens, thinks and talks. Gentle is half of "
-           "Full. An approval, an error, sleep, calm motion and \"Keep the animal still\" are as quiet on both.",
+           "Full. An approval, an error, sleep, calm motion and \"Keep the animal still\" are as quiet on both. Each face keeps its own.",
            "choice", "full", (("full", "Full", ("full", "more", "normal", "lively")),
                               ("gentle", "Gentle", ("gentle", "gently", "less", "half", "softer"))),
            ("movement", "body movement", "the movement", "how much you move", "how much the face moves")),
@@ -523,11 +524,133 @@ def valid(o: Option, value) -> bool:
     return bool(m and 1 <= int(m[1]) <= 12 and 1 <= int(m[2]) <= _DAYS_IN[int(m[1]) - 1])
 
 
-def options() -> dict:
-    """Every option's value: what is stored if it is sound, else its default."""
+#: Each face keeps its own of these (the owner, 2027-01-02: "each face keeps
+#: its own clothes, colors and movement"); every other option is one for all.
+PER_FACE = ("item", "movement")
+#: The state colors that are how a card or a fault is noticed: one set for
+#: every face, never swapped with it.
+GUARDED = ("approval", "error")
+
+
+def options(face: Optional[str] = None) -> dict:
+    """Every option's value: what is stored if it is sound, else its default.
+    `face`: whose PER_FACE values (None: the face on show, "": the shared ones,
+    which a face starts from until it has its own - so today's values carry
+    over to every face)."""
     got = _doc().get("values")
     got = got if isinstance(got, dict) else {}
-    return {o.id: got[o.id] if o.id in got and valid(o, got[o.id]) else o.default for o in OPTIONS}
+    v = {o.id: got[o.id] if o.id in got and valid(o, got[o.id]) else o.default for o in OPTIONS}
+    face = shown_face() if face is None else face
+    if face:
+        v.update(_per_face().get(face, {}))
+    return v
+
+
+def _per_face() -> dict:
+    """{face: {"item": ..., "movement": ...}}, only what is sound."""
+    got = _doc().get("faces")
+    got = got if isinstance(got, dict) else {}
+    return {f: {k: x for k, x in kept.items() if k in PER_FACE and valid(_BY_ID[k], x)}
+            for f, kept in got.items() if isinstance(kept, dict)}
+
+
+# ------------------------------------------------------- each face's colors --
+#
+# appearance.json (the server's) holds the colors of the face ON SHOW, so both
+# apps keep reading one document. The others' are kept here and swapped in when
+# the face changes. GUARDED never moves.
+
+def personal(bindings) -> dict:
+    """The colors a face keeps as its own: all but the guarded two."""
+    return {k: v for k, v in (bindings or {}).items() if k not in GUARDED}
+
+
+def _color_store() -> dict:
+    got = _doc().get("colors")
+    got = got if isinstance(got, dict) else {}
+    faces = got.get("faces")
+    out = {"faces": {f: b for f, b in faces.items() if isinstance(b, dict)} if isinstance(faces, dict) else {}}
+    if isinstance(got.get("base"), dict):
+        out["base"] = got["base"]          # what a face with none of its own starts from
+    return out
+
+
+def colors_of(face: str, current) -> dict:
+    """The kept colors of a face that is not on show. `current`: the document's
+    bindings now, the starting point when nothing has been kept yet."""
+    s = _color_store()
+    return dict(s["faces"].get(face, s.get("base", personal(current))))
+
+
+def keep_colors(face: str, bindings, current) -> None:
+    """Keep `bindings` as `face`'s own ("": the starting point)."""
+    with _LOCK:
+        s = _color_store()
+        s.setdefault("base", personal(current))
+        if face:
+            s["faces"][face] = personal(bindings)
+        else:
+            s["base"] = personal(bindings)
+        _write(colors=s)
+
+
+def swap_on_save(old: dict, body: dict, save) -> tuple:
+    """One save of the appearance document, through `save` (the server's own),
+    with each face's colors kept apart: `old` is the document before it."""
+    with _LOCK:
+        if not isinstance(body, dict) or not isinstance(old, dict) or old.get("error") or old.get("available") is False:
+            return save(body)
+        old_face = old.get("face") if isinstance(old.get("face"), str) else ""
+        current = old.get("bindings") if isinstance(old.get("bindings"), dict) else {}
+        new_face = old_face
+        if "face" in body and (body["face"] is None or isinstance(body["face"], str)):
+            new_face = body["face"] or ""
+        asked = body.get("bindings")
+        if "bindings" in body and not isinstance(asked, dict):
+            return save(body)                      # the server's own check refuses it
+        s = _color_store()
+        s.setdefault("base", personal(current))    # today's colors, the first time
+        if new_face == old_face:
+            wanted = personal(asked) if asked is not None else None
+        else:
+            if old_face:
+                s["faces"][old_face] = personal(current)
+            wanted = personal(asked) if asked is not None else None
+            # The old face's colors, sent along with the new face, were carried, not chosen.
+            if wanted is None or wanted == personal(current):
+                wanted = dict(s["faces"].get(new_face, s["base"]))
+            body = {**body, "bindings": {**wanted, **{k: v for k, v in (current if asked is None else asked).items()
+                                                      if k in GUARDED}}}
+        code, out = save(body)
+        if code < 400:
+            if wanted is not None:
+                if new_face:
+                    s["faces"][new_face] = wanted
+                else:
+                    s["base"] = wanted
+            try:
+                _write(colors=s)
+            except Exception:                      # noqa: BLE001 - the save itself went through
+                pass
+            if new_face != old_face:
+                _NOW.update(shown=None, asked=None, no=None, look={})
+        return code, out
+
+
+def wrap_appearance(server) -> bool:
+    """Put swap_on_save round the running server's `_appearance_save`, once.
+    jarvis_animal.install calls it; False when there is nothing to wrap."""
+    save, view = getattr(server, "_appearance_save", None), getattr(server, "_appearance_view", None)
+    if not callable(save) or not callable(view) or getattr(save, "_jarvis_faces", False):
+        return False
+
+    def _appearance_save(body):
+        with _LOCK:                      # read and write as one step
+            return swap_on_save(view(), body, save)
+
+    _appearance_save._jarvis_faces = True
+    server._appearance_save = _appearance_save
+    return True
 
 
 def away_until() -> float:
@@ -1053,14 +1176,16 @@ def _changed_by_hand(*keys) -> None:
         pass
 
 
-def set_option(key, value) -> tuple:
-    """ONE option, at once - what POST /api/face-extras and a sentence both call."""
+def set_option(key, value, face: str = "") -> tuple:
+    """ONE option, at once - what POST /api/face-extras and a sentence both
+    call. A PER_FACE one is kept for `face`, else for the face on show."""
     o = _BY_ID.get(key) if isinstance(key, str) else None
     if o is None:
         return 400, {"ok": False, "error": f"{str(key)[:40]!r} is not a face option."}
     if not valid(o, value):
         return 400, {"ok": False, "error": f"That is not a choice for {o.label}."}
-    v = options()
+    target = (face or shown_face()) if key in PER_FACE else ""
+    v = options(target if key in PER_FACE else None)
     bad = SF.doubt(settings_path())        # never "already so", or defaults saved, from a failed read
     if bad:
         return 500, {"ok": False, "error": bad}
@@ -1069,9 +1194,17 @@ def set_option(key, value) -> tuple:
         return 200, {"ok": True, "said": f"{o.label}: already {_label(o, value).lower()}.", "changed": False, "view": view()}
     followed = {p: follows(v, p) for p in ("item", "place")}
     v.update({**also, key: value})
+    shared = {**options(""), **also}
+    parts = {}
+    if target:
+        faces = _per_face()
+        faces.setdefault(target, {})[key] = value
+        parts["faces"] = faces
+    else:
+        shared[key] = value
     try:
         # Only what differs from the default is kept, so a better default later still reaches it.
-        _write(values={k: x for k, x in v.items() if x != DEFAULTS[k]})
+        _write(values={k: x for k, x in shared.items() if x != DEFAULTS[k]}, **parts)
         _forget_hidden(key, *also)             # a newer choice beats what was put away
     except Exception as exc:
         return 500, {"ok": False, "error": SF.why(exc)}
@@ -1131,7 +1264,8 @@ def reset(plain: bool) -> tuple:
     keep = {"birthday": v["birthday"]} if v["birthday"] else {}
     if plain:
         keep.update({k: x for k, x in v.items() if k.startswith("skin_") and x != "own" or k == "movement"})
-    _write(values={**(EXTRAS_OFF if plain else {}), **keep}, away_until=0.0)
+    kept = {f: {"movement": x["movement"]} for f, x in _per_face().items() if "movement" in x} if plain else {}
+    _write(values={**(EXTRAS_OFF if plain else {}), **keep}, faces=kept, away_until=0.0)
     if plain:
         _changed_by_hand(*EXTRAS_OFF)
     with _LOCK:
@@ -1516,17 +1650,22 @@ def _switch_named(words: str) -> Optional[str]:
 def _for(s: str, body: dict) -> dict:
     """The body, and whom it was said about when that is not the face on show."""
     named = re.search(r"\b(" + _NAMES + r")\b", s)
-    face = _FACES[named[1]] if named else ""
+    face = _FACES[named[1]] if named and not _real_one(s) else ""
     return {**body, "for": face} if face and shown_face() and face != shown_face() else body
 
 
-def _not_its_own(words: str, got: str) -> Optional[dict]:
+def _real_one(s: str) -> bool:
+    """"My cat" may be a real one, not the face."""
+    return bool(re.search(r"\bmy\s+(?:red\s+panda|panda|pygmy\s+owl|owl|sea\s+otter|otter|monkey|cat|penguin|axolotl)\b", s))
+
+
+def _not_its_own(words: str, got: str, who: str = "") -> Optional[dict]:
     """"Wear the crown" said to a face whose own thing is something else."""
-    w, face = _bare(words), shown_face()
+    w, face = _bare(words), who or shown_face()
     if got != "own" or face not in OWN or w in OWN[face]:
         return None
     thing = next((i for i, name in OWN.values() if w in (i, name)), None)
-    return {"not_mine": thing} if thing and thing != OWN[face][0] else None
+    return {"not_mine": thing, **({"for": who} if who else {})} if thing and thing != OWN[face][0] else None
 
 
 def _hear_move(s: str) -> Optional[dict]:
@@ -1684,7 +1823,7 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
         return {"roam": next(k for k in ("often", "never", "helps") if m[k])}
     m = _MOVE.fullmatch(s)
     if m:
-        return {"movement": "gentle" if m["less"] or m["not"] else "full"}
+        return _for(s, {"movement": "gentle" if m["less"] or m["not"] else "full"})
     if _LITTLE_OFF.fullmatch(s):
         return {"little": False}
     if _LITTLE_ON.fullmatch(s):
@@ -1736,7 +1875,8 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
         words = m["x"] or m["y"] or m["z"] or m["w"] or m["v"]
         got = _wear_word(words)
         if got:
-            return _not_its_own(words, got) or _for(s, {"item": got})
+            body = _for(s, {"item": got})
+            return _not_its_own(words, got, str(body.get("for") or "")) or body
     m = _ONOFF.fullmatch(s)
     if m:
         verb = re.sub(r"\s+", " ", m["c"] or "")
@@ -1752,7 +1892,7 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
         w = _bare(m["x"] or m["y"])
         if w in ("hat", "outfit", "clothes", "costume", "everything", "cap", "crown", "that") and "off" in s.split() \
                 or w in ("hat", "outfit", "costume") or _wear_word(w) not in (None, "none", "atlas"):
-            return {"item": "none"}
+            return _for(s, {"item": "none"})
     # "Set <option> to <choice>", for every choice there is.
     m = re.fullmatch(r"(?:set|change|switch|put)\s+(.+?)\s+to\s+(.+)", s)
     if m:
@@ -1908,7 +2048,9 @@ def from_setting(name: str, value: str) -> Optional[dict]:
     elif re.search(r"\borb\b", n):
         tries = ["hold the orb" if x in ("on", "yes", "true", "hold") else "lose the orb" if x in ("off", "no", "false", "none") else ""]
     elif re.search(r"\b(?:outfit|wear|wearing|clothes|hat|costume|item)\b", n):
-        tries = ["take off the hat" if x in ("none", "nothing", "off", "no") else f"put on the {x}", "pick your outfit" if "choose" in x else ""]
+        on = f" on the {named[1]}" if named else ""
+        off = f"take the hat off the {named[1]}" if named else "take off the hat"
+        tries = [off if x in ("none", "nothing", "off", "no") else f"put on the {x}{on}", "pick your outfit" if "choose" in x else ""]
     elif re.search(r"\b(?:background|place|scene|backdrop|location)\b", n):
         tries = ["remove the background" if x in ("none", "nothing", "off", "no") else f"change the background to {x}"]
     elif re.search(r"\b(?:trick|move|gesture)\b", n):
@@ -1947,10 +2089,14 @@ def act(body: dict) -> tuple:
         return _move(*body["move"])
     if "not_mine" in body:
         whose = _and([CHARACTERS.get(f) or ANIMALS[f] for f, o in OWN.items() if o[0] == body["not_mine"]])
+        face = str(body.get("for") or "") or shown_face()
+        mine = f"My own special thing is the {OWN[face][1]}" if face == shown_face() else f"{_title(face).capitalize()} has its own {OWN[face][1]}"
         return 200, {"ok": True, "changed": False, "said":
-                     f"That one belongs to the {whose}. My own special thing is the {OWN[shown_face()][1]}: say \"wear your "
+                     f"That one belongs to the {whose}. {mine}: say \"wear your "
                      "own special thing\"."}
     body, who = {k: v for k, v in body.items() if k != "for"}, str(body.get("for") or "")
+    if who in MOVES and who != shown_face() and len(body) == 1 and next(iter(body)) in PER_FACE:
+        return _for_another(who, *next(iter(body.items())))
     # "Lose the orb" said of an animal is that animals' switch, not the characters'.
     if set(body) == {"orb"}:
         target = who or shown_face()
@@ -1965,6 +2111,25 @@ def act(body: dict) -> tuple:
         name = CHARACTERS[key[5:]]                      # not its own skin it is talking about
         said = said.replace("My skin tone is", f"The {name}'s skin tone is").replace("my own skin tone", f"the {name}'s own skin tone")
     return code, {**out, "said": said + _aside(body, who)} if out.get("ok") and out.get("said") else out
+
+
+def _for_another(face: str, key: str, value) -> tuple:
+    """A PER_FACE change said about a face that is not on show: kept for it."""
+    if key == "item" and value == "next":
+        value = _next([i for i in WEAR if i not in ("none", "atlas")], options(face)["item"])
+    had = options(face)[key]
+    code, out = set_option(key, value, face)
+    if not out.get("ok"):
+        return code, out
+    name = CHARACTERS.get(face) or ANIMALS[face]
+    if key == "movement":
+        said = f"The {name} {'already moves' if had == value else 'will move'} {'gently' if value == 'gentle' else 'fully'}."
+    else:
+        said = {"none": f"Nothing is picked for the {name} to wear now.", "atlas": f"I'll pick what the {name} wears.",
+                "own": f"The {name} wears its own special thing now."}.get(value) or f"The {name} wears the {_label(_BY_ID[key], value).lower()} now."
+        if value == "none" and follows(options(face), "item"):
+            said += " It still dresses for the day and weather."
+    return code, {**out, "said": said + f" Say \"be the {name}\" to see it.", "changed": had != value}
 
 
 def _follow_part(part: str, how: str) -> tuple:

@@ -52636,9 +52636,10 @@ def _restore_settings_change(before, peer=None, local=None):
     elif kind == "animal_switch":
         out = R.set_animal_switch(key, bool(value), peer=peer, local=local)
     elif kind == "face_extra":
-        out = R.set_face_extra({key: value})
+        key, _, face = key.partition("@")        # "item@cat": that face's own
+        out = R.set_face_extra({key: value, **({"for": face} if face else {})})
     elif kind == "face_colors":
-        out = R.set_face_colors(value)
+        out = R.set_face_colors(value, key.partition("@")[2])
     elif kind == "sky_show":
         out = R.set_sky_show(bool(value), peer=peer, local=local)
     elif kind == "weather_source":
@@ -53854,8 +53855,8 @@ def _run_animal(n: str, f: dict, peer, local,
         if got["ok"] and got["before"] != got["after"]:
             _settings_receipt(
                 conversation, None,
-                {"kind": "face_colors", "key": "face_colors", "value": got["before"]},
-                {"kind": "face_colors", "key": "face_colors", "value": got["after"]},
+                {"kind": "face_colors", "key": "face_colors@" + got["face"], "value": got["before"]},
+                {"kind": "face_colors", "key": "face_colors@" + got["face"], "value": got["after"]},
                 "Changed the face's colors", since=since, label="the face's colors")
         return Result(got["said"], n)
     try:
@@ -53878,16 +53879,18 @@ def _run_animal(n: str, f: dict, peer, local,
                 label=label)
     elif n == "face_extra":
         import jarvis_face_extras as FE
-        before = FE.options()
+        who = str(f["body"].get("for") or "") or FE.shown_face()
+        before = FE.options(who)
         since = _newest_receipt_id()
         out = R.set_face_extra(dict(f["body"]))
-        changed = {k: v for k, v in FE.options().items() if v != before[k]}
+        changed = {k: v for k, v in FE.options(who).items() if v != before[k]}
         if getattr(out, "ok", False) and len(changed) == 1:
             (key, value), = changed.items()
+            kept = f"{key}@{who}" if who and key in FE.PER_FACE else key
             _settings_receipt(
                 conversation, None,
-                {"kind": "face_extra", "key": key, "value": before[key]},
-                {"kind": "face_extra", "key": key, "value": value},
+                {"kind": "face_extra", "key": kept, "value": before[key]},
+                {"kind": "face_extra", "key": kept, "value": value},
                 FE.label_of(key, value), since=since, label=FE.label_of(key, value))
     elif n == "animal_sky":
         before = R.sky_show_value()

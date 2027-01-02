@@ -106,7 +106,7 @@ CHANGES = (
     ("gentle movement", {}, "movement", "gentle"),
     ("make the axolotl move more gently", {}, "movement", "gentle"),
     ("be livelier", {"movement": "gentle"}, "movement", "full"),
-    ("make the cat a bit livelier", {"movement": "gentle"}, "movement", "full"),
+    ("make the axolotl a bit livelier", {"movement": "gentle"}, "movement", "full"),
     ("be more alive", {"movement": "gentle"}, "movement", "full"),
     ("you barely move", {"movement": "gentle"}, "movement", "full"),
     ("the face is too still", {"movement": "gentle"}, "movement", "full"),
@@ -564,6 +564,94 @@ if '-v' in sys.argv:
     for text, before, _w in ASKS:
         fresh(**before)
         print(f"  {text}?\n      {say(text).reply}")
+# ---- each face keeps its own clothes, colors and movement (the owner, 2027-01-02) ----
+class _Server:
+    """The running server, as jarvis_face_extras sees it: its own module."""
+
+
+srv = _Server()
+srv.__dict__ = NS
+
+
+def doc():
+    return NS["_appearance_view"]()
+
+
+def own(face="axolotl", colors=None, **options):
+    """A fresh PC whose face really is the one in the saved document. `colors`
+    and `options` are what was saved BEFORE each face kept its own."""
+    NS.setdefault("_plain_save", NS["_appearance_save"])
+    NS["_appearance_save"] = NS["_plain_save"]
+    fresh(face)
+    if colors:
+        NS["_appearance_save"]({"bindings": colors})
+    if options:
+        FE._write(values=options)
+    FE.shown_face = lambda: doc().get("face") or ""
+    FE.wrap_appearance(srv)
+    server(True)
+
+
+GUARD = {"approval": {"pattern": "pulse", "color": "amber-4"}, "error": {"pattern": "pulse", "color": "rose-4"}}
+
+if NS:
+    own(colors={"idle": {"pattern": "breathe", "color": "ice-2"}, **GUARD}, item="scarf", movement="gentle")
+    TODAY = doc()["bindings"]
+
+    r = say("what is the penguin wearing").reply
+    check("a named face's clothes are read, starting from today's", "penguin is set to wear the scarf" in r, r)
+    r = say("put a beanie on the cat").reply
+    check("a beanie on the cat is the cat's alone", FE.options("cat")["item"] == "beanie" and FE.options()["item"] == "scarf", r)
+    check("... and says how to see it", "be the cat" in r, r)
+    r = say("undo").reply
+    check("undo puts the cat's own back", FE.options("cat")["item"] == "scarf" and FE.options()["item"] == "scarf", r)
+    say("make the owl move less")
+    say("be livelier")
+    check("each face moves its own way", FE.options("pygmyowl")["movement"] == "gentle" and FE.options()["movement"] == "full",
+          (FE.options("pygmyowl")["movement"], FE.options()["movement"]))
+    r = say("make the owl purple").reply
+    check("the owl's color is saved without changing the face on show", doc()["bindings"] == TODAY and "be the pygmy owl" in r, (r, doc()))
+    r = say("what can be changed about the dragon").reply
+    check("what can be changed about a named face", r.startswith("On the dragon") and "its own clothes, colors and movement" in r, r)
+    r = say("what color is the owl").reply
+    check("a named face's colors are read", r.startswith("The pygmy owl is ") and "purple" in r, r)
+
+    NS["_appearance_save"]({"face": "pygmyowl"})          # the face changes, as "be the owl" does
+    got = doc()["bindings"]
+    check("switching face brings its colors", got["idle"]["color"].startswith("violet"), got)
+    check("... and keeps the yes and error colors", {k: got[k] for k in GUARD} == GUARD, got)
+    check("... and its movement", FE.options()["movement"] == "gentle", FE.options()["movement"])
+    NS["_appearance_save"]({"face": "axolotl", "bindings": got})   # the Faces window sends the colors along
+    check("colors carried with a face change stay with their own face", doc()["bindings"] == TODAY, doc()["bindings"])
+    NS["_appearance_save"]({"face": "penguin"})
+    check("a face with nothing of its own starts from today's colors", doc()["bindings"] == TODAY, doc()["bindings"])
+    say("make yourself green")
+    NS["_appearance_save"]({"face": "cat"})
+    check("one face's new color leaves the others on today's", doc()["bindings"] == TODAY, doc()["bindings"])
+    say("undo")                                              # the penguin's green, while the cat is on show
+    NS["_appearance_save"]({"face": "penguin"})
+    check("undo after a face change goes back to the right face", doc()["bindings"] == TODAY, doc()["bindings"])
+    NS["_appearance_save"]({"face": "cat", "bindings": {"idle": {"pattern": "solid", "color": "rose-3"}, **GUARD}})
+    check("colors chosen along with a new face are that face's", doc()["bindings"]["idle"]["color"] == "rose-3", doc()["bindings"])
+    FE.reset(True)
+    check("removing the extras takes every face's clothes off and keeps how it moves",
+          FE.options("cat")["item"] == "none" and FE.options("pygmyowl")["movement"] == "gentle")
+    own(movement="gentle")
+    FE.set_option("movement", "full", "cat")
+    r = say("make the cat a bit livelier")
+    check("a face not on show that already moves fully is spoken of by name",
+          r.reply == "The cat already moves as much as it can." and FE.options("axolotl")["movement"] == "gentle", r.reply)
+    r = say("make the cat move more gently")
+    check("... and changing it leaves the face on show alone",
+          FE.options("cat")["movement"] == "gentle" and "The cat will move gently." in r.reply, r.reply)
+    for text in ("make my cat purple",):
+        own()
+        before = doc()["bindings"]
+        say(text)
+        check(f"{text!r} is about a real one", doc()["bindings"] == before)
+    NS["_appearance_save"] = NS["_plain_save"]
+
+
 print()
 if FAILS:
     print(f"{len(FAILS)} FAILED: " + "; ".join(FAILS[:12]))

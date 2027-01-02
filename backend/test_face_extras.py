@@ -494,7 +494,7 @@ for text, face, words in (
     FE.shown_face = lambda f=face: f
     r = door(text, True)
     check(f"said plainly: {text}", r is not None and words in r.reply and FE.options() == FE.DEFAULTS and FE.public()["trick"]["n"] == 0, r and r.reply)
-for text, face, words in (("lose the orb", "cat", "The animals' orb is put away"), ("put a scarf on the knight", "steward", "say \"be the knight\""),
+for text, face, words in (("lose the orb", "cat", "The animals' orb is put away"), ("put a scarf on the knight", "steward", "Say \"be the knight\""),
                           ("make the whiz a bit darker", "knight", "The whiz is not the face right now")):
     fresh()
     FE.shown_face = lambda f=face: f
