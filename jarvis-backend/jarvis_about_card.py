@@ -291,7 +291,8 @@ def make_draft(facts, pinned_ids=()) -> dict:
     """Make a draft from `facts` and keep it for the owner's yes, when it
     differs from the card in force. The owner's own lines are carried over
     first and never dropped. Returns {"changed": bool, "added": [...],
-    "removed": [...]}. Does nothing while the switch is off."""
+    "removed": [...]}, with "why": "not_saved" when it could not be kept.
+    Does nothing while the switch is off."""
     with _LOCK:
         state = load()
         if not state["enabled"]:
@@ -303,11 +304,11 @@ def make_draft(facts, pinned_ids=()) -> dict:
         change = diff(state["about"], lines)
         if not change["added"] and not change["removed"]:
             state["draft"] = None
-            _save(state)
-            return {"changed": False, **change}
-        state["draft"] = {"made": time.time(), "lines": lines}
-        _save(state)
-        return {"changed": True, **change}
+        else:
+            state["draft"] = {"made": time.time(), "lines": lines}
+        if not _save(state):
+            return {"changed": False, "added": [], "removed": [], "why": "not_saved"}
+        return {"changed": state["draft"] is not None, **change}
 
 
 def approve() -> bool:
@@ -397,8 +398,8 @@ def reconcile(live_fact_ids) -> int:
                     if x["by"] == BY_YOU or x["fact_id"] in live]
             gone += len(state["draft"]["lines"]) - len(kept)
             state["draft"]["lines"] = kept
-        if gone:
-            _save(state)
+        if gone and not _save(state):
+            return 0
         return gone
 
 
@@ -738,6 +739,9 @@ def handle_post(body, store=None, retire=None) -> tuple:
         return 400, {"ok": False, "error": "need an action: "
                      + ", ".join(sorted(_ACTIONS))}
     action = body["action"]
+    bad = SF.problem(path())
+    if bad:                    # said before anything is looked at or changed
+        return 503, {"ok": False, "error": bad}
     ok = False
     extra = {}
     if action == "switch":
@@ -753,7 +757,9 @@ def handle_post(body, store=None, retire=None) -> tuple:
         except Exception:  # noqa: BLE001
             return 500, {"ok": False, "error": "could not read the facts"}
         extra = make_draft(facts, pins)
-        ok = True
+        ok = extra.get("why") != "not_saved"
+        if not ok:
+            extra["error"] = "The draft could not be saved, so nothing was changed. Try again."
     elif action == "approve":
         ok = approve()
     elif action == "reject":

@@ -1779,10 +1779,8 @@ def load_rules() -> tuple:
     """(rules, is_starter). No file: the starter list. A damaged file: the
     starter list too (and it is not overwritten)."""
     try:
-        doc = json.loads(categories_path().read_text(encoding="utf-8"))
+        doc = SF.read_json(categories_path())
         return clean_rules(doc.get("categories") if isinstance(doc, dict) else None), False
-    except FileNotFoundError:
-        return starter_rules(), True
     except (OSError, ValueError):
         return starter_rules(), True
 

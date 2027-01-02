@@ -305,7 +305,10 @@ def read_ledger() -> dict:
     both are said out loud rather than raising into a turn."""
     path = ledger_path()
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        raw = path.read_bytes()
+        if SF.blank(raw):           # nothing in it: the same as no file
+            raise FileNotFoundError
+        data = json.loads(raw.decode("utf-8"))
     except FileNotFoundError:
         return {"schema": SCHEMA, "packs": {}, "note": ""}
     except Exception as exc:

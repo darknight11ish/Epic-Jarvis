@@ -757,17 +757,25 @@ def _get(key: str, now: float) -> Optional[dict]:
     return entry
 
 
-def _put(key: str, draft: dict, brief: str, now: float) -> None:
+def _put(key: str, draft: dict, brief: str, now: float) -> bool:
     drafts = _prune(_read_all(), now)
     drafts[key] = {"at": now, "brief": brief, "draft": draft}
-    _write_all(_prune(drafts, now))
+    return _write_all(_prune(drafts, now))
 
 
-def _drop(key: str) -> None:
+def _drop(key: str) -> bool:
     drafts = _read_all()
     if key in drafts:
         drafts.pop(key, None)
-        _write_all(drafts)
+        return _write_all(drafts)
+    return not SF.problem(_drafts_path())
+
+
+def _not_kept() -> dict:
+    """The draft could not be written down, so "save it" would find nothing."""
+    bad = SF.problem(_drafts_path())
+    return _reply("I could not keep that draft, so nothing was changed. "
+                  + (bad or "Try again in a moment."), "personality_create_failed")
 
 
 def pending(conversation: Optional[str] = None, *, now: Optional[float] = None) -> bool:
@@ -850,7 +858,8 @@ def create(brief: str, *, conversation: Optional[str] = None,
     draft = _clean_draft(_json_object(raw) or {})
     if draft is None:
         return _reply(CANNOT_DRAFT, "personality_create_failed")
-    _put(key, draft, brief, now)
+    if not _put(key, draft, brief, now):
+        return _not_kept()
     return _reply(_render(draft, opening="Here's the personality I'd save:"),
                   "personality_create")
 
@@ -906,7 +915,9 @@ def save(conversation: Optional[str] = None, *, now: Optional[float] = None,
 
 
 def cancel(conversation: Optional[str] = None, *, now: Optional[float] = None) -> dict:
-    _drop(_key(conversation))
+    if not _drop(_key(conversation)):
+        return _reply("I could not drop the draft just now. Nothing was saved as a personality. "
+                      + SF.problem(_drafts_path()), "personality_cancel")
     return _reply("Dropped the draft - nothing was saved.", "personality_cancel")
 
 
@@ -942,7 +953,8 @@ def _handle_followup(text: str, key: str, now: float,
         if not clean:
             return _reply("Give it a name I can use.", "personality_refine")
         draft = dict(draft, name=clean)
-        _put(key, draft, entry.get("brief") or "", now)
+        if not _put(key, draft, entry.get("brief") or "", now):
+            return _not_kept()
         return _reply(_render(draft, opening="Done - here's the draft:"),
                       "personality_refine")
 
@@ -957,7 +969,8 @@ def _handle_followup(text: str, key: str, now: float,
         note = ""
         if draft.get("dials"):
             note = " I kept your dials; say \"reset the dials\" to clear them."
-        _put(key, draft, entry.get("brief") or "", now)
+        if not _put(key, draft, entry.get("brief") or "", now):
+            return _not_kept()
         return _reply(_render(draft, opening="Done" + note + " - here's the draft:"),
                       "personality_refine")
 
@@ -976,7 +989,8 @@ def _handle_followup(text: str, key: str, now: float,
     if revised is None:
         return _reply("I could not revise that just now - the local model did not "
                       "answer. The draft is unchanged.", "personality_refine_failed")
-    _put(key, revised, entry.get("brief") or "", now)
+    if not _put(key, revised, entry.get("brief") or "", now):
+        return _not_kept()
     return _reply(_render(revised, opening="Updated:"), "personality_refine")
 
 

@@ -579,6 +579,8 @@ def load() -> dict:
     except OSError as exc:
         return {"folders": [], "why": f"the list of folders could not be read "
                                       f"({type(exc).__name__}), so Atlas looks in none"}
+    if not raw.strip("\0 \t\r\n\ufeff"):        # nothing in it: the same as no file
+        return {"folders": [], "why": ""}
     try:
         doc = json.loads(raw)
         items = doc.get("folders") if isinstance(doc, dict) else None

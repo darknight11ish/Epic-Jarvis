@@ -4,10 +4,14 @@
 
 Against the real modules, in a temporary settings folder:
 
-  * a damaged settings file (cut short, full of zeros, emptied) is never saved
-    over: the bytes stay, one dated copy is kept, the owner is told once;
-  * no file is still simply "nothing yet", and a good file still saves;
-  * a file that could not be opened just now is not taken for an empty one;
+  * a damaged settings file (cut short) is never saved over: the bytes stay,
+    one dated copy is kept, the owner is told once;
+  * no file is still simply "nothing yet", and so is one with nothing in it
+    (emptied, only spaces, only zeros);
+  * a file that could not be opened just now is not taken for an empty one,
+    whichever of a module's reads it was that failed;
+  * a save that did not happen is never answered as if it had;
+  * "forget" deletes the file and the copies kept of it, or says it did not;
   * a note after a heading in the main settings file does not break the next
     change, for every module that writes there;
   * a change that would leave that file unreadable is refused before the old
@@ -16,6 +20,7 @@ Against the real modules, in a temporary settings folder:
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import sys
@@ -125,8 +130,7 @@ def t_damaged_files_are_never_saved_over():
         said = _save(act)
         check(f"{what}: with no file, an ordinary save works", p.is_file(), said)
         good = p.read_bytes()
-        for how, raw in (("cut short", good[:max(1, len(good) // 2)]),
-                         ("full of zeros", b"\0" * len(good)), ("emptied", b"")):
+        for how, raw in (("cut short", good[:max(1, len(good) // 2)]),):
             TOLD.clear()
             p.write_bytes(raw)
             before = len(copies(p))
@@ -136,7 +140,16 @@ def t_damaged_files_are_never_saved_over():
             new = copies(p)[before:]
             check(f"{what}, {how}: one copy kept, the owner told once",
                   len(new) == 1 and new[0].read_bytes() == raw and len(TOLD) == 1
-                  and p.name in TOLD[0], (new, TOLD))
+                  and p.name in TOLD[0] and str(p.parent) in TOLD[0], (new, TOLD))
+        kept = len(copies(p))
+        for how, raw in (("full of zeros", b"\0" * len(good)), ("emptied", b""),
+                         ("only spaces", b" \r\n\t ")):
+            TOLD.clear()
+            p.write_bytes(raw)
+            said = _save(act)
+            check(f"{what}, {how}: nothing to lose, so it saves again",
+                  not said and not SF.blank(p.read_bytes()) and len(copies(p)) == kept
+                  and not TOLD, (said, TOLD))
         p.write_bytes(good)
         check(f"{what}: once repaired it saves again",
               _save(act) == "" and p.read_bytes() != b"")
@@ -187,6 +200,116 @@ def t_a_read_that_failed_is_not_empty():
         check("and the save that follows is refused", SF.read_json(p) == {"kept": 1})
     SF.write_json(p, {"kept": 2})
     check("the next ordinary save works", SF.read_json(p) == {"kept": 2})
+
+
+def _failing(k):
+    """SF._bytes where only the k-th read fails."""
+    real, n = SF._bytes, [0]
+
+    def read(path):
+        n[0] += 1
+        if n[0] == k:
+            raise PermissionError(13, "in use")
+        return real(path)
+    return real, read
+
+
+def t_one_failed_read_never_costs_a_choice():
+    bools = [o.id for o in FACE.OPTIONS if o.kind == "switch"]
+    other = {k: not FACE.DEFAULTS[k] for k in bools}
+    face = {"values": {k: v for k, v in other.items() if k != bools[0]}}
+    flip = {s.id: not s.default for s in ANIMAL.SWITCHES}
+    when = {k: 1.0 for k in flip}
+    first = next(iter(flip))
+    cases = [
+        ("a face option", FACE.settings_path(), face,
+         lambda: FACE.set_option(bools[0], other[bools[0]]),
+         lambda d: all(d["values"].get(k) == v for k, v in face["values"].items())),
+        ("an animal switch", ANIMAL.settings_path(), {"switches": flip, "when": when},
+         lambda: ANIMAL._save(first, flip[first]), lambda d: d["switches"] == flip),
+        ("an animal switch already set", ANIMAL.settings_path(), {"switches": flip, "when": when},
+         lambda: ANIMAL.set_switch(first, not flip[first]),
+         lambda d: d["switches"] in (flip, {**flip, first: not flip[first]})),
+        ("hiding a mode", MODES.state_path(), {"custom": {"chess": {"colour": "blue"}}},
+         lambda: MODES.hide("chess"), lambda d: "chess" in d["custom"]),
+    ]
+    for what, p, doc, act, whole in cases:
+        for k in range(1, 9):
+            SF._failed().clear()
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(json.dumps(doc), encoding="utf-8")
+            real, SF._bytes = _failing(k)
+            try:
+                out = act()
+            except SF.DamagedFile as exc:
+                out = str(exc)
+            finally:
+                SF._bytes = real
+            now = json.loads(p.read_text(encoding="utf-8"))
+            check(f"{what}, read {k} fails: every other choice is still there", whole(now),
+                  (out, now))
+            if isinstance(out, tuple) and out[0] == 200 and what == "an animal switch already set":
+                check(f"{what}, read {k} fails: and it does not claim what is not so",
+                      now["switches"][first] is (not flip[first]), out[1].get("said"))
+        p.unlink()
+    SF._failed().clear()
+
+
+def t_a_save_that_did_not_happen_is_said():
+    p = ABOUT.path()
+    fact = {"id": 1, "text": "Likes tea in the morning"}
+    p.write_text(json.dumps({"enabled": True}), encoding="utf-8")
+    real, SF.write_bytes = SF.write_bytes, lambda *a: (_ for _ in ()).throw(OSError("full"))
+    try:
+        got = ABOUT.make_draft([fact])
+        check("a draft that was not kept is not called a change",
+              got["changed"] is False and got.get("why") == "not_saved", got)
+        p.write_text(json.dumps({"enabled": True, "about": [
+            {"text": "Likes tea", "by": "fact", "fact_id": 1}]}), encoding="utf-8")
+        check("a forgotten fact's line is not counted as gone when it is not",
+              ABOUT.reconcile([]) == 0)
+        out = DRAFTS.create("a calm gardener", conversation="c", ask=lambda q: json.dumps(
+            {"name": "Gardener", "line": "Calm and slow.", "base_preset": "warm_peer"}))
+        check("a personality draft that was not kept is not shown as one",
+              out["intent"] == "personality_create_failed"
+              and "could not keep" in out["reply"], out)
+    finally:
+        SF.write_bytes = real
+    p.write_bytes(b'{"enabled": true, "about": [{"te')
+    for action in ("propose", "switch", "remove"):
+        code, out = ABOUT.handle_post({"action": action, "enabled": True, "text": "x"})
+        check(f"the about-you card, {action}: says the file is damaged",
+              code == 503 and "damaged" in out["error"] and not out["ok"], out)
+    p.unlink()
+
+
+def t_forget_really_deletes():
+    p = MANNER.follow_path()
+    for how, raw in (("good", b'{"items": [{"what": "surgery", "due": "2027-01-09"}]}'),
+                     ("damaged", b'{"items": [{"what": "surgery", "due": "2027')):
+        p.write_bytes(raw)
+        (p.parent / (p.name + ".corrupt-20260101-000000")).write_bytes(b"surgery")
+        MANNER._read_follow()
+        check(f"follow-through off, {how} file: the file and every copy are gone",
+              MANNER.forget_follow_ups() is True and not list(p.parent.glob(p.name + "*")),
+              list(p.parent.glob(p.name + "*")))
+        check("...and no copy of its bytes stays in memory", str(p) not in SF._TOLD)
+    p.write_bytes(b'{"items": [{"what": "surgery", "due": "2027')
+    real = Path.unlink
+    Path.unlink = lambda self, *a, **k: (_ for _ in ()).throw(PermissionError("in use"))
+    try:
+        check("emptying a damaged list is not called done", MANNER._write_follow([]) is False)
+        code, out = MANNER.handle_set({"follow_through": False})
+    finally:
+        Path.unlink = real
+    check("when it cannot be deleted, he is told so and where it is",
+          code == 500 and "could not be deleted" in out["error"] and str(p) in out["error"]
+          and MANNER.touch_enabled("follow_through") is False, out)
+    MANNER.forget_follow_ups()
+    MANNER.handle_set({"follow_through": True})
+    MANNER.settings_path().write_bytes(b"\0" * 40)
+    check("an emptied manner.json counts as no file",
+          MANNER.handle_set({"humor": True})[0] == 200)
 
 
 def t_the_folder_list():

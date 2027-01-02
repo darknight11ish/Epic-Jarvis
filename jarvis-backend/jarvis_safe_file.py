@@ -11,12 +11,14 @@ went wrong in all of them:
     a power cut in those seconds could leave a file full of zeros.
 
 THE RULES HERE
-  * no file is empty, which is normal;
+  * no file is empty, which is normal; so is a file with nothing in it (no
+    bytes, only spaces, or only zeros), because there is nothing to lose;
   * a file that is there but cannot be read as settings is DAMAGED: it stays
     where it is, a dated copy is kept beside it (`<name>.corrupt-<date>`, one
     per distinct damage), the save is REFUSED, and the owner is told once;
   * a file that could not be opened just now (another program holds it) is not
-    "empty" either: the save that would follow that read is refused;
+    "empty" either: the save that would follow that read is refused, even when
+    a second read in between went well (`_RECENT_S`);
   * a save is flushed to the disk before it replaces the old file.
 
 `DamagedFile` is an OSError, so every caller that already handles "could not be
@@ -84,24 +86,40 @@ def said(exc: BaseException) -> str:
 
 _LOCK = threading.RLock()
 _TOLD: dict = {}                    # path -> the damage already reported
-_FAILED = threading.local()         # paths whose last read on THIS thread failed
+_FAILED = threading.local()         # path -> when a read of it failed on THIS thread
+#: How long a failed read counts against the next save from the same thread. A
+#: module may read twice before it saves; what it took from the first read is
+#: the defaults, so a good second read proves nothing.
+_RECENT_S = 30.0
 #: Windows refuses to open or replace a file another thread has open for a
 #: moment; a few short tries get past that.
 _TRIES, _PAUSE = 5, 0.04
 
 
-def _failed() -> set:
+def _failed() -> dict:
     got = getattr(_FAILED, "paths", None)
     if got is None:
-        got = _FAILED.paths = set()
+        got = _FAILED.paths = {}
     return got
 
 
+def _just_failed(path: Path) -> bool:
+    at = _failed().get(str(path))
+    return at is not None and time.monotonic() - at < _RECENT_S
+
+
+def blank(raw: bytes) -> bool:
+    """Nothing in it at all: no bytes, only spaces and line ends, or only zeros."""
+    return not raw.strip(b"\0 \t\r\n\xef\xbb\xbf")
+
+
 def _bytes(path: Path) -> Optional[bytes]:
-    """The file's bytes, or None when there is no file. OSError otherwise."""
+    """The file's bytes, or None when there is no file, or nothing in it.
+    OSError otherwise."""
     for n in range(_TRIES):
         try:
-            return path.read_bytes()
+            raw = path.read_bytes()
+            return None if blank(raw) else raw
         except FileNotFoundError:
             return None
         except PermissionError:
@@ -128,9 +146,8 @@ def read_json(path, kind=dict):
     try:
         raw = _bytes(path)
     except OSError:
-        _failed().add(str(path))
+        unread(path)
         return None
-    _failed().discard(str(path))
     if raw is None:
         return None
     doc, ok = _parse(raw, kind)
@@ -146,7 +163,8 @@ def problem(path, kind=dict) -> str:
     try:
         raw = _bytes(path)
     except OSError as exc:
-        return f"{path.name} could not be read just now ({type(exc).__name__})."
+        return (f"{path.name} could not be read just now ({type(exc).__name__}), so nothing "
+                f"was changed. Try again in a moment.")
     if raw is None or _parse(raw, kind)[1]:
         return ""
     return _damaged(path, raw)
@@ -155,7 +173,17 @@ def problem(path, kind=dict) -> str:
 def unread(path) -> None:
     """A module's own check (a size cap, say) gave up on the file there: the
     next save from this thread is refused rather than written over it."""
-    _failed().add(str(Path(path)))
+    _failed()[str(Path(path))] = time.monotonic()
+
+
+def doubt(path, kind=dict) -> str:
+    """`problem`, and also when a read of the file just failed on this thread:
+    ask it before answering "it is already like that" from what was read."""
+    path = Path(path)
+    if _just_failed(path):
+        _failed().pop(str(path), None)
+        return f"{path.name} could not be read just now, so nothing was changed. Try again in a moment."
+    return problem(path, kind)
 
 
 # --------------------------------------------------------------------------
@@ -190,7 +218,8 @@ def _damaged(path: Path, raw: bytes) -> str:
         if told is not None and told[0] == raw:
             return told[1]
         copy = keep_copy(path, raw)
-        words = (f"Your settings file {path.name} is damaged and cannot be read, so Atlas "
+        words = (f"Your settings file {path.name} (in the folder {path.parent}) is damaged "
+                 f"and cannot be read, so Atlas "
                  f"will not save over it. "
                  + (f"A copy is kept beside it as {copy}. " if copy else "")
                  + "Restore an earlier backup (Settings, Backups), or delete that file to "
@@ -198,6 +227,31 @@ def _damaged(path: Path, raw: bytes) -> str:
         _TOLD[str(path)] = (raw, words)
     _tell(words)
     return words
+
+
+def forget(path) -> bool:
+    """Delete the file, the dated copies kept of it and any half-written one.
+    True only when none of them is left. For an explicit "forget" only."""
+    path = Path(path)
+
+    def left() -> list:
+        return [p for p in (path, *path.parent.glob(path.name + ".corrupt-*"),
+                            *path.parent.glob(path.name + ".*.tmp"))
+                if p.is_symlink() or p.exists()]
+    with _LOCK:
+        _TOLD.pop(str(path), None)          # the damaged bytes, kept in memory
+        for n in range(_TRIES):
+            try:
+                for p in left():
+                    try:
+                        p.unlink()
+                    except FileNotFoundError:
+                        pass
+                return not left()
+            except OSError:
+                if n < _TRIES - 1:
+                    time.sleep(_PAUSE)
+        return False
 
 
 def _tell(words: str) -> None:
@@ -216,8 +270,9 @@ def _tell(words: str) -> None:
 def _guard(path: Path, kind) -> None:
     """Raise DamagedFile when saving now would lose something."""
     if str(path) in _failed():
-        _failed().discard(str(path))
-        if path.exists():
+        recent = _just_failed(path)
+        _failed().pop(str(path), None)
+        if recent and path.exists():
             raise DamagedFile(f"{path.name} could not be read just now, so nothing was "
                               f"changed. Try again in a moment.")
     try:

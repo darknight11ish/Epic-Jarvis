@@ -1061,6 +1061,9 @@ def set_option(key, value) -> tuple:
     if not valid(o, value):
         return 400, {"ok": False, "error": f"That is not a choice for {o.label}."}
     v = options()
+    bad = SF.doubt(settings_path())        # never "already so", or defaults saved, from a failed read
+    if bad:
+        return 500, {"ok": False, "error": bad}
     also = _own_pick(v, key, value)
     if v[key] == value and not also:
         return 200, {"ok": True, "said": f"{o.label}: already {_label(o, value).lower()}.", "changed": False, "view": view()}

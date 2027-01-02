@@ -644,6 +644,9 @@ def set_switch(key: str, on) -> tuple:
     if not isinstance(on, bool):
         return 400, {"ok": False, "error": f"{key} is true or false."}
     before = values()
+    bad = SF.doubt(settings_path())         # never "already on" from a failed read
+    if bad:
+        return 500, {"ok": False, "error": bad}
     if before[key] == on:
         word = "on" if on else "off"
         return 200, {"ok": True, "said": f"{s.label}: already {word}.", "changed": False,
