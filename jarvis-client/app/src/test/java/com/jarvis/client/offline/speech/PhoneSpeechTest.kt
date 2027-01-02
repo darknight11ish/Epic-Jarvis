@@ -109,6 +109,20 @@ class PhoneSpeechTest {
         for (never in listOf("api.", "chat(", "utterance")) assertFalse(never, away.contains(never))
     }
 
+    /** Bug audit 8: one old Stop kept every later PC-off answer silent. */
+    @Test
+    fun anOldStopIsClearedWhenThePhonesOwnTurnBeginsAndNotJustBeforeItSpeaks() {
+        val session = File(dir().parentFile.parentFile, "voice/VoiceSession.kt").readText()
+        val away = session.substringAfter("private suspend fun awayTurn(").substringBefore("private suspend fun answer(")
+        val arm = "if (!turn.silenced) speaker.arm()"
+        assertTrue(away.contains(arm))
+        assertTrue(away.indexOf(arm) < away.indexOf("phone.words("))
+        // A Stop pressed while the phone thinks must hold: armed once only.
+        assertFalse(away.substringAfter(arm).contains("speaker.arm()"))
+        val line = session.substringAfter("suspend fun sayOnDevice(").substringBefore("suspend fun sayLineAfter(")
+        assertTrue(line.indexOf("speaker.arm()") in 0 until line.indexOf("speaker.speakOnDevice("))
+    }
+
     private fun dir(): File {
         var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
         val path = "jarvis-client/app/src/main/java/com/jarvis/client/offline/speech"
