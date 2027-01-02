@@ -25461,7 +25461,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # switched on here would reach past that setting.
     if (enabled_tools is not None and not private and not watch.crisis
             and not live_cloud_tools):
-        enabled_tools = _auto_tools_for_task(watch, enabled_tools, checker, announce)
+        enabled_tools = _auto_tools_for_task(
+            watch, enabled_tools, checker, announce, stream_out=stream_out, sse=bool(stream),
+            keepalive_seconds=keepalive_seconds, status_delay=status_delay)
     # A comment on a GitHub issue is not offered the note writers.
     if enabled_tools is not None:
         enabled_tools = _github_comment_tools(_newest_user_text(messages), enabled_tools)
@@ -28387,7 +28389,33 @@ NO_URL_INSTALL_LINE = (
     "there - never downloaded from a link, so nothing was fetched from that address.)")
 
 
-def _auto_tools_for_task(watch, enabled_tools, checker, announce=None) -> set:
+def _ask_shown_as_waiting(checker, action, detail, card, stream_out, sse,
+                          every, delay):
+    """`checker(...)` for a card raised BEFORE the answer's stream has started,
+    with its own status line and keepalives, so the app shows that a card is
+    waiting instead of a silent chat it gives up on."""
+    if stream_out is None:
+        return checker(action, detail, card)
+    out = _Out(stream_out, sse=sse)
+    stop = threading.Event()
+    beat = threading.Thread(target=_heartbeat, name="jarvis-keepalive-card", daemon=True,
+                            args=(out, stop, every, delay))
+    out.set_status("approval")
+    beat.start()
+    try:
+        verdict = checker(action, detail, card)
+        stop.set()
+        beat.join(timeout=5)
+        out.card_answered(verdict)
+        return verdict
+    finally:
+        stop.set()
+
+
+def _auto_tools_for_task(watch, enabled_tools, checker, announce=None, *,
+                         stream_out=None, sse: bool = True,
+                         keepalive_seconds: float = KEEPALIVE_SECONDS,
+                         status_delay: float = STATUS_DELAY_SECONDS) -> set:
     """This turn's tool set when a request needs a switched-off tool
     (jarvis_web_tasks.py part 3). The owner's choice (2026-12-29): by default
     Atlas ASKS first, with the Tools page's own card; with the setting on, the
@@ -28427,7 +28455,9 @@ def _auto_tools_for_task(watch, enabled_tools, checker, announce=None) -> set:
             detail = {"text": card, "what": f"offer {AF.tool_label(tool).lower()} to the AI model",
                       "setting": tool, "to": True, "leaves_this_pc": False,
                       "asked_for_task": True}
-            verdict = checker(AF.ENABLE_TOOL_ACTION, detail, card)
+            verdict = _ask_shown_as_waiting(
+                checker, AF.ENABLE_TOOL_ACTION, detail, card, stream_out, sse,
+                keepalive_seconds, status_delay)
             _count_card(watch)(verdict)
         except Exception:                                    # noqa: BLE001
             continue

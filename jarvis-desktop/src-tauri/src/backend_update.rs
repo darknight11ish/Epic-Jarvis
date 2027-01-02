@@ -1389,6 +1389,60 @@ pub fn tool_args(repo: &str, backend: &str, mode: &str) -> Vec<String> {
     ]
 }
 
+/// How long the estimate may take before it is given up on.
+const MODE_PLAN_LIMIT: Duration = Duration::from_secs(20);
+
+/// `Command::output` with a time limit: a tool still running at the limit is
+/// stopped and reported as `TimedOut`, so nothing waits on it for ever. Error
+/// output is thrown away; only what the tool printed and how it ended is read.
+fn output_within(
+    mut command: std::process::Command,
+    limit: Duration,
+) -> std::io::Result<std::process::Output> {
+    use std::io::Read;
+    use std::process::Stdio;
+
+    let timed_out = || std::io::Error::new(std::io::ErrorKind::TimedOut, "it took too long");
+    let deadline = Instant::now() + limit;
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()?;
+    // Read on another thread: a tool with a lot to say would otherwise fill
+    // the pipe and wait for a reader while we waited for it to end.
+    let pipe = child.stdout.take();
+    let (send, receive) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut out = Vec::new();
+        if let Some(mut pipe) = pipe {
+            let _ = pipe.read_to_end(&mut out);
+        }
+        let _ = send.send(out);
+    });
+    let status = loop {
+        if let Some(status) = child.try_wait()? {
+            break status;
+        }
+        if Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(timed_out());
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    };
+    // Something the tool started may still hold the pipe open, so this wait
+    // has the same limit.
+    let stdout = receive
+        .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+        .map_err(|_| timed_out())?;
+    Ok(std::process::Output {
+        status,
+        stdout,
+        stderr: Vec::new(),
+    })
+}
+
 /// Reads the three paces from `tools/update_backend.py --modes-json`.
 ///
 /// ONE implementation of the worker numbers and the ETA maths lives in that
@@ -1439,7 +1493,7 @@ pub fn mode_plan_for(
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         command.creation_flags(CREATE_NO_WINDOW);
     }
-    match command.output() {
+    match output_within(command, MODE_PLAN_LIMIT) {
         Ok(output) if output.status.success() => {
             let text = String::from_utf8_lossy(&output.stdout).to_string();
             match parse_mode_plan(&text) {
@@ -1451,6 +1505,9 @@ pub fn mode_plan_for(
             "the update tool refused to answer ({})",
             output.status
         )),
+        Err(err) if err.kind() == std::io::ErrorKind::TimedOut => {
+            not_shown("the update tool took too long, so it was stopped")
+        }
         Err(err) => not_shown(&format!("the update tool could not be started: {err}")),
     }
 }
@@ -2531,9 +2588,18 @@ fn restore_lane_if_recorded(python: Option<&Path>, tool: &Path, backend: &Path) 
 
 /// What the Updates card shows about the two folders and the three paces,
 /// without running anything.
+///
+/// The work is done off the window thread: working out the paces starts
+/// Python, and Settings froze for as long as that took.
 #[tauri::command]
-pub fn backend_update_status(app: AppHandle) -> Where {
-    let mut here = locate(&app);
+pub async fn backend_update_status(app: AppHandle) -> Result<Where, String> {
+    tauri::async_runtime::spawn_blocking(move || status_now(&app))
+        .await
+        .map_err(|e| format!("could not look at the update folders: {e}"))
+}
+
+fn status_now(app: &AppHandle) -> Where {
+    let mut here = locate(app);
     if here.blocked.is_some() {
         here.modes_note = Some(
             "Set the two folders above first; the update paces are worked out from them."
@@ -2542,7 +2608,7 @@ pub fn backend_update_status(app: AppHandle) -> Where {
         return here;
     }
     if let (Some(repo), Some(backend)) = (here.repo.clone(), here.backend.clone()) {
-        let (modes, note) = mode_plan_for(&repo, &backend, update_python(&app).as_deref());
+        let (modes, note) = mode_plan_for(&repo, &backend, update_python(app).as_deref());
         here.modes = modes;
         here.modes_note = note;
     }
@@ -2610,6 +2676,39 @@ mod tests {
 
     fn args(items: &[&str]) -> Vec<String> {
         items.iter().map(|s| s.to_string()).collect()
+    }
+
+    // ---- Settings must not freeze (plan batch 8, bug 19) ------------------
+
+    /// A command that is not `async` runs on the thread that draws every
+    /// window, and this one starts Python.
+    #[test]
+    fn the_settings_status_command_is_off_the_window_thread() {
+        let source = include_str!("backend_update.rs");
+        // Split so this test does not find its own words.
+        let wanted = ["pub async fn backend_update", "_status("].concat();
+        assert!(
+            source.contains(&wanted),
+            "backend_update_status blocks the window thread"
+        );
+    }
+
+    /// A tool that never answers is stopped, not waited for.
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn a_stuck_tool_is_stopped_at_the_limit() {
+        let mut stuck = std::process::Command::new("ping");
+        stuck.args(["-n", "30", "127.0.0.1"]);
+        let began = std::time::Instant::now();
+        let got = super::output_within(stuck, Duration::from_millis(500));
+        assert_eq!(got.unwrap_err().kind(), std::io::ErrorKind::TimedOut);
+        assert!(began.elapsed() < Duration::from_secs(10));
+
+        let mut quick = std::process::Command::new("cmd");
+        quick.args(["/C", "echo ready"]);
+        let got = super::output_within(quick, Duration::from_secs(20)).unwrap();
+        assert!(got.status.success());
+        assert!(String::from_utf8_lossy(&got.stdout).contains("ready"));
     }
 
     // ---- the two shapes the settings file holds (measured 2026-11-20) ----

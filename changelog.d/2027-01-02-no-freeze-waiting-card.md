@@ -1,0 +1,1 @@
+- **Settings no longer freezes, and a waiting email card says it is waiting.** Opening Updates in Settings now works out the update estimate in the background and gives up after 20 seconds. When Atlas raises an approval card before it answers, the chat shows that it is waiting for your yes. Asking how to word a reply no longer offers to send it.
