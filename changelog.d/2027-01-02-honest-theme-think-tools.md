@@ -1,0 +1,1 @@
+- **Atlas gives straight answers about themes, fonts, Think and switched-off tools.** "Change the theme" and "change the font" list the real choices. A Think press now thinks, or the status line says why it did not. When you ask "can you...?", Atlas is told which tools are switched off, and "is web search on?" no longer says on while it is off.
