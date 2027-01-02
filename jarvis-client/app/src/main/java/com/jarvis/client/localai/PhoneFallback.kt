@@ -133,6 +133,8 @@ object PhoneFallbackPolicy {
 class PhoneFallback(
     private val newController: () -> LocalAiController,
     private val scope: CoroutineScope,
+    /** The id of the chat on screen. The model remembers only within one chat. */
+    private val chat: () -> String,
     /** The model the owner chose for a job (phonemodel/PhoneModelChoices.kt), or null. */
     private val chosen: (Purpose) -> String? = { null },
 ) {
@@ -140,6 +142,9 @@ class PhoneFallback(
 
     @Volatile private var controller: LocalAiController? = null
     private var ticker: Job? = null
+
+    /** The chat whose earlier lines the model still holds. Written only under [lock]. */
+    @Volatile private var heardIn: String? = null
 
     /** Climbs on every [release], so a speed test knows the screen took over. */
     @Volatile private var releases = 0
@@ -174,13 +179,24 @@ class PhoneFallback(
         // The crisis check (offline/PhoneCrisis.kt): the model never runs for
         // such a message. Callers show the PC's fixed words before reaching here.
         com.jarvis.client.offline.PhoneCrisis.crisis(question)
-    ) null else lock.withLock {
+    ) null else answerIn(chat(), question, system, purpose, picture)
+
+    private suspend fun answerIn(
+        chatNow: String,
+        question: String,
+        system: String,
+        purpose: Purpose,
+        picture: ByteArray?,
+    ): String? = lock.withLock {
         val c = controller ?: newController().also { controller = it }
         val ready = c.state.value
         if (!ready.switchOn) {
             drop(cancelTicker = true)
             return@withLock null
         }
+        // Another chat's words (an Incognito one's above all) never go into this one's prompt.
+        if (heardIn != chatNow) c.forgetChat()
+        heardIn = chatNow
         val wantsPicture = picture != null
         c.refreshModels()
         val model = PhoneFallbackPolicy.pick(c.state.value.models, purpose, chosen(purpose), wantsPicture)
@@ -188,26 +204,40 @@ class PhoneFallback(
             drop(cancelTicker = true)
             return@withLock null
         }
-        // Loaded again only when a different model is wanted for this job, or
-        // the loaded one was not opened for pictures.
-        if (ready.engine != EngineState.READY || ready.loadedModel != model.name ||
-            (wantsPicture && !ready.picturesReady)
-        ) {
-            c.load(model.name, pictures = wantsPicture)
-            if (c.state.value.engine != EngineState.READY) {
-                drop(cancelTicker = true)
-                return@withLock null
+        try {
+            // Loaded again only when a different model is wanted for this job, or
+            // the loaded one was not opened for pictures.
+            if (ready.engine != EngineState.READY || ready.loadedModel != model.name ||
+                (wantsPicture && !ready.picturesReady)
+            ) {
+                c.load(model.name, pictures = wantsPicture)
+                if (c.state.value.engine != EngineState.READY) {
+                    drop(cancelTicker = true)
+                    return@withLock null
+                }
             }
+            val before = c.state.value.lines.size
+            c.send(question, system, picture)
+            val lines = c.state.value.lines
+            val last = lines.lastOrNull()
+            if (lines.size > before && last != null && last.from == ChatLine.From.PHONE && last.text.isNotBlank()) {
+                last.text
+            } else {
+                null
+            }
+        } finally {
+            // Also after a cancel: without the idle clock the model would stay
+            // in memory until the next question.
+            if (controller === c) startTicker()
         }
-        val before = c.state.value.lines.size
-        c.send(question, system, picture)
-        val lines = c.state.value.lines
-        val last = lines.lastOrNull()
-        startTicker()
-        if (lines.size > before && last != null && last.from == ChatLine.From.PHONE && last.text.isNotBlank()) {
-            last.text
-        } else {
-            null
+    }
+
+    /** Forgets the chat being left. Called as another chat starts; a running answer is let finish first. */
+    fun forget(): Job? {
+        if (controller == null) return null
+        val leaving = heardIn ?: return null
+        return scope.launch {
+            lock.withLock { if (heardIn == leaving) controller?.forgetChat() }
         }
     }
 
@@ -237,10 +267,10 @@ class PhoneFallback(
                 c.runBenchmark()
             } finally {
                 testingSpeed = false
+                startTicker()
             }
             val newest = c.state.value.benchmarks.firstOrNull()
             val why = c.state.value.notice
-            startTicker()
             when {
                 releases != mine -> TestOutcome.Stopped
                 newest != null && newest != before && newest.modelName == name -> TestOutcome.Ok(newest)

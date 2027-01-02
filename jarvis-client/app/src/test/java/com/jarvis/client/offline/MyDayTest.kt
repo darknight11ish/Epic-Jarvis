@@ -39,6 +39,26 @@ class MyDayTest {
     }
 
     @Test
+    fun `punctuation after a day or time does not lose it`() {
+        for (end in listOf("?", "?!", "!", ".", "...", "\u2026", " ?", ";")) {
+            val said = reminder("can you remind me to call Sam tomorrow at 3pm$end")
+            assertEquals(end, at(12, 28, 15), said.at)
+            assertEquals(end, "call Sam", said.text)
+            assertEquals(end, at(12, 28, 9), reminder("remind me to call Sam tomorrow$end").at)
+            assertEquals(end, at(12, 27, 14, 20), reminder("remind me to stretch in 20 minutes$end").at)
+        }
+        for (mid in listOf("?", ".", ":", ";", ",")) {
+            val said = reminder("remind me tomorrow at 3 p.m.$mid call Sam")
+            assertEquals(mid, at(12, 28, 15), said.at)
+            assertEquals(mid, "call Sam", said.text)
+        }
+        val event = MyDayWords.parse("add dentist to my calendar on Friday at 3pm?", now)
+        assertEquals(LocalTime.of(15, 0), (event as MyDayWords.Command.AddEvent).time)
+        // A question mark or stop inside a time is not the end of it.
+        assertEquals(at(12, 28, 15, 30), reminder("remind me tomorrow at 3:30 pm to call Sam").at)
+    }
+
+    @Test
     fun `repeats`() {
         val daily = reminder("remind me every day at 8 am to take the bins out")
         assertEquals(MyDay.Repeat.DAILY, daily.repeat)

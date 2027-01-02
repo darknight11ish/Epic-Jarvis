@@ -4,7 +4,11 @@ import com.jarvis.client.phonemodel.TestOutcome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,6 +19,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.util.concurrent.TimeUnit
 
 /**
  * The phone answering for itself when the PC is unreachable: only when Local
@@ -48,13 +53,15 @@ class PhoneFallbackTest {
         withModel: Boolean = true,
         engine: FakeLocalEngine = FakeLocalEngine(),
         scope: CoroutineScope,
+        made: MutableList<FakeLocalEngine> = mutableListOf(),
+        chat: () -> String = { "one chat" },
     ): PhoneFallback {
         val flags = MapFlags().also { it.values[LocalAiSettings.KEY_ENABLED] = on }
         val s = store(withModel)
         return PhoneFallback(
             newController = {
                 LocalAiController(
-                    engineFactory = { engine },
+                    engineFactory = { engine.also { made += it } },
                     store = s,
                     tier = DeviceTiers.of(12L * DeviceTiers.GIB, 512, 8),
                     settings = LocalAiSettings(flags),
@@ -62,7 +69,99 @@ class PhoneFallbackTest {
                 )
             },
             scope = scope,
+            chat = chat,
         )
+    }
+
+    private suspend fun waitFor(what: String, ready: () -> Boolean) {
+        repeat(500) {
+            if (ready()) return
+            delay(10)
+        }
+        throw AssertionError("never happened: $what")
+    }
+
+    /** Cancels an answer once [started], and returns how long the cancel took. */
+    private suspend fun cancelOnce(f: PhoneFallback, scope: CoroutineScope, started: () -> Boolean): Long {
+        val asking = scope.launch { f.answer("the first question, no longer wanted") }
+        waitFor("the engine starts") { started() }
+        val from = System.nanoTime()
+        asking.cancelAndJoin()
+        return (System.nanoTime() - from) / 1_000_000L
+    }
+
+    @Test
+    fun aCancelledAnswerStopsTheModelAndTheNextQuestionIsAnswered() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val made = mutableListOf<FakeLocalEngine>()
+        // Ten seconds of writing if nothing stops it.
+        val engine = FakeLocalEngine(pieces = List(100) { " word" }, emitDelayMillis = 100L)
+        val f = fallback(on = true, engine = engine, scope = scope, made = made)
+        try {
+            val took = cancelOnce(f, scope) { engine.generateCalls == 1 }
+            assertTrue("the model kept writing for $took ms", took < 3_000L)
+            val next = scope.async { f.answer("the second question") }
+            waitFor("the next question reaches the model") { engine.generateCalls == 2 }
+            assertFalse("the cancelled question stayed in the memory", engine.lastPrompt!!.contains("no longer wanted"))
+            assertEquals("a second model was loaded", 1, made.size)
+            next.cancelAndJoin()
+            f.release()
+            assertTrue("the model was never freed", engine.destroyed.await(5, TimeUnit.SECONDS))
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun anAnswerCancelledWhileTheModelLoadsFreesItAndTheNextOneWorks() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val engine = FakeLocalEngine(loadDelayMillis = 300L)
+        val f = fallback(on = true, engine = engine, scope = scope)
+        try {
+            cancelOnce(f, scope) { engine.loadCalls == 1 }
+            assertTrue("the half-wanted model stayed loaded", engine.destroyed.await(5, TimeUnit.SECONDS))
+            assertEquals(PhoneFallbackWords.PREFIX + "Hello from the phone.", f.answer("the second question"))
+        } finally {
+            f.release()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun aNewChatStartsWithNothingFromTheOneBefore() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val engine = FakeLocalEngine()
+        var chat = "incognito"
+        val f = fallback(on = true, engine = engine, scope = scope, chat = { chat })
+        try {
+            f.answer("my secret is a purple giraffe")
+            f.answer("and what else?")
+            assertTrue("the same chat is remembered", engine.lastPrompt!!.contains("giraffe"))
+            chat = "ordinary"
+            f.answer("what is two plus two?")
+            assertFalse("the other chat's words came along", engine.lastPrompt!!.contains("giraffe"))
+            assertEquals("the model itself stays loaded", 1, engine.loadCalls)
+        } finally {
+            f.release()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun leavingAChatForgetsItAtOnce() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val engine = FakeLocalEngine()
+        // The chat's id does not change here, so only [PhoneFallback.forget] can clear it.
+        val f = fallback(on = true, engine = engine, scope = scope)
+        try {
+            f.answer("my secret is a purple giraffe")
+            f.forget()?.join()
+            f.answer("what is two plus two?")
+            assertFalse(engine.lastPrompt!!.contains("giraffe"))
+        } finally {
+            f.release()
+            scope.cancel()
+        }
     }
 
     @Test

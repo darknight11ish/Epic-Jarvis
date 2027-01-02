@@ -3306,7 +3306,11 @@ object JarvisRuntime {
             // runtime's own scope below, so leaving Home does not lose it.
             onNoteWaiting = { job, question, waiting -> followNoteAnswer(job, question, waiting) },
             // A new or different chat: the old "heard" line goes with the old one.
-            onOtherChat = { if (::voice.isInitialized) voice.clearTranscript() },
+            // So does what the phone's own model remembers of it.
+            onOtherChat = {
+                if (::voice.isInitialized) voice.clearTranscript()
+                phoneFallbackHolder?.forget()
+            },
         )
         // The link check is a lambda, not a value: it is read at the moment
         // "hey Atlas" ON is asked for, and `actionBlocker` reads the flows.
@@ -15142,6 +15146,7 @@ object JarvisRuntime {
                 )
             },
             scope = scope,
+            chat = { chat.conversationIdNow() },
             chosen = { purpose -> com.jarvis.client.phonemodel.PhoneModelChoices(app).get(purpose) },
         ).also { phoneFallbackHolder = it }
 
