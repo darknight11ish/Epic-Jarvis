@@ -2,8 +2,8 @@
  "schema": 1,
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
- "ref": "951ab85c8bb27accbd10f7c6b04606f7b791becd",
- "built_at": "2027-01-02T07:00:38-08:00",
+ "ref": "8c1004d3a9f3911386547c4330d424255ac9c7cc",
+ "built_at": "2027-01-02T09:39:44-08:00",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Atlas's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
@@ -1672,6 +1672,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/offline/MyDayAndroid.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/offline/MyDayBook.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/offline/MyDayWords.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/offline/PcDown.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/offline/PcWait.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/offline/PhoneCan.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/offline/PhoneChats.kt",
@@ -1796,6 +1797,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/Nav.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/NavTabs.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/ui/PcDownWarning.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/PipWindow.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/PrivacyPage.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/ScreenControl.kt",
@@ -2501,6 +2503,7 @@
     "jarvis-client/app/src/test/java/com/jarvis/client/NotifyRowsTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/NotionImportTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/OffersTest.kt",
+    "jarvis-client/app/src/test/java/com/jarvis/client/OfflineRoundTwoTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/OffloadNoteTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/OpenChatPhraseContractTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/OpenChatPhraseTest.kt",
@@ -2792,6 +2795,7 @@
     "jarvis-client/app/src/test/java/com/jarvis/client/offline/BrokenSendTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/offline/HowYouLikeTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/offline/MyDayTest.kt",
+    "jarvis-client/app/src/test/java/com/jarvis/client/offline/PcDownTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/offline/PcWaitTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/offline/PhoneCanTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/offline/PhoneChatsTest.kt",
@@ -2948,7 +2952,7 @@
     "server/jarvis_mobile_ws.py",
     "server/test_jarvis_mobile_ws.py"
    ],
-   "file_count": 1867,
+   "file_count": 1871,
    "key_modules": [
     {
      "path": "backend/jarvis_android_control.py",
@@ -7096,8 +7100,13 @@
     "changelog.d/2027-01-02-chats-keep-their-promises.md",
     "changelog.d/2027-01-02-honest-theme-think-tools.md",
     "changelog.d/2027-01-02-keep-promises.md",
+    "changelog.d/2027-01-02-named-device.md",
     "changelog.d/2027-01-02-no-freeze-waiting-card.md",
+    "changelog.d/2027-01-02-phone-first-hour.md",
     "changelog.d/2027-01-02-phone-offline-five.md",
+    "changelog.d/2027-01-02-phone-offline-round-two.md",
+    "changelog.d/2027-01-02-phone-pc-disconnected.md",
+    "changelog.d/2027-01-02-phone-thinking.md",
     "changelog.d/2027-01-02-warm-start-plain-questions.md",
     "changelog.d/README.md",
     "decisions.d/2026-12-16-roadmap-in-atlas.md",
@@ -7303,6 +7312,7 @@
     "decisions.d/2027-01-01-startup-waits-until-ready.md",
     "decisions.d/2027-01-01-technical-lines-follow-usage-history.md",
     "decisions.d/2027-01-02-chats-keep-their-promises.md",
+    "decisions.d/2027-01-02-phone-pc-disconnected.md",
     "decisions.d/2027-01-02-tap-every-cloud-send.md",
     "decisions.d/2027-01-02-two-yes-cards-need-taps.md",
     "decisions.d/README.md",
@@ -7450,6 +7460,7 @@
     "docs/FIELD-TEST-2026-12-21.md",
     "docs/FIELD-TEST-2026-12-31-PC.md",
     "docs/FIELD-TEST-2026-12-31-PHONE.md",
+    "docs/FIELD-TEST-2027-01-02-PHONE.md",
     "docs/FIELD-TEST-BRIEF-BILLS-2026-12-11.md",
     "docs/FIELD-TEST-CLOUD-CHECK-2026-12-11.md",
     "docs/FIELD-TEST-CLOUD-ESCALATION-2026-10-14.md",
@@ -7867,6 +7878,8 @@
     "docs/roadmap/overnight-research.md",
     "docs/roadmap/pair-again.md",
     "docs/roadmap/pc-memory-filter.md",
+    "docs/roadmap/phone-away-and-back.md",
+    "docs/roadmap/phone-on-its-own.md",
     "docs/roadmap/phone-tap-plan.md",
     "docs/roadmap/picture-tools.md",
     "docs/roadmap/pins.md",
@@ -7996,7 +8009,7 @@
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/ROLLBACK-WAVE17.md",
     "field-test-archive/side-by-side-2026-12-27/atlas-run-list.md"
    ],
-   "file_count": 1224,
+   "file_count": 1233,
    "key_modules": [],
    "tests": [
     "backend/test_docs_map_generator.py",
@@ -9458,104 +9471,104 @@
  ],
  "recent_commits": [
   {
-   "sha": "951ab85c8bb27accbd10f7c6b04606f7b791becd",
+   "sha": "8c1004d3a9f3911386547c4330d424255ac9c7cc",
    "date": "2027-01-02",
-   "subject": "Merge pull request #2797 from darknight11ish/batch8/combined"
+   "subject": "Merge pull request #2807 from darknight11ish/claude/batch-jan2-morning"
   },
   {
-   "sha": "1643ccf36ce9a09e9cca8c0894a93f5305b90ab4",
+   "sha": "a1a6db10f2322ed77edd6db5ab433ddfbed26a54",
    "date": "2027-01-02",
-   "subject": "Merge remote-tracking branch 'origin/main' into batch8/combined"
+   "subject": "Merge pull request #2801 from darknight11ish/fix/phone-offline-round-two"
   },
   {
-   "sha": "6266b71d21106e3dc048c03406f11be349bd786c",
+   "sha": "11494f4f45af329d23a70a4587c43aa370b2e21d",
    "date": "2027-01-02",
-   "subject": "Merge pull request #2790 from darknight11ish/fix/approval-card-parity"
+   "subject": "Count the three new documents and note that the new decision changes no rule"
   },
   {
-   "sha": "d564d34bab9a490d02607f509f25fd1f702f0189",
+   "sha": "851213c4bdbdb2aab0e65ec1084ada3e48310332",
    "date": "2027-01-02",
-   "subject": "Bring the two copies of the faces page up to date"
+   "subject": "Merge #2805 into the batch"
   },
   {
-   "sha": "442e89a32f2c55f91aae8ad7f501569c495c2efc",
+   "sha": "57392197cb043388225b4865dd14d086b319c3a2",
    "date": "2027-01-02",
-   "subject": "Merge pull request #2796 from darknight11ish/fix/phone-offline-five"
+   "subject": "Merge #2806 into the batch"
   },
   {
-   "sha": "f76382ecd482d24ed7802544eaf63bfe33ebe6a9",
+   "sha": "48463d56f1301979fbe59a4f4a3527935de0dac1",
    "date": "2027-01-02",
-   "subject": "Merge remote-tracking branch 'origin/pr2790' into batch8/combined"
+   "subject": "Merge #2804 into the batch"
   },
   {
-   "sha": "2778ba4cac890757dff35c4887e1137ef599523f",
+   "sha": "e24f9afb787e140c64b8937a6eceb37d0b54863b",
    "date": "2027-01-02",
-   "subject": "Merge remote-tracking branch 'origin/b84' into batch8/combined"
+   "subject": "Merge #2803 into the batch"
   },
   {
-   "sha": "34c1759f6c057e37dcb9d4296fc92ddb81a85837",
+   "sha": "92fdb68412a6286c5c6dde0a85c765ce923e6299",
    "date": "2027-01-02",
-   "subject": "Merge remote-tracking branch 'origin/b83' into batch8/combined"
+   "subject": "Merge #2802 into the batch"
   },
   {
-   "sha": "8aaccd1b2273299be28502edd6f9f16dc980c1e3",
+   "sha": "ff5ae2f471fc985998afa47f690f12dd4224ea8a",
    "date": "2027-01-02",
-   "subject": "Merge remote-tracking branch 'origin/b82' into batch8/combined"
+   "subject": "Merge #2800 into the batch"
   },
   {
-   "sha": "76226f7ebf76e5d9d62a311552ae870cbef8903b",
+   "sha": "6e8310f558038339e89e1ea7beff91b007f940c7",
    "date": "2027-01-02",
-   "subject": "Merge remote-tracking branch 'origin/b81' into batch8/combined"
+   "subject": "Merge #2799 into the batch"
   },
   {
-   "sha": "6f55ffe97aa184f0e76be14c4587a4434d1d63fb",
+   "sha": "4a2aa6170d3e8ab403d78329a0cddc22f23d7802",
    "date": "2027-01-02",
-   "subject": "Decision note: add the Rules line so test_rules passes"
+   "subject": "Merge #2801 into the batch"
   },
   {
-   "sha": "69222f22e7e02f519cd0cf8b8feb326a8c64d1fc",
+   "sha": "aadecd2cc343e5458ac6f6fc9a6a138b76afb0c8",
    "date": "2027-01-02",
-   "subject": "Fix five things on the phone while the PC is off"
+   "subject": "Roadmap: the phone away from the PC, and coming back"
   },
   {
-   "sha": "f57800feab22f9b91c31e1925b93eb4eef346c6d",
+   "sha": "c50cfdd55753800ad2fd551f41e675a9de006083",
    "date": "2027-01-02",
-   "subject": "Merge pull request #2789 from darknight11ish/fix/tool-switch-rating"
+   "subject": "Roadmap: note the main screen redesign is drawn and waiting for a pick"
   },
   {
-   "sha": "39ca9c7cd03d2b5e7d3b6637d327600301135fa4",
+   "sha": "791e440366b3e9d32e51301814046df1aaa496a9",
    "date": "2027-01-02",
-   "subject": "Merge pull request #2791 from darknight11ish/claude/keep-atlas-promises"
+   "subject": "Roadmap: add the phone-on-its-own work"
   },
   {
-   "sha": "32aa1a557698e17d640c748666d0bcec9b44fdcf",
+   "sha": "1387964354de676ba5bae7831a2a3107922285ac",
    "date": "2027-01-02",
-   "subject": "Fix what the second reviewer found in the card and freeze fixes"
+   "subject": "Obey \"on my phone\" and \"on my PC\" in settings and music commands"
   },
   {
-   "sha": "2e61e4bb1192af78bdfe1b780246049c55443f82",
+   "sha": "1a3c9c68a3a555915201df4edfde17b4d64dab0c",
    "date": "2027-01-02",
-   "subject": "Ease Arc into each state and calm Swarm on the PC"
+   "subject": "Order check: the no-answer line is chosen by noAnswer now"
   },
   {
-   "sha": "087578e90c0f44943f470c2836e11e78785e556b",
+   "sha": "0ef12fd8bf1a15ff33582fab9d8e1ece6bc1fb93",
    "date": "2027-01-02",
-   "subject": "Fix what the second reviewer found in the start load and instant answers"
+   "subject": "Keep the phone-alone words free of \"PC\", and update the order check"
   },
   {
-   "sha": "de6dc86556797d6f2f52c48311aa4e8706633fa5",
+   "sha": "152118cf6e6f04ba690f89e8afb607e67e8a7c82",
    "date": "2027-01-02",
-   "subject": "Fix what the second reviewer found in the honest answers"
+   "subject": "Keep one steady sentence while the PC cannot be reached"
   },
   {
-   "sha": "914733883dcc75e7283ddf01ff30f088a7a699e9",
+   "sha": "50787c72246aee030f2f9ba282f4bee9ea177564",
    "date": "2027-01-02",
-   "subject": "Phone tests: find the delete call by name, now that it also takes the ticked facts"
+   "subject": "Record the 2027-01-01 and 02 field tests on the tested page"
   },
   {
-   "sha": "ab8937cee7f1fd85081bb1d9d0f9ea5c3eb334cc",
+   "sha": "df0b295804865db2e260011142b8375e9688896a",
    "date": "2027-01-02",
-   "subject": "Unfreeze Settings and say when an approval card is waiting"
+   "subject": "Show a strong PC-disconnected warning on the phone, with the choices when it drops"
   }
  ],
  "top_level": [
@@ -9572,12 +9585,12 @@
   {
    "path": "jarvis-client/",
    "line": "the Android app that talks to the backend, in Kotlin",
-   "files": 1841
+   "files": 1845
   },
   {
    "path": "docs/",
    "line": "the documentation, the audits and the records",
-   "files": 682
+   "files": 685
   },
   {
    "path": "jarvis-backend/",
@@ -9592,7 +9605,7 @@
   {
    "path": "changelog.d/",
    "line": "one bullet per pull request, rolled into CHANGELOG.md",
-   "files": 322
+   "files": 327
   },
   {
    "path": "videos/",
@@ -9602,7 +9615,7 @@
   {
    "path": "decisions.d/",
    "line": "one dated decision per pull request, rolled into DECISIONS.md",
-   "files": 206
+   "files": 207
   },
   {
    "path": "plugins/",
@@ -9681,8 +9694,8 @@
   }
  ],
  "coverage": {
-  "tracked_files": 8782,
-  "covered": 8250,
+  "tracked_files": 8795,
+  "covered": 8263,
   "excluded": 532,
   "subsystems": 27
  },
