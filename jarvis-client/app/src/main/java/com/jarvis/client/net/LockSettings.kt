@@ -46,8 +46,11 @@ object LockSettings {
             }
     }
 
-    /** The whole answer: the files, and whether the PC has the lock library at all. */
-    data class View(val files: List<File>, val libraryMissing: Boolean)
+    /**
+     * The whole answer: the files, whether the PC has the lock library at all, and the
+     * PC's own [notes] (a backup first, Windows drive encryption; none from an older PC).
+     */
+    data class View(val files: List<File>, val libraryMissing: Boolean, val notes: List<String> = emptyList())
 
     private fun JsonObject.text(key: String): String? =
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
@@ -72,7 +75,10 @@ object LockSettings {
             )
         }
         val library = (answer["library"] as? JsonPrimitive)?.booleanOrNull
-        return View(files, libraryMissing = library == false)
+        val notes = (answer["notes"] as? JsonArray).orEmpty().mapNotNull { el ->
+            (el as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+        }
+        return View(files, libraryMissing = library == false, notes = notes)
     }
 
     /** The one body a request sends: `{"file": ..., "change": "lock"|"unlock"}`. Nothing else. */

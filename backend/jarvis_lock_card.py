@@ -19,6 +19,23 @@ WHAT A YES DOES
     plain backup first, new file, row-for-row check, swap, swap back on any
     failure. See that module for what a lock does and does not protect.
 
+A BACKUP FIRST (2027-01-01)
+    Lock is refused, in plain words and with no card, until the backup folder
+    holds a complete backup no more than three days old. If the key were ever
+    lost, a backup is the way back once the plain copy is gone. Unlock is never
+    held back. What this cannot know: whether the owner still has the recovery
+    code, so the sentence reminds them.
+
+DRIVE ENCRYPTION
+    The list also says whether Windows drive encryption (BitLocker, or "Device
+    encryption" on Windows Home) is on for the drive these files are on: it
+    protects every file at once. It is READ, off the request, with a question
+    Windows answers without administrator rights. Nothing here turns it on.
+
+THE OFFER
+    While these files are plain, the briefing says ONCE (one day, then never
+    again) that they can be locked. It asks for nothing and locks nothing.
+
 THE RULES
     * `lock_private_file` is an "ask" action: a looser line in the settings file
       is refused, the same as every action that needs a person's yes. Locking
@@ -35,7 +52,10 @@ ROUTE   GET/POST /api/lock (installed by the ready plug-in `lock-settings`,
 """
 from __future__ import annotations
 
+import contextlib
 import json
+import os
+import re
 import threading
 import time
 import uuid
@@ -59,6 +79,12 @@ DETAIL = ("Scramble one of Atlas's private files so nobody who copies it off thi
 
 LOCK_WHEN = ("The change is made the next time Atlas starts, and a plain copy is kept until "
              "you delete it.")
+
+#: The newest complete backup may be this old before a lock asks for a new one.
+#: The same three days after which jarvis_backup_auto calls a backup old.
+BACKUP_MAX_AGE_S = 3 * 24 * 3600
+
+OFFER_NAME = "lock-offer.json"
 
 _LOCK = threading.Lock()
 #: {file id: {"id": card id, "change": "lock"|"unlock", "since": time}} - cards waiting now.
@@ -100,6 +126,170 @@ def _person_said_yes(v) -> bool:
     return getattr(v, "tier", None) == "ask"
 
 
+# ------------------------------------------------------------- a backup first
+
+def backup_state(now: Optional[float] = None) -> dict:
+    """{"ok", "at", "said"}: is there a fresh, complete backup to come back to?
+    Anything that cannot be read counts as NO, never as yes."""
+    now = time.time() if now is None else now
+    try:
+        import jarvis_backup as B
+        st = B.status_view()
+        at, whole = st.get("last_backup_at"), (st.get("verify") or {}).get("ok") is True
+        if whole:
+            # A daily run that found nothing new writes no file, but it did
+            # check that the newest one still holds everything.
+            with contextlib.suppress(Exception):
+                import jarvis_backup_auto as A
+                at = max(float(at or 0), float(A._last_good()))
+    except Exception:                                      # noqa: BLE001
+        return {"ok": False, "at": None, "said": (
+            "Atlas could not check your backups, so nothing can be locked yet. Open "
+            "Settings, Backups on your PC.")}
+    if not whole or not at:
+        return {"ok": False, "at": None, "said": (
+            "Make a backup first (Settings, Backups, Back up now) and keep its recovery "
+            "code somewhere that is not this PC. Then you can lock a file.")}
+    if now - float(at) > BACKUP_MAX_AGE_S:
+        return {"ok": False, "at": at, "said": (
+            "Your last backup is more than 3 days old. Make a new one first (Settings, "
+            "Backups, Back up now). Then you can lock a file.")}
+    return {"ok": True, "at": at, "said": (
+        "You have a recent backup. Keep its recovery code somewhere that is not this PC: "
+        "without the code a backup cannot be opened.")}
+
+
+# ---------------------------------------------------- Windows drive encryption
+
+#: What Windows' own "BitLocker protection" property says about a drive. Any
+#: other answer is "unknown", never "off" and never "on".
+_DRIVE_STATES = {1: "on", 2: "off", 3: "starting", 4: "stopping", 5: "paused", 6: "on",
+                 8: "starting"}
+
+DRIVE_WORDS = {
+    "on": "Windows drive encryption is on for the drive these files are on.",
+    "off": ("Windows drive encryption (BitLocker, or Device encryption) is off for the drive "
+            "these files are on. Turning it on protects every file at once: in Windows "
+            "Settings, search for \"encryption\". Save its recovery key somewhere else first."),
+    "starting": "Windows drive encryption is still being turned on for the drive these files are on.",
+    "stopping": "Windows drive encryption is being turned off for the drive these files are on.",
+    "paused": "Windows drive encryption is paused for the drive these files are on.",
+    "unknown": ("Atlas could not tell whether Windows drive encryption is on. To check, open "
+                "Windows Settings and search for \"encryption\"."),
+}
+
+_DRIVE_TTL_S = 600.0
+_DRIVE: dict = {"state": None, "at": 0.0, "busy": False}
+
+
+def read_drive(path, *, run: Optional[Callable] = None) -> str:
+    """Ask Windows about the drive `path` is on. A read: it changes nothing and
+    needs no administrator rights. Takes a second or two."""
+    drive = os.path.splitdrive(str(path))[0]
+    if not re.fullmatch(r"[A-Za-z]:", drive):
+        return "unknown"
+    script = ("$v=(New-Object -ComObject Shell.Application).NameSpace('" + drive + "\\')."
+              "Self.ExtendedProperty('System.Volume.BitLockerProtection'); \"protection=$v\"")
+    try:
+        if run is None:
+            import jarvis_defender
+            run = jarvis_defender._run
+        code, out = run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script])
+    except Exception:                                      # noqa: BLE001
+        return "unknown"
+    got = re.search(r"protection=(\d+)", str(out or ""))
+    return _DRIVE_STATES.get(int(got.group(1)), "unknown") if code == 0 and got else "unknown"
+
+
+def _refresh_drive(read: Callable) -> None:
+    state = "unknown"
+    try:
+        state = read(S._config_folder())
+    except Exception:                                      # noqa: BLE001
+        pass
+    finally:
+        with _LOCK:
+            _DRIVE.update(state=state, at=time.monotonic(), busy=False)
+
+
+def drive_state(*, spawn: Optional[Callable] = None, read: Optional[Callable] = None) -> Optional[str]:
+    """The last answer, or None while the first one is still being asked for.
+    Never waits: an old answer is refreshed behind the reader."""
+    with _LOCK:
+        known = _DRIVE["state"]
+        due = not _DRIVE["busy"] and (known is None
+                                      or time.monotonic() - _DRIVE["at"] > _DRIVE_TTL_S)
+        if due:
+            _DRIVE["busy"] = True
+    if due:
+        try:
+            (spawn or _spawn)(lambda: _refresh_drive(read or read_drive))
+        except Exception:                                  # noqa: BLE001
+            with _LOCK:
+                _DRIVE["busy"] = False
+        with _LOCK:
+            known = _DRIVE["state"]
+    return known
+
+
+# ---------------------------------------------------------------- the one offer
+
+#: True once the route is installed: without it there is no button to point at.
+_INSTALLED = [False]
+
+
+def _plain_ids() -> list:
+    """The lockable files that are plain and hold something."""
+    out = []
+    for ident in S.lockable_ids():
+        p = S.path_of(ident)
+        with contextlib.suppress(OSError):
+            if S.state(p) == "plain" and p.stat().st_size > 0:
+                out.append(ident)
+    return out
+
+
+def offer_line(now: Optional[float] = None) -> str:
+    """The one-time offer for the briefing, or "". It is shown on one day only,
+    so it can never become a nag, and it changes nothing by itself."""
+    now = time.time() if now is None else now
+    if not _INSTALLED[0] or not S.available() or "memory" not in _plain_ids():
+        return ""
+    with _LOCK:
+        if _WAITING:
+            return ""
+    if S.pending_changes() or any(S.is_locked(S.path_of(i)) for i in S.lockable_ids()):
+        return ""                                          # the owner already found it
+    today = time.strftime("%Y-%m-%d", time.localtime(now))
+    path = S._config_folder() / OFFER_NAME
+    if path.exists():
+        if S._read_json(path).get("day") != today:
+            return ""
+    else:
+        try:
+            S._write_json(path, {"day": today})
+        except OSError:
+            return ""                # it could not be remembered, so it is not said
+    first = "" if backup_state(now)["ok"] else " Make a backup first."
+    return ("What Atlas remembers about you is kept in ordinary files on this PC. If you like, "
+            "you can lock them in Settings, Lock private files." + first +
+            " Nothing locks without your tap. Atlas will not bring this up again.")
+
+
+def notes(files: list) -> list:
+    """The plain sentences both apps draw above the list."""
+    out = []
+    if any(f["state"] == "plain" for f in files):
+        out.append(backup_state()["said"])
+    if any(f["locked"] and f["plain_copies"] for f in files):
+        out.append("A plain copy is still kept beside a locked file, in case the key is lost. "
+                   "Until it is deleted, someone who takes this drive could read that copy.")
+    drive = drive_state()
+    if drive in DRIVE_WORDS:
+        out.append(DRIVE_WORDS[drive])
+    return out
+
+
 def _title_of(file_id: str) -> str:
     for ident, title, _name, _env in S.LOCKABLE:
         if ident == file_id:
@@ -120,7 +310,7 @@ def card_text(file_id: str, change: str) -> str:
             LOCK_WHEN + " Nothing is lost if anything goes wrong: the original is put back.",
             "",
             "If you lose the key and delete the plain copy, that file cannot be opened again. "
-            "A backup taken here still restores it.",
+            "A backup taken here still restores it, if you have its recovery code.",
             "",
             "If you say no: nothing changes.",
         ])
@@ -169,6 +359,7 @@ def view() -> dict:
     return {"ok": True, "title": TITLE, "detail": DETAIL, "when": LOCK_WHEN,
             "library": bool(S.available()),
             "any_locked": any(f["locked"] for f in files),
+            "notes": notes(files),
             "files": files}
 
 
@@ -214,9 +405,11 @@ def _decide(file_id: str, change: str, pid: str, gate: Callable, tier_of: Callab
 def request_change(body, *, gate: Optional[Callable] = None,
                    tier_of: Optional[Callable[[str], str]] = None,
                    spawn: Optional[Callable] = None,
-                   write: Optional[Callable] = None) -> tuple:
+                   write: Optional[Callable] = None,
+                   backup_of: Optional[Callable] = None) -> tuple:
     """POST /api/lock {"file": id, "change": "lock"|"unlock"}. (code, body).
-    Always raises ONE card; never changes a file itself."""
+    Raises ONE card; never changes a file itself. A lock with no fresh backup
+    is a 409 that says so, and no card."""
     gate, tier_of, spawn = gate or _gate, tier_of or _tier, spawn or _spawn
     write = write or S.add_pending
     if not isinstance(body, dict):
@@ -245,6 +438,11 @@ def request_change(body, *, gate: Optional[Callable] = None,
             return 200, {"ok": True, "changed": False, "message": (
                 f"There is no {_title_of(file_id).lower()} file yet, so there is nothing to lock."),
                 "view": view()}
+        backup = (backup_of or backup_state)()
+        if backup.get("ok") is not True:
+            return 409, {"ok": False, "reason": "backup_first",
+                         "error": str(backup.get("said") or "Make a backup first.")
+                                  + " Nothing was changed."}
     elif state != "locked":
         return 200, {"ok": True, "changed": False,
                      "message": f"{_title_of(file_id)} is not locked.", "view": view()}
@@ -287,6 +485,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         S.apply_pending()
     except Exception:                                      # noqa: BLE001 - never stop the server
         pass
+    _INSTALLED[0] = True
 
     def _allowed(self) -> bool:
         try:

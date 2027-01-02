@@ -3584,7 +3584,8 @@ face from the background until Atlas is opened once. Not tried on real hardware.
   (`POST /api/lock {file, change}`). The PC raises one approval card (`lock_private_file`,
   tier `ask`, never loosened) and changes nothing without a person's yes; an approved change is
   written to `lock-pending.json` and made the next time Atlas starts, because nothing else has
-  the file open then. The phone holds no key and sends no file. The phone's own plain cache of
+  the file open then. Since 2027-01-01 a lock needs a backup from the last three days, and both apps
+  draw the PC's `notes` (backup, Windows drive encryption). The phone holds no key and sends no file. The phone's own plain cache of
   upcoming reminders (`UpcomingCache`) is a separate item in the 2026-12-10 plan.
 
 - **Check-ins you write yourself are on both apps** (2026-12-12). The list lives on

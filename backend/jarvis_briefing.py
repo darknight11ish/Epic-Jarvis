@@ -521,6 +521,17 @@ def _backup_section() -> Optional[dict]:
     return _section("backup", "Backups", "ok", _clean(" ".join(lines), 400))
 
 
+def _lock_offer_section(now: float) -> Optional[dict]:
+    """Once, ever: that the private files can be locked (2027-01-01). The
+    module decides; it shows on one day and then never again."""
+    try:
+        import jarvis_lock_card as L
+        line = L.offer_line(now)
+    except Exception:
+        return None
+    return _section("lock_offer", "Private files", "ok", _clean(line, 400)) if line else None
+
+
 def _section(key: str, title: str, state: str, summary: str, items=None) -> dict:
     return {"key": key, "title": title, "state": state, "summary": summary,
             "items": list(items or [])}
@@ -1739,6 +1750,9 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     backup = _backup_section()
     if backup is not None:
         sections.append(backup)
+    lock_offer = _lock_offer_section(now)
+    if lock_offer is not None:
+        sections.append(lock_offer)
     sections.append(approvals)
     if "email" in got:
         sections.append(got["email"])

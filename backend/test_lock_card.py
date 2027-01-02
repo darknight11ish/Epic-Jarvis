@@ -129,7 +129,7 @@ def ask(file_id, change, verdict, tier="ask", spawn=None):
         return verdict
 
     r = C.request_change({"file": file_id, "change": change}, gate=gate, tier_of=lambda a: tier,
-                         spawn=spawn or now(None))
+                         spawn=spawn or now(None), backup_of=lambda: {"ok": True})
     return r, asked
 
 
@@ -276,6 +276,170 @@ def t_refusals_and_bad_input():
         S._cipher = lib
 
 
+def _with_backup(**kw):
+    """A stand-in backup module: what jarvis_backup.status_view() would say."""
+    import time
+    fake = types.ModuleType("jarvis_backup")
+    if kw.get("raises"):
+        def status_view():
+            raise OSError("no folder")
+    else:
+        def status_view():
+            return {"last_backup_at": time.time() - kw["age"] if "age" in kw else None,
+                    "verify": {"ok": kw.get("whole", True)}}
+    fake.status_view = status_view
+    sys.modules["jarvis_backup"] = fake
+    auto = types.ModuleType("jarvis_backup_auto")
+    auto._last_good = lambda: time.time() - kw["checked"] if "checked" in kw else 0.0
+    sys.modules["jarvis_backup_auto"] = auto
+
+
+def _no_fake_backup():
+    sys.modules.pop("jarvis_backup", None)
+    sys.modules.pop("jarvis_backup_auto", None)
+
+
+def t_a_backup_comes_first():
+    day = 24 * 3600
+    try:
+        for name, kw, ok in (("no backup at all", {"whole": False}, False),
+                             ("a cut-short file", {"age": 60, "whole": False}, False),
+                             ("a cut-short file, with a good run recorded",
+                              {"age": 60, "whole": False, "checked": 60}, False),
+                             ("an old backup", {"age": 4 * day}, False),
+                             ("backups that cannot be read", {"raises": True}, False),
+                             ("a fresh backup", {"age": 2 * day}, True),
+                             ("an older file a daily run has just checked",
+                              {"age": 9 * day, "checked": 60}, True)):
+            _with_backup(**kw)
+            got = C.backup_state()
+            check(f"{name}: {'enough' if ok else 'not enough'} to lock", got["ok"] is ok, str(got))
+            check(f"{name}: said in a sentence", got["said"].endswith("."), str(got))
+            if not S.available():
+                continue
+            reset()
+            p = make_habits()
+            asked = []
+
+            def gate(*a, **k):
+                asked.append(a)
+                return Verdict(True, "approved")
+            code, out = C.request_change({"file": "habits", "change": "lock"}, gate=gate,
+                                         tier_of=lambda a: "ask", spawn=now(None))
+            if ok:
+                check(f"{name}: the card is raised", code == 202 and len(asked) == 1, str(out))
+            else:
+                check(f"{name}: refused with no card and nothing pending",
+                      code == 409 and not asked and S.pending_changes() == {}
+                      and S.state(p) == "plain", str((code, out)))
+                check(f"{name}: the refusal says what to do", "ackup" in out["error"], str(out))
+        _with_backup(whole=False)
+        reset()
+        make_habits()
+        if S.available():
+            ask("habits", "lock", Verdict(True, "approved"))
+            S.apply_pending(force=True)
+            code, out = C.request_change({"file": "habits", "change": "unlock"},
+                                         gate=lambda *a, **k: Verdict(False, "denied"),
+                                         tier_of=lambda a: "ask", spawn=now(None))
+            check("unlocking is never held back by a missing backup", code == 202, str(out))
+            check("the list warns that a plain copy is still beside it",
+                  any("plain copy" in n for n in C.view()["notes"]), str(C.view()["notes"]))
+    finally:
+        _no_fake_backup()
+
+
+def t_drive_encryption_is_only_read():
+    asked = []
+
+    def says(text, code=0):
+        def run(argv):
+            asked.append(argv)
+            return code, text
+        return run
+    import ntpath
+    real = C.os.path
+    C.os = types.SimpleNamespace(path=ntpath)           # read a Windows path here
+    try:
+        for text, want in (("protection=1", "on"), ("protection=2", "off"), ("protection=3", "starting"),
+                           ("protection=5", "paused"), ("protection=0", "unknown"),
+                           ("protection=", "unknown"), ("", "unknown"), ("protection=77", "unknown")):
+            got = C.read_drive(r"C:\Users\x\.openjarvis", run=says(text))
+            check(f"Windows says {text!r}: {want}", got == want, got)
+        check("a failed question is unknown, not off", C.read_drive(r"C:\x", run=says("protection=2", 1)) == "unknown")
+        check("the question only reads", all("ExtendedProperty" in a[-1] and "Enable" not in a[-1] for a in asked))
+        n = len(asked)
+        check("a folder on no drive letter is unknown, and nothing is run",
+              C.read_drive(r"\\server\share\x", run=says("protection=1")) == "unknown" and len(asked) == n)
+    finally:
+        C.os = os
+        assert C.os.path is real
+    C._DRIVE.update(state=None, at=0.0, busy=False)
+    later = []
+    check("the first look does not wait", C.drive_state(spawn=later.append, read=lambda p: "off") is None and len(later) == 1)
+    check("a second look does not ask twice", C.drive_state(spawn=later.append, read=lambda p: "off") is None and len(later) == 1)
+    later[0]()
+    check("then the answer is there", C.drive_state(spawn=later.append) == "off" and len(later) == 1)
+    reset()
+    notes = C.view()["notes"]
+    check("the list says so in plain words", C.DRIVE_WORDS["off"] in notes, str(notes))
+    check("every state has its words", set(C._DRIVE_STATES.values()) <= set(C.DRIVE_WORDS))
+    C._DRIVE.update(state=None, at=0.0, busy=False)
+
+
+def t_the_offer_is_made_once():
+    import time
+    t0 = time.time()
+    day = 24 * 3600
+    try:
+        _with_backup(whole=False)
+        reset()
+        C._INSTALLED[0] = True
+        check("nothing to offer while there is no memory file", C.offer_line(t0) == "")
+        mem = S.path_of("memory")
+        import sqlite3
+        c = sqlite3.connect(mem)
+        c.execute("create table facts(t text)")
+        c.commit()
+        c.close()
+        before = mem.read_bytes()
+        C._INSTALLED[0] = False
+        check("no button to point at: no offer", C.offer_line(t0) == "" and not (CFG / C.OFFER_NAME).exists())
+        C._INSTALLED[0] = True
+        if not S.available():
+            return
+        line = C.offer_line(t0)
+        check("the offer says what, where and that nothing happens by itself",
+              "Lock private files" in line and "Nothing locks without your tap" in line, line)
+        check("it asks for a backup first when there is none", "backup first" in line, line)
+        check("it fits the briefing", len(line) <= 400, str(len(line)))
+        check("the same day says the same", C.offer_line(t0) == line)
+        check("another day says nothing, ever again",
+              C.offer_line(t0 + day) == "" and C.offer_line(t0 + 90 * day) == "")
+        check("the offer changed no file and asked for no change",
+              mem.read_bytes() == before and S.pending_changes() == {})
+        (CFG / C.OFFER_NAME).unlink()
+        _with_backup(age=60)
+        check("with a fresh backup it does not ask for one", "backup" not in C.offer_line(t0))
+        (CFG / C.OFFER_NAME).unlink()
+        S.add_pending("mood", "lock")
+        check("no offer once the owner has used it", C.offer_line(t0) == "")
+        S._write_json(CFG / S.PENDING_NAME, {})
+        real = S._write_json
+        S._write_json = lambda *a: (_ for _ in ()).throw(OSError("full"))
+        try:
+            check("if it cannot be remembered it is not said", C.offer_line(t0) == "")
+        finally:
+            S._write_json = real
+        import jarvis_briefing as BR
+        sec = BR._lock_offer_section(t0)
+        check("the briefing carries it as one section", sec and "Lock private files" in sec["summary"], str(sec))
+        check("and drops it the next day", BR._lock_offer_section(t0 + day) is None)
+    finally:
+        C._INSTALLED[0] = False
+        _no_fake_backup()
+
+
 def t_the_http_handler():
     reset()
     sent = []
@@ -342,7 +506,8 @@ def t_the_shipped_rows():
 TESTS = [t_the_view_lists_the_six_files, t_a_tap_changes_nothing_until_the_yes,
          t_denied_timed_out_refused_and_a_broken_gate_change_nothing, t_the_card_says_what_it_does,
          t_a_yes_records_then_the_next_start_locks, t_a_file_in_use_stays_pending,
-         t_refusals_and_bad_input, t_the_http_handler, t_the_shipped_rows]
+         t_refusals_and_bad_input, t_a_backup_comes_first,
+         t_drive_encryption_is_only_read, t_the_offer_is_made_once, t_the_http_handler, t_the_shipped_rows]
 
 
 def main() -> int:

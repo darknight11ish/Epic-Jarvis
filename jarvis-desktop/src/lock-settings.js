@@ -12,6 +12,9 @@
  * this page never says "locked" because of a click: it paints the PC's own answer,
  * and while a card waits it re-reads (settings-live.js) until the PC answers.
  *
+ * Above the rows it draws the PC's `notes`: whether there is a fresh backup (a lock
+ * is refused without one) and whether Windows drive encryption is on.
+ *
  * @module lock-settings
  */
 
@@ -56,6 +59,12 @@ export function paint(state, message, mood) {
   view = state;
   const box = $("lf-rows");
   const line = $("lf-status");
+  const notes = $("lf-notes");
+  if (notes) {
+    // The PC's own sentences (a backup first, drive encryption): drawn as they came.
+    const said = state.available !== false && Array.isArray(state.notes) ? state.notes : [];
+    notes.replaceChildren(...said.filter((n) => typeof n === "string" && n).map((n) => node("p", "note", n)));
+  }
   if (box) {
     box.replaceChildren();
     if (state.available !== false) {
