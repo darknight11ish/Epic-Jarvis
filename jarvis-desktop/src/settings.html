@@ -4209,9 +4209,19 @@
         <p class="state" id="bk-state" role="status">Asking Atlas…</p>
         <div id="bk-body" hidden>
           <p class="sc-line" id="bk-warn" data-tone="warn" role="status" hidden></p>
-          <div class="row" id="bk-shrunk-row" hidden>
-            <span class="note">Only if you removed it on purpose:</span>
-            <button class="btn small" id="bk-shrunk" type="button">I meant to remove it</button>
+          <div id="bk-lost-row" hidden>
+            <p class="sc-line" id="bk-lost-line" data-tone="warn" role="status"></p>
+            <div class="row">
+              <span class="note">Only if you have no backup that brings it back:</span>
+              <button class="btn small" id="bk-lost" type="button">I know, let it go</button>
+            </div>
+          </div>
+          <div id="bk-shrunk-row" hidden>
+            <p class="sc-line" id="bk-shrunk-line" data-tone="warn" role="status"></p>
+            <div class="row">
+              <span class="note">Only if you removed it on purpose:</span>
+              <button class="btn small" id="bk-shrunk" type="button">I meant to remove it</button>
+            </div>
           </div>
           <p class="note" id="bk-last"></p>
           <p class="note" id="bk-not-inside" hidden></p>

@@ -594,9 +594,26 @@ def shrunk() -> bool:
 
 
 def key_lost() -> list:
-    """The stores nothing on this PC opens any more (2027-01-01)."""
+    """The stores nothing on this PC opens any more, and the settings files that
+    are damaged, until they are back or the owner lets them go (2027-01-01)."""
     got = load().get("key_lost")
     return [str(n) for n in got] if isinstance(got, list) else []
+
+
+def let_go() -> list:
+    """What the owner said to stop waiting for (`accept_loss`). A name leaves
+    the list when a backup has that thing again, so a later loss is told anew."""
+    got = load().get("let_go")
+    return [str(n) for n in got] if isinstance(got, list) else []
+
+
+def unsettled(manifest) -> dict:
+    """The manifest without what the owner has let go of."""
+    out, gone = dict(manifest or {}), set(let_go())
+    if gone:
+        for field in ("excluded_dbs", "damaged_settings"):
+            out[field] = [e for e in out.get(field) or [] if B._entry_name(e) not in gone]
+    return out
 
 
 def held() -> bool:
@@ -606,11 +623,26 @@ def held() -> bool:
 
 
 def key_lost_words() -> str:
-    names = [WATCH_WORDS.get(n, n) for n in key_lost()]
-    return (f"The key that opens {B._name_list(names)} is missing from this PC or was "
-            "replaced, so new backups leave that out, and Atlas has stopped removing old "
-            "backups. An older backup may hold the right key: restore one made before this "
-            "started.") if names else ""
+    lost = key_lost()
+    if not lost:
+        return ""
+    files = [n for n in lost if n.endswith(".json")]
+    names = [WATCH_WORDS.get(n, n) for n in lost if n not in files]
+    out = []
+    if names:
+        out.append(f"The key that opens {B._name_list(names)} is missing from this PC or was "
+                   "replaced, so new backups leave that out, and Atlas has stopped removing old "
+                   "backups. An older backup may hold the right key: restore one made before "
+                   "this started.")
+    if files:
+        one = len(files) == 1
+        out.append(f"The settings {'file' if one else 'files'} {B._name_list(files)} "
+                   f"{'is' if one else 'are'} damaged, so new backups leave "
+                   f"{'it' if one else 'them'} out, and Atlas has stopped removing old backups. "
+                   "An older backup may hold a good copy: restore one made before this started.")
+    out.append("If you have no such backup, or do not need it, press \"I know, let it go\" "
+               "on the PC.")
+    return " ".join(out)
 
 
 def shrunk_words() -> str:
@@ -618,6 +650,13 @@ def shrunk_words() -> str:
     if not isinstance(got, dict):
         return ""
     return B._name_list([WATCH_WORDS.get(n, n) for n in got.get("what") or []])
+
+
+def shrunk_warning() -> str:
+    return (f"Much less is there than before in {shrunk_words()}, so Atlas has stopped "
+            "removing old backups. If you meant to remove it, or restored an older "
+            "backup, press \"I meant to remove it\" on the PC. If not, restore a "
+            "backup.") if shrunk() else ""
 
 
 def watch(manifest: dict) -> None:
@@ -631,10 +670,15 @@ def watch(manifest: dict) -> None:
     was = st.get("shrunk") if isinstance(st.get("shrunk"), dict) else {}
     # A store whose key is gone holds every old copy until a backup has it again,
     # or its file is gone too (that is "vanished", below).
-    gone = B.key_trouble(manifest)
+    # A store that could not be read this time is neither back nor gone.
+    unread = left_out | {B._entry_name(e) for e in manifest.get("excluded_settings") or []}
+    trouble = B.key_trouble(manifest)
+    trouble += [n for n in key_lost() if n in unread and n not in trouble]
+    settled = [n for n in let_go() if n in trouble or n in unread]
+    gone = [n for n in trouble if n not in settled]
     new = [n for n in gone if n not in key_lost()]
-    if gone != key_lost():
-        save({"key_lost": gone})
+    if gone != key_lost() or settled != let_go():
+        save({"key_lost": gone, "let_go": settled})
     if new:
         _notice("Atlas can no longer open some of your data, so it has stopped removing old "
                 "backups. Open Settings, Backups on your PC.")
@@ -669,6 +713,22 @@ def accept_shrink() -> None:
         else:
             base.pop(name, None)
     save({"baseline": base, "shrunk": None})
+
+
+def accept_loss(names) -> bool:
+    """The owner knows these cannot be opened here and lets them go: old backups
+    are removed as usual again. Only names he was shown; nothing else changes,
+    and the locked or damaged file itself is not touched."""
+    now = key_lost()
+    gone = [n for n in now if n in names]
+    if not gone:
+        return False
+    save({"key_lost": [n for n in now if n not in gone], "let_go": let_go() + gone})
+    left = load().get("last_missing")
+    if isinstance(left, dict):
+        save({"last_warning": "; and ".join(B.manifest_warnings(unsettled(left)))})
+    B._audit("backup.loss_accepted", {"count": len(gone)})
+    return True
 
 
 def note_made(at: float) -> None:
@@ -991,7 +1051,7 @@ def run(reason: str = "auto", *, force: bool = False, copy_now: bool = True,
                                         leave_stories=leave_stories)
                     B._record_backup_outcome(True, name=made["name"], at=made["at"],
                                              counts=made["counts"])
-                    missing = B.manifest_warnings(made["counts"])
+                    missing = B.manifest_warnings(unsettled(made["counts"]))
                     partial = [n for n in (load().get("incomplete") or []) if n != made["name"]]
                     if missing:
                         partial.append(made["name"])
@@ -1005,6 +1065,9 @@ def run(reason: str = "auto", *, force: bool = False, copy_now: bool = True,
                           "fingerprint": None if story_missed else fp,
                           "last_file": [made["name"], path.stat().st_size, _digest(path)],
                           "incomplete": partial[-200:],
+                          "last_missing": {k: made["counts"].get(k) or [] for k in
+                                           ("excluded_dbs", "damaged_settings",
+                                            "excluded_addons")},
                           "last_warning": "; and ".join(missing)})
                     B._audit("backup.made", {"ok": True, "reason": reason})
                     out = {"ok": True, "made": True, "name": made["name"], "at": made["at"],
@@ -1187,13 +1250,9 @@ def view(*, here: bool = False) -> dict:
     warning = ""
     if not readable():
         warning = UNREADABLE
-    elif key_lost():
-        warning = key_lost_words()
     elif held():
-        warning = (f"Much less is there than before in {shrunk_words()}, so Atlas has stopped "
-                   "removing old backups. If you meant to remove it, or restored an older "
-                   "backup, press \"I meant to remove it\" on the PC. If not, restore a "
-                   "backup.")
+        # Two different things, each with its own button: both are said.
+        warning = " ".join(w for w in (key_lost_words(), shrunk_warning()) if w)
     elif st.get("last_error"):
         warning = f"The last backup failed: {st['last_error']}"
     elif st.get("last_warning"):
@@ -1204,6 +1263,9 @@ def view(*, here: bool = False) -> dict:
         warning = f"The backup was not copied to {B._name_list(failed)}."
     out = {"one_code": ready(), "auto": auto_on(), "before_update": before_update_on(),
            "keep_newest": KEEP_NEWEST, "data_shrunk": shrunk(),
+           # The PC page puts each button under its own one of these.
+           "shrunk_warning": shrunk_warning(), "lost": key_lost(),
+           "lost_warning": key_lost_words(),
            "code_check_due": code_check_due(), "code_checked_at": st.get("code_checked_at"),
            "hidden": hide, "checked_at": st.get("checked_at"),
            "last_ok_at": last_ok, "warning": warning,
@@ -1431,7 +1493,7 @@ def request_place(body, *, here: bool, **seams) -> tuple:
 def request_options(body, *, here: bool) -> tuple:
     """No card: each only narrows what Atlas does, or changes which copies stay.
     {"hide": x} | {"show": x} | {"before_update": bool} | {"keep": name,
-    "on": bool} | {"accept_shrink": true}. Hiding also turns the thing off."""
+    "on": bool} | {"accept_shrink": true} | {"let_go": [names from `lost`]}. Hiding also turns the thing off."""
     if not isinstance(body, dict):
         return 400, {"ok": False, "error": "nothing to change"}
     if "hide" in body or "show" in body:
@@ -1485,7 +1547,17 @@ def request_options(body, *, here: bool) -> tuple:
                      else "That backup follows the usual newest-five rule again."}
     if body.get("accept_shrink") is True:
         accept_shrink()
-        return 200, {"ok": True, "message": "Atlas will remove old backups as usual again."}
+        return 200, {"ok": True, "message": "Atlas will remove old backups as usual again." if
+                     not held() else "Noted. Something else is still holding the old backups."}
+    if "let_go" in body:
+        names = body["let_go"]
+        if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+            return 400, {"ok": False, "error": "need the names shown on the page"}
+        if not accept_loss(names):
+            return 409, {"ok": False, "error": "That has changed since the page was shown. "
+                                               "Look at the warning again."}
+        return 200, {"ok": True, "message": "Atlas will remove old backups as usual again." if
+                     not held() else "Noted. Something else is still holding the old backups."}
     return 400, {"ok": False, "error": "nothing to change"}
 
 

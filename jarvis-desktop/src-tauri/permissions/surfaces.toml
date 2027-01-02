@@ -1049,6 +1049,7 @@ permissions = [
   "allow-keep-backup",
   "allow-check-backup-code",
   "allow-accept-backup-shrink",
+  "allow-accept-backup-loss",
   # "Free up space" (storage.rs, 2026-12-29): a read-only dry run (sizes only),
   # and asking to clear what the owner ticked - one approval card on the PC,
   # held on a stale link.

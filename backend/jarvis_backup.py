@@ -1067,6 +1067,10 @@ SEALED_KEY_UNREADABLE = ("encryption key missing or unreadable in Windows "
 SEALED_KEY_WRONG = ("the encryption key in Windows Credential Manager does not "
                     "open it")
 SNAPSHOT_FAILED = "could not be read"
+#: A settings file that is there but does not read as settings (2027-01-01). It is
+#: left out and named in `damaged_settings`, and holds the older backups the way a
+#: lost key does: one of them may hold the last good copy.
+SETTINGS_DAMAGED = "damaged, so it cannot be read"
 #: Why a settings file is not in the archive, in the brackets its
 #: `excluded_settings` entry carries (2026-10-30). It should never fire: a file
 #: attached to a chat is never written down. It exists so that if one ever is,
@@ -1740,11 +1744,37 @@ def _store_key_opens(name: str, key_b64, db_path) -> bool:
         return False
 
 
+def _entry_name(entry) -> str:
+    return str(entry).split(" (", 1)[0]
+
+
 def key_trouble(manifest) -> list:
-    """The stores a backup left out because nothing here opens them."""
+    """What a backup left out because nothing here opens it: a store whose key
+    is gone, or a damaged settings file."""
     why = (CHAT_HISTORY_KEY_MISSING, SEALED_KEY_UNREADABLE, SEALED_KEY_WRONG)
-    return [str(e).split(" (", 1)[0] for e in (manifest or {}).get("excluded_dbs") or []
-            if str(e).endswith(tuple(f"({w})" for w in why))]
+    manifest = manifest or {}
+    return ([_entry_name(e) for e in manifest.get("excluded_dbs") or []
+             if str(e).endswith(tuple(f"({w})" for w in why))]
+            + [str(n) for n in manifest.get("damaged_settings") or []])
+
+
+def _settings_bytes(path: Path) -> tuple:
+    """(bytes, "") for a settings file that reads; (None, "") when it holds
+    nothing at all, which is the same as no file; (None, why) otherwise."""
+    import jarvis_safe_file as SF
+    try:
+        raw = SF._bytes(path)
+    except OSError:
+        return None, SNAPSHOT_FAILED
+    if raw is None:
+        return None, ""
+    return (raw, "") if SF._parse(raw, object)[1] else (None, SETTINGS_DAMAGED)
+
+
+def _leave_out_settings(manifest: dict, name: str, why: str) -> None:
+    manifest.setdefault("excluded_settings", []).append(f"{name} ({why})")
+    if why == SETTINGS_DAMAGED:
+        manifest.setdefault("damaged_settings", []).append(name)
 
 
 #: The job helper's two private files (2026-12-10). When sealed, the key that
@@ -1961,13 +1991,13 @@ def _archive_money_limits(zf: zipfile.ZipFile, conf: Path, manifest: dict) -> No
     src = conf.joinpath(*MONEY_LIVE_PARTS)
     if not src.is_file():
         return
-    try:
-        raw = src.read_bytes()
-        ok = isinstance(json.loads(raw.decode("utf-8")), dict)
-    except (OSError, ValueError):
-        ok = False
-        raw = b""
-    if not ok:
+    raw, why = _settings_bytes(src)
+    if why:
+        _leave_out_settings(manifest, MONEY_LIVE_PARTS[-1], why)
+        return
+    if raw is None:
+        return
+    if not isinstance(json.loads(raw.decode("utf-8-sig")), dict):
         manifest.setdefault("excluded_settings", []).append(
             f"{MONEY_LIVE_PARTS[-1]} (could not be read as the spending limits)")
         return
@@ -2177,6 +2207,18 @@ def build_archive() -> tuple:
                     # OLD restore as current (audit 2026-10-21, M1). Casefolded
                     # because NTFS is case-insensitive (V1 of the addendum).
                     continue
+                if _is_sealed_job_file(jf):
+                    try:
+                        raw, why = jf.read_bytes(), ""     # scrambled on purpose
+                    except OSError:
+                        raw, why = None, SNAPSHOT_FAILED
+                else:
+                    raw, why = _settings_bytes(jf)
+                if why:
+                    _leave_out_settings(manifest, jf.name, why)
+                    continue
+                if raw is None:
+                    continue              # nothing in it: the same as no file
                 if _settings_json_holds_attachment(jf):
                     # 2026-10-30: a file attached to a chat is never written
                     # down, so a backup must never carry one. A settings file
@@ -2196,11 +2238,8 @@ def build_archive() -> tuple:
                     if not manifest["job_files_key"]:
                         zf.writestr(JOB_FILES_KEY_ARCHIVE, job_key_b64)
                         manifest["job_files_key"] = True
-                try:
-                    zf.write(jf, arcname=f"settings/{jf.name}")
-                    manifest["settings_files"] += 1
-                except OSError:
-                    continue
+                zf.writestr(f"settings/{jf.name}", raw)
+                manifest["settings_files"] += 1
             # The settings files whose extension the glob above cannot match
             # (2026-10-13). See SETTINGS_NAMES.
             _archive_settings_names(zf, conf, manifest)
@@ -2467,6 +2506,13 @@ def status_view() -> dict:
         "prepared": prepared,
         "one_code": _auto().view(here=False) if _auto() is not None else None,
     }
+
+
+def _still_missing(manifest) -> bool:
+    """Something the owner has not let go of was left out of this backup."""
+    auto = _auto()
+    left = auto.unsettled(manifest) if auto is not None else (manifest or {})
+    return bool(left.get("excluded_dbs") or left.get("damaged_settings"))
 
 
 def _retain(folder, keep_name: Optional[str] = None) -> None:
@@ -3083,9 +3129,10 @@ def _backup_now(folder, *, code: Optional[str] = None, stories: Optional[bool] =
         else:
             if auto is None or not auto.held():
                 _retain_stories(real)
-    if not manifest.get("excluded_dbs"):
+    if not _still_missing(manifest):
         # A backup with a database left out never pushes out an older one: that
-        # older file may hold the only copy of what is missing (2026-12-22).
+        # older file may hold the only copy of what is missing (2026-12-22),
+        # unless the owner has said to let that go (2027-01-01).
         if one_code_ready():
             _auto().retain(real, keep_name=name)
         else:
@@ -3297,6 +3344,10 @@ def manifest_warnings(manifest) -> list:
     if excluded:
         out.append(f"{_name_list(excluded)} "
                    f"{'is' if len(excluded) == 1 else 'are'} NOT in this backup")
+    hurt = [str(n) for n in (manifest.get("damaged_settings") or []) if n]
+    if hurt:
+        out.append(f"{_name_list(hurt)} {'is' if len(hurt) == 1 else 'are'} damaged and NOT in "
+                   "this backup")
     # Add-on files past the size limit (2026-12-15) are named the same way.
     out += [str(n) for n in (manifest.get("excluded_addons") or []) if n]
     return out
@@ -3318,6 +3369,10 @@ def backup_message(manifest, *, one_code: bool = False) -> str:
     addons = [str(n) for n in (manifest.get("excluded_addons") or []) if n]
     # Add-on files cut for size (2026-12-15) are said too, never dropped quietly.
     cut = (f" Not carried: {_name_list(addons)}." if addons else "")
+    hurt = [str(n) for n in (manifest.get("damaged_settings") or []) if n]
+    if hurt:
+        cut += (f" NOT in it, because {'it is' if len(hurt) == 1 else 'they are'} damaged: "
+                f"{_name_list(hurt)}.")
     cut += _stories_words(manifest)
     if manifest.get("not_inside"):
         cut += " " + not_inside_words(manifest["not_inside"])
@@ -3718,7 +3773,7 @@ def _delete_older_now(folder: str) -> dict:
     fresh = backup_now(folder)
     deleted = 0
     counts = fresh.get("counts") or {}
-    if (counts.get("excluded_dbs") or "left_out" in (counts.get("stories") or {})
+    if (_still_missing(counts) or "left_out" in (counts.get("stories") or {})
             or (_auto() is not None and _auto().held())):
         # The fresh one is not whole, so an older file may be the only copy of
         # what it lacks. Deleting cannot be undone; the owner is told instead.

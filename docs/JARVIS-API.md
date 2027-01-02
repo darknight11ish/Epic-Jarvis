@@ -13935,7 +13935,9 @@ copy gets its own random code kept inside the locked main file.
 `/api/backup/auto` `{"on"}` (on is one card, off is immediate, any device);
 `/api/backup/place` `{"place": "cloud"|"usb"|"second_pc", "path"}` (one card;
 `""` removes); `/api/backup/options` `{"hide"|"show"}` (any device),
-`{"before_update"}`, `{"keep", "on"}`, `{"accept_shrink": true}` (PC only);
+`{"before_update"}`, `{"keep", "on"}`, `{"accept_shrink": true}`,
+`{"let_go": [names]}` (PC only; names from `one_code.lost`: what has no key left
+or is a damaged settings file, 2027-01-01);
 `/api/backup/code/check` `{"code"}` (PC only) opens the newest backup made with
 the current code, in memory, and writes nothing back.
 `POST /api/backup/restore` takes `"program": true` to put Atlas's program files

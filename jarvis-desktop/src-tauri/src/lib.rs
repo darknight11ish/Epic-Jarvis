@@ -2078,6 +2078,7 @@ pub fn run() {
             backup::keep_backup,
             backup::check_backup_code,
             backup::accept_backup_shrink,
+            backup::accept_backup_loss,
             storage::get_storage_plan,
             storage::clear_storage,
             devices::pair_phone_address,

@@ -845,6 +845,23 @@ pub async fn accept_backup_shrink(app: AppHandle) -> Result<serde_json::Value, S
     .await
 }
 
+/// "I know, let it go": something has no key left or is damaged, and the owner
+/// stops waiting for it, so old backups may be cleared again. `what` is what
+/// the page showed. His own click on the PC, so no card.
+#[tauri::command]
+pub async fn accept_backup_loss(
+    app: AppHandle,
+    what: Vec<String>,
+) -> Result<serde_json::Value, String> {
+    post(
+        &app,
+        OPTIONS_PATH,
+        serde_json::json!({ "let_go": what }),
+        READ_TIMEOUT,
+    )
+    .await
+}
+
 #[cfg(test)]
 mod tests {
     use super::{

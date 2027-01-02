@@ -1010,6 +1010,117 @@ def t_a_lost_deck_key_keeps_every_older_backup():
         A._notice = real
 
 
+def _old_ones(folder, *days):
+    return [_fake(folder, d) for d in days]
+
+
+def _here(folder, names):
+    have = {p.name for p in folder.iterdir()}
+    return [n for n in names if n in have]
+
+
+def t_the_owner_can_let_a_lost_key_go():
+    import jarvis_decks as DK
+    conf, folder, code = setup()
+    T.make_memory_db(conf)
+    T._make_deck(conf, b"\x07" * 32)
+    notices, real = [], A._notice
+    A._notice = notices.append
+    try:
+        with T._FakeCredentials() as cm:
+            cm.items[DK.KEY_TARGET] = T._b64(b"\x07" * 32)
+            A.run("auto")
+            old = _old_ones(folder, 30, 29, 28, 27, 26, 25, 24)
+            cm.items.clear()
+            A.run("auto", force=True)
+            v = A.view(here=True)
+            check("the page names what is lost and its own button", v["lost"] == ["study.db"]
+                  and "I know, let it go" in v["lost_warning"] and not v["shrunk_warning"]
+                  and "I meant to remove it" not in v["warning"], v["warning"])
+            check("a phone cannot let it go",
+                  A.request_options({"let_go": ["study.db"]}, here=False)[0] == 403 and A.held())
+            check("only what the page showed can be let go",
+                  A.request_options({"let_go": ["health.db"]}, here=True)[0] == 409 and A.held())
+            check("holding, nothing old went", len(_here(folder, old)) == 7)
+            st, out = A.request_options({"let_go": ["study.db"]}, here=True)
+            check("his tap ends the hold and the warning", st == 200 and not A.held()
+                  and not A.view(here=True)["warning"], (out, A.view(here=True)["warning"]))
+            made = A.run("auto", force=True)
+            check("the next backup still says the decks are left out",
+                  "study.db" in made["message"], made["message"])
+            check("...but old backups age out again", 0 < len(_here(folder, old)) < 7
+                  and not A.held() and len(notices) == 1, (_here(folder, old), notices))
+            check("...and 'Delete older backups' works",
+                  B._delete_older_now(str(folder))["deleted"] > 0
+                  and not _here(folder, old))
+            A.watch({"databases": {}, "excluded_dbs": ["study.db (could not be read)"]})
+            check("a busy file does not undo what he said", A.let_go() == ["study.db"])
+            cm.items[DK.KEY_TARGET] = T._b64(b"\x07" * 32)
+            A.run("auto", force=True)
+            cm.items.clear()
+            A.run("auto", force=True)
+            check("found again and lost again: that is a new loss, and is told",
+                  A.held() and sum("no longer open" in n for n in notices) == 2, notices)
+    finally:
+        A._notice = real
+
+
+def t_a_damaged_settings_file_holds_like_a_lost_key():
+    conf, folder, code = setup()
+    (conf / "modes.json").write_text('{"custom": {"chess": {}}}', encoding="utf-8")
+    notices, real = [], A._notice
+    A._notice = notices.append
+    try:
+        good = _age(folder, A.run("auto")["name"], 20)
+        old = _old_ones(folder, 19, 18, 17, 16, 15, 14)
+        (conf / "modes.json").write_bytes(b'{"custom": {"che')
+        zb, man = B.build_archive()
+        check("it is named, and its broken bytes are not carried",
+              man.get("damaged_settings") == ["modes.json"]
+              and "settings/modes.json" not in T.zf_names(zb), man)
+        for day in range(8, 0, -1):
+            (conf / "manner.json").write_text('{"a": %d}' % (day + 10), encoding="utf-8")
+            out = A.run("auto")
+            _age(folder, out["name"], day)
+        check("the backup with the good copy never ages out", (folder / good).is_file()
+              and len(_here(folder, old)) == 6 and A.held() and len(notices) == 1, notices)
+        check("the backup and the page say so", "modes.json" in out["message"]
+              and "modes.json" in A.view()["warning"] and "key" not in A.view()["warning"],
+              (out["message"], A.view()["warning"]))
+        check("'Delete older backups' is refused too",
+              B.request_delete_older({}, here=True, **SEAMS)[0] == 409)
+        check("he can let it go", A.request_options({"let_go": ["modes.json"]}, here=True)[0]
+              == 200 and not A.held())
+        A.run("auto", force=True)
+        check("...and old ones go again", not (folder / good).is_file())
+        (conf / "modes.json").write_text("{}", encoding="utf-8")
+        A.run("auto", force=True)
+        check("repaired, it is carried again", not A.let_go() and not A.held()
+              and "settings/modes.json" in T.zf_names(B.build_archive()[0]))
+        for raw in (b"", b" \n", b"\0" * 90):
+            (conf / "modes.json").write_bytes(raw)
+            check("a file with nothing in it is no damage", not B.build_archive()[1].get(
+                "damaged_settings"))
+    finally:
+        A._notice = real
+
+
+def t_lost_and_shrunk_each_have_their_own_words():
+    conf, folder, code = setup()
+    _facts(conf, 40)
+    B.backup_now(str(folder))
+    _facts(conf, 2)
+    (conf / "modes.json").write_bytes(b"{")
+    B.backup_now(str(folder))
+    v = A.view(here=True)
+    check("both are said, each in its own field", v["data_shrunk"] and v["lost"] == ["modes.json"]
+          and "remembers" in v["shrunk_warning"] and "modes" not in v["shrunk_warning"]
+          and "remembers" not in v["lost_warning"] and "I meant to" not in v["lost_warning"]
+          and "modes.json" in v["warning"] and "remembers" in v["warning"], v)
+    A.request_options({"let_go": ["modes.json"]}, here=True)
+    check("letting one go does not let the other go", A.held() and A.shrunk())
+
+
 def _age(folder, name, days):
     """The same backup, as if made `days` ago."""
     old = B._file_name(time.time() - days * 86400)
