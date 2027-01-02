@@ -4014,7 +4014,7 @@ function desktopUndoNotice(approval) {
   if (action === "write_note" || action === "smart_home_light") return null;
   // A card that only reads has nothing to undo (2026-12-05).
   if (READ_ONLY_CARDS.has(action)) return null;
-  if (risk.reversible === "yes") return "Undo is available for this action.";
+  // No line for the rest: "Undo is available" named no action and had no button.
   return null;
 }
 

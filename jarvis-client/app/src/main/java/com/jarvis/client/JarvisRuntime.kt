@@ -9680,7 +9680,9 @@ object JarvisRuntime {
             "search_the_web",
             "web_research",
             "youtube_captions_read" -> null
-            else -> if (item.risk.reversible == "yes") "Undo is available for this action." else null
+            // No line for the rest: "Undo is available" named no action and
+            // had no button (the owner's phone, 2026-12-28).
+            else -> null
         }
     }
 
