@@ -109,4 +109,11 @@ class PhoneOnlyTest {
         val home = File(main, "ui/screens/HomeScreen.kt").readText()
         assertTrue("no red link warning on Home", home.contains("state.phoneOnly -> chrome.textMid to com.jarvis.client.offline.PhoneOnlyWords.HOME_LINE"))
     }
+    @Test
+    fun `the end of set-up says a started download carries on`() {
+        assertEquals(PhoneOnlyWords.OFFLINE_NOW_ON, PhoneOnlyWords.offlineNowOn(downloading = false))
+        val said = PhoneOnlyWords.offlineNowOn(downloading = true)
+        assertTrue(said.startsWith("Offline is now on."))
+        assertTrue(said.contains("The download you started carries on"))
+    }
 }
