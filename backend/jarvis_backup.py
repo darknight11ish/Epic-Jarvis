@@ -1868,13 +1868,21 @@ def _optional_places() -> dict:
         out["audio-episodes"] = Path(jarvis_audio_episode.episodes_folder())
     except Exception:                                   # noqa: BLE001
         pass
+    out["pictures"] = _pictures_folder(conf)
+    return out
+
+
+def _pictures_folder(conf: Path) -> Path:
+    """Where made pictures are saved. The settings file is read here: the
+    picture module itself is kept out of every other module's reach."""
     try:
-        import jarvis_pictures
-        out["pictures"] = Path(jarvis_pictures.load_settings().get("folder")
-                               or jarvis_pictures.default_folder())
+        chosen = json.loads((conf / "pictures.json").read_text(encoding="utf-8")).get("folder")
+        if isinstance(chosen, str) and chosen.strip():
+            return Path(chosen.strip())
     except Exception:                                   # noqa: BLE001
         pass
-    return out
+    home = os.environ.get("USERPROFILE") or os.environ.get("HOME") or ""
+    return Path(home) / "Pictures" / "Jarvis" if home else Path.cwd() / "Jarvis pictures"
 
 
 def _kind_has_something(kind: dict, root: Path) -> bool:
