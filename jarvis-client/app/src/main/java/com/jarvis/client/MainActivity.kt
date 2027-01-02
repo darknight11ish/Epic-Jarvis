@@ -6262,7 +6262,7 @@ class MainActivity : FragmentActivity() {
                                 onSendNextQueued = { JarvisRuntime.resumeFollowUps() },
                                 onSendNowQueued = { id -> JarvisRuntime.sendFollowUpNow(id) },
                                 onSendKept = { id -> JarvisRuntime.kickPcWait(id) },
-                                onRemoveKept = { id -> JarvisRuntime.pcWait.remove(id) },
+                                onRemoveKept = { id -> JarvisRuntime.removeKept(id) },
                                 onConfirmPhoneOffer = { JarvisRuntime.confirmPhoneOffer() },
                                 onDeclinePhoneOffer = { JarvisRuntime.declinePhoneOffer() },
                                 onRemovePicture = { picture.value = null },

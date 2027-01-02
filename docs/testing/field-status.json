@@ -1,5 +1,5 @@
 {
- "checked": "2027-01-01",
+ "checked": "2027-01-02",
  "note": "Only things tried on a real PC or phone count. No row means not tested. Add a row after a real run; see README.md.",
  "live": {
   "read_from": "docs/LIVE-CHAT-PARITY-2026-12-22.md",
@@ -228,9 +228,9 @@
    },
    "phone": {
     "result": "partly",
-    "date": "2026-12-31",
-    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
-    "note": "Timers fired; a short \"remind me\" phrase was handled inconsistently."
+    "date": "2027-01-02",
+    "source": "docs/FIELD-TEST-2027-01-02-PHONE.md",
+    "note": "With the PC off a timer worked and impossible dates were refused, but a minus-minutes timer was queued instead."
    }
   },
   "focus": {
@@ -252,9 +252,9 @@
   "jobs": {
    "phone": {
     "result": "partly",
-    "date": "2026-10-31",
-    "source": "docs/FIELD-TEST-MATRIX-2026-10-11.md row 22",
-    "note": "A background job ran and finished; its ask-first steps could not be reached."
+    "date": "2027-01-02",
+    "source": "docs/FIELD-TEST-2027-01-02-PHONE.md",
+    "note": "With the PC off the screen was honest but repeated one long message three times."
    }
   },
   "now": {
@@ -386,15 +386,15 @@
   "updates": {
    "pc": {
     "result": "passed",
-    "date": "2026-12-31",
-    "source": "docs/FIELD-TEST-2026-12-31-PC.md",
-    "note": "The PC updated to 0.2.1140; Settings was slow to appear the first time."
+    "date": "2027-01-01",
+    "source": "docs/FIELD-TEST-2027-01-02-PHONE.md",
+    "note": "Asked in chat, approved on the PC, and both halves updated."
    },
    "phone": {
-    "result": "partly",
-    "date": "2026-12-31",
-    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
-    "note": "An update started from the phone left the PC half set up until Atlas was reopened."
+    "result": "passed",
+    "date": "2027-01-01",
+    "source": "docs/FIELD-TEST-2027-01-02-PHONE.md",
+    "note": "Asked in chat and updated after Android's own tap."
    }
   },
   "backend-supports": {
@@ -539,10 +539,10 @@
   },
   "history": {
    "phone": {
-    "result": "passed",
-    "date": "2026-12-31",
-    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
-    "note": "Past chats were searched, pinned and opened."
+    "result": "failed",
+    "date": "2027-01-02",
+    "source": "docs/FIELD-TEST-2027-01-02-PHONE.md",
+    "note": "With the PC off it said Atlas took too long and to restart the PC."
    },
    "pc": {
     "result": "partly",
@@ -589,10 +589,10 @@
     "note": "The incognito switch was flipped and put back."
    },
    "phone": {
-    "result": "passed",
-    "date": "2026-12-31",
-    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
-    "note": "An incognito chat was not kept."
+    "result": "partly",
+    "date": "2027-01-02",
+    "source": "docs/FIELD-TEST-2027-01-02-PHONE.md",
+    "note": "Incognito chat was gone after a restart; what is stored on disk was not inspected."
    }
   },
   "cloud-escalation": {
@@ -757,14 +757,20 @@
     "date": "2026-10-14",
     "source": "docs/FIELD-TEST-2026-10-14-PHONE-REVISIT.md N11",
     "note": "\"Back up now\" showed the code and was cancelled; no backup was made."
+   },
+   "pc": {
+    "result": "partly",
+    "date": "2027-01-01",
+    "source": "docs/FIELD-TEST-2027-01-02-PHONE.md",
+    "note": "A full backup restored into a spare folder; temporary files were left behind."
    }
   },
   "connection": {
    "phone": {
-    "result": "passed",
-    "date": "2026-12-31",
-    "source": "docs/FIELD-TEST-2026-12-31-PHONE.md",
-    "note": "Offline was noticed and it reconnected; a Pixel 11 also reached the PC after the local network permission."
+    "result": "partly",
+    "date": "2027-01-02",
+    "source": "docs/FIELD-TEST-2027-01-02-PHONE.md",
+    "note": "Offline showed within seconds and cleared on reconnect, but the wording kept changing, choices were not explained and other screens showed no warning."
    }
   },
   "story-desk": {

@@ -1979,6 +1979,18 @@ object JarvisRuntime {
     }
 
     /**
+     * The owner took a message off the waiting list: the answer on screen stops
+     * saying it is kept for the PC (field test, 2027-01-02).
+     */
+    fun removeKept(id: Long) {
+        val item = pcWait.remove(id) ?: return
+        if (!::chat.isInitialized) return
+        val question = chat.question.value?.takeIf { it.trim() == item.text.trim() } ?: return
+        val shown = chat.reply.value
+        chat.settleAnswer(question, shown, com.jarvis.client.offline.PcWaitWords.unkept(shown))
+    }
+
+    /**
      * Start handing kept messages to the PC: by themselves when the link is
      * back (if the owner allows it), or one the owner tapped ([id]). Nothing
      * goes while the link is down or stale, while Atlas is answering, or while
@@ -4178,7 +4190,7 @@ object JarvisRuntime {
      */
     internal fun describe(e: ApiError, handshake: Boolean = false): String {
         if (e == ApiError.AlreadyHandled) return "Already handled elsewhere."
-        val plain = com.jarvis.client.net.PlainErrors.forApiError(e, handshake)
+        val plain = forLink(com.jarvis.client.net.PlainErrors.forApiError(e, handshake))
         // A refused key whose 401 said why (docs/PAIRING-DESIGN.md §5.3):
         // that sentence instead of the general one. Otherwise unchanged.
         val why = if (e == ApiError.BadToken) com.jarvis.client.net.KeyRefusal.words() else null
@@ -4194,7 +4206,18 @@ object JarvisRuntime {
      */
     fun noticeFor(e: ApiError): String =
         if (e == ApiError.AlreadyHandled) "Already handled elsewhere."
-        else com.jarvis.client.net.PlainErrors.forApiError(e).text
+        else forLink(com.jarvis.client.net.PlainErrors.forApiError(e)).text
+
+    /**
+     * With no link, "took too long, restart Atlas on the PC" is wrong: the PC
+     * simply can't be reached (the Brain screen, field test of 2027-01-02).
+     */
+    private fun forLink(p: com.jarvis.client.net.PlainErrors.Shown): com.jarvis.client.net.PlainErrors.Shown =
+        if (p.kind == "timeout" && _link.value != LinkState.CONNECTED) {
+            com.jarvis.client.net.PlainErrors.shown("pc_unreachable", "", p.details)
+        } else {
+            p
+        }
 
     /**
      * A failure already put into plain words (a failed question, from
@@ -14375,7 +14398,9 @@ object JarvisRuntime {
         /** "Start new instead": do not carry on the chat on screen. */
         fresh: Boolean = false,
     ): String? {
-        actionBlocker()?.let { return it }
+        // Said on the Live card: the Start button shows nothing else, so a
+        // PC out of reach looked like a dead button (field test, 2027-01-02).
+        actionBlocker()?.let { liveNotice(it); return it }
         // BEFORE anything is sent or started (LM-3A): the microphone is read
         // FRESH at every start, so a permission Android 17 auto-revoked after
         // install is caught here exactly like a denial. Nothing is sent to the
