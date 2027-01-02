@@ -25,6 +25,15 @@
        script still rehearses every patch on a throwaway copy, backs everything
        up, and refuses to leave you half-applied. This script adds no patching
        of its own.
+       A deploy-managed backend (one carrying DEPLOY-MANIFEST beside VERSION) is
+       handed to tools\update_backend.py instead. That tool verifies the
+       published release's signed source record (atlas-source-v1, the release's
+       version and full commit, against the pinned minisign key - the same key
+       and signed text the desktop app and the phone check) before it checks
+       out or runs anything from the release's commit. A manifest whose commit
+       or version was changed without re-signing, or whose signature is
+       missing, malformed or made with another key, is refused: nothing is
+       deployed in its place, and this script never adds a --ref override.
     5. Update the desktop app. The published installer is tried first (it is
        seconds), and its minisign signature is checked against the app's own
        update key before it is run; building here is the fallback (it needs the
@@ -43,6 +52,9 @@
   never prints a token or a key. A downloaded desktop installer is verified
   against the app's own minisign public key BEFORE it is run; if it cannot be
   verified, nothing is installed and the app is built from this folder instead.
+  The backend half's release commit is verified against the same key's signed
+  source record before it is used (see step 4). A developer's own
+  tools\update_backend.py --ref <commit> run is the documented separate path.
   The app's own Settings -> Updates button remains the other signed route; see
   the note in docs\INSTALL.md.
 
@@ -1226,6 +1238,15 @@ if ($Print) {
 # This runs before anything patching-shaped, and before the git pull below: the
 # deploy tool pins the release commit itself (DEF-099), so there is nothing for
 # this folder to pull first.
+#
+# THE RELEASE COMMIT IS VERIFIED BY THE TOOL, NEVER TAKEN ON TRUST HERE. This
+# script passes no --ref (the developer-only escape), adds no pin of its own and
+# does not decide which commit is safe: tools\update_backend.py verifies the
+# published manifest's source_signature against the pinned minisign key and
+# checks out only the commit that proves. A pin in the environment is at most a
+# hint and must match that verified manifest; the phone's helper also passes the
+# signed record, which the tool checks again. So the documented manual command
+# is protected before any checkout or execution.
 if (-not $SkipPatches) {
     $deployManifest = Join-Path $BackendPath 'DEPLOY-MANIFEST'
     $deployVersion  = Join-Path $BackendPath 'VERSION'
@@ -1251,6 +1272,8 @@ if (-not $SkipPatches) {
         }
         Info "python: $($py.Exe) (found via $($py.Via))"
         Say ""
+        # No --ref and no manifest override: the tool verifies the release's
+        # signed source record before it checks out or runs anything.
         $code = Invoke-NativeLogged $py.Exe @('-u', '-B', $deployTool, '--repo', $RepoRoot, '--backend', $BackendPath, '--mode', 'responsive') -LogTo $script:ChildLog
         Say ""
         if ($code -ne 0) {
@@ -1383,7 +1406,8 @@ if ($isGit -and (Get-Command git -ErrorAction SilentlyContinue)) {
     if ($up -and $up.Count -gt 0) { $upstream = "$($up[0])".Trim() }
     if ($env:JARVIS_UPDATE_RELEASE_COMMIT) {
         # Atlas started this run for one release whose signature it checked, and
-        # has already moved the folder there. Pulling would run unchecked code.
+        # has already moved the folder there. Pulling would run unchecked code;
+        # the backend tool checks the signed record again before it uses it.
         Info "this run is for one checked release, so nothing is pulled"
     } elseif (-not $upstream) {
         Info "this branch has no remote to pull from (it was made on this PC), so the"

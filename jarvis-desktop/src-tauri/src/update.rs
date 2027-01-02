@@ -2159,8 +2159,9 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
     // when its signature checks out, otherwise the build that is running.
     let (package, pin, already_newest, target) = match early {
         Some(Ok(package)) => match signed_commit(&app, &package.update) {
-            Ok(commit) => {
-                let pin = crate::backend_update::ReleasePin::new(Some(&commit), &package.target);
+            Ok((commit, signature)) => {
+                let pin = crate::backend_update::ReleasePin::new(Some(&commit), &package.target)
+                    .map(|pin| pin.with_signature(Some(&signature)));
                 (Some(package), pin, false, Some(commit))
             }
             Err(why) => {
@@ -3267,18 +3268,24 @@ fn update_pubkey(app: &AppHandle) -> String {
         .to_string()
 }
 
-/// The commit `update` was built from, only when the release's signature says so.
+/// The commit `update` was built from and its signed source record, only when
+/// the release's signature says so. The record goes to the backend tool with
+/// the pin, so the tool verifies the same release again.
 fn signed_commit(
     app: &AppHandle,
     update: &tauri_plugin_updater::Update,
-) -> Result<String, &'static str> {
+) -> Result<(String, String), &'static str> {
     let field = |name: &str| update.raw_json.get(name).and_then(|v| v.as_str());
-    crate::release_source::verified_commit(
+    let signature = field("source_signature")
+        .filter(|s| !s.trim().is_empty())
+        .ok_or("the release has no signed record of its code")?;
+    let commit = crate::release_source::verified_commit(
         &update_pubkey(app),
         &update.version,
         field("commit"),
-        field("source_signature"),
-    )
+        Some(signature),
+    )?;
+    Ok((commit, signature.to_string()))
 }
 
 /// How often the check while running looks (2026-12-26).

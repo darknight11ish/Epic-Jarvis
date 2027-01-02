@@ -620,7 +620,7 @@ def t_half_an_update_is_never_done():
 # ---------------------------------------------------------------------------
 
 @contextmanager
-def _pin_a(repo, ref=None, say=print, installed=""):
+def _pin_a(repo, ref=None, say=print, installed="", managed=False):
     yield {"tree": Path(repo), "commit": "a" * 40, "from": "a test", "why": "",
            "note": ""}
 
