@@ -80,4 +80,27 @@ class PhoneContentTest {
         assertEquals(mine.notes, merged.content.notes)
         assertEquals(1, merged.didNotFit)
     }
+
+    @Test
+    fun aRestoreNeverCarriesTheLockSettingsEvenFromAnOlderFile() {
+        val lock = mapOf(
+            "security_app_lock" to "false", "security_method" to "pin",
+            "security_approvals" to "none", "security_allow_capture" to "true",
+        )
+        // Written by hand: what an older version's file holds.
+        val old = lock.entries.joinToString(",") { """"${it.key}":{"t":"s","v":"${it.value}"}""" }
+        val bytes = ("""{"format":2,"appVersion":"1","createdAtMillis":1,"files":{"jarvis_client":{$old,""" +
+            """"quick_stop":{"t":"b","v":true}}},"content":{}}""").toByteArray()
+        assertEquals(setOf("quick_stop"), SettingsBackup.read(bytes).files.getValue("jarvis_client").keys)
+        val saved = SettingsBackup.snapshot(mapOf("jarvis_client" to lock + ("quick_stop" to true)), "1", 1L)
+        assertEquals(setOf("quick_stop"), SettingsBackup.read(saved).files.getValue("jarvis_client").keys)
+    }
+
+    @Test
+    fun aRestoreOnlyAddsToTheNeverReadApps() {
+        val v = SettingsBackup.restoredValue(
+            "security_never_apps", SettingsBackup.Value.Text("com.a.bank"), "com.b.health",
+        )
+        assertEquals(SettingsBackup.Value.Text("com.a.bank,com.b.health"), v)
+    }
 }

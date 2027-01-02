@@ -1,0 +1,1 @@
+- **Restoring a phone backup can no longer lock you out or switch App lock off (2027-01-01).** A restore now leaves the lock and security settings as the phone has them and only ever adds to the never-read app list. One limit: security choices no longer travel in a backup. Not tried on a phone.
