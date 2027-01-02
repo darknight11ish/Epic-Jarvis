@@ -418,6 +418,58 @@ out = w.remove("a:1")
 check("a file name that is not a SHA-256 is ignored", outside.exists()
       and not w.real(A).exists(), out)
 
+# The note of the move (2027-01-01): never written from a failed read, and kept
+# while a real file is still there.
+for label, damage in (("damaged", lambda p: p.write_text("{broken", "utf-8")),
+                      ("not a list of moves", lambda p: p.write_text("[1]", "utf-8")),
+                      ("unreadable", lambda p: (p.unlink(), p.mkdir()))):
+    w = World({"a:1": [A], "b:1": [B]}, moved=["a:1", "b:1"])
+    note = D._moves_path(w.deps())
+
+    def spoil(name, w=w, damage=damage, note=note):
+        damage(note)
+        return w.delete(name)
+    wrote = []
+    real_save = D._save_moves
+    D._save_moves = lambda d, doc: wrote.append(doc)
+    try:
+        out = w.remove("a:1", delete=spoil)
+    finally:
+        D._save_moves = real_save
+    check(f"a move note that is {label} is not written over, and that is said",
+          wrote == [] and "note of that move" in out["said"], (wrote, out))
+
+w = World({"a:1": [A, SHARED], "b:1": [B]}, moved=["a:1", "b:1"])
+real_unlink = Path.unlink
+
+
+def held(self, *a, **k):
+    if self == w.real(A):
+        raise PermissionError("in use")
+    return real_unlink(self, *a, **k)
+
+
+Path.unlink = held
+try:
+    out = w.remove("a:1")
+finally:
+    Path.unlink = real_unlink
+check("a real file that will not go keeps the note of the move",
+      w.real(A).exists() and not w.real(SHARED).exists()
+      and set(D.moves(w.deps())) == {"a:1", "b:1"}, (out, D.moves(w.deps())))
+w.add("a:1", [A, SHARED])
+out = w.remove("a:1")
+check("... so removing it again, once downloaded again, finishes the job",
+      out["state"] == "done" and not w.real(A).exists() and list(D.moves(w.deps())) == ["b:1"]
+      and w.real(B).read_bytes() == B, (out, D.moves(w.deps())))
+
+w = World({"a:1": [A], "b:1": [B]}, moved=["a:1"])
+D._moves_path(w.deps()).write_text("{broken", "utf-8")
+out = D.move("b:1", deps=w.deps(current="b:1"), wait=True)[1]
+check("a move with a damaged note moves nothing and leaves the note",
+      out.get("state") != "done" and not w.blob(B).is_symlink()
+      and D._moves_path(w.deps()).read_text("utf-8") == "{broken", out)
+
 w = World({"a:1": [A], "b:1": [B]})
 out = w.remove("a:1")
 check("a model that was never moved is removed as before",

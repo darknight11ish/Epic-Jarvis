@@ -611,7 +611,8 @@ def _carry_out(plan: dict, deps: Deps) -> dict:
 # that fails any of them, or that cannot be checked, is left where it is:
 #   * the move record names the folder, and it is Atlas's own (AtlasModels/blobs);
 #   * the model's own manifest names the file, by its SHA-256;
-#   * before the removal, Ollama's store held a link to exactly that file;
+#   * before the removal, Ollama's store held a link to exactly that file, or
+#     its own full copy of it (see _moved_files);
 #   * after the removal, that link is gone and no model left uses the file;
 #   * it is an ordinary file, directly in that folder, reached through no link.
 
@@ -641,12 +642,18 @@ def _is_moved_file(folder: str, path: Path) -> bool:
         return False
 
 
-def _moved_files(name: str, folder: str, store: Optional[Path]) -> list:
+def _moved_files(name: str, folder: str, store: Optional[Path]) -> Optional[list]:
     """[(digest, link in the store, real file)] for one moved model, with None for
-    the file when a link does not check out. [] when its manifest cannot be read."""
+    the file when a link does not check out. None when its manifest cannot be read.
+
+    An ordinary file in the store, with the same file still in the move folder,
+    is a model downloaded again after a removal that could not finish: that
+    leftover is listed too, and held to the same checks afterwards."""
     found = manifests(store) if store else None
     wanted = full_name(name).lower()
     blobs = next((b for n, b in (found or {}).items() if full_name(n).lower() == wanted), {})
+    if not blobs:
+        return None
     out = []
     for digest in blobs:
         if not _DIGEST.fullmatch(digest):
@@ -654,6 +661,9 @@ def _moved_files(name: str, folder: str, store: Optional[Path]) -> list:
         link, real = _blob_file(store / "blobs", digest), _blob_file(Path(folder), digest)
         if link.is_symlink():
             sure = _is_moved_file(folder, real) and _same_path(os.path.realpath(link), real)
+            out.append((digest, link, real if sure else None))
+        elif os.path.lexists(real):
+            sure = link.is_file() and _is_moved_file(folder, real)
             out.append((digest, link, real if sure else None))
     return out
 
@@ -683,12 +693,14 @@ def _users_of_files(store: Path) -> Optional[dict]:
     return out
 
 
-def _clear_moved(name: str, folder: str, files: list, store: Path, deps: Deps) -> str:
-    """After Ollama removed `name`: delete its real files and forget the move.
+def _clear_moved(name: str, folder: str, files: Optional[list], store: Optional[Path],
+                 deps: Deps) -> str:
+    """After Ollama removed `name`: delete its real files and forget the move,
+    unless one of them is still there: then the note stays, for another try.
     Returns the sentence that says what happened."""
-    users = _users_of_files(store)
+    users = _users_of_files(store) if store else None
     gone, kept, left, freed = 0, set(), 0, 0
-    for digest, link, real in files:
+    for digest, link, real in files or []:
         if users is not None and digest in users:
             kept |= users[digest]
             continue
@@ -709,13 +721,14 @@ def _clear_moved(name: str, folder: str, files: list, store: Path, deps: Deps) -
     kept = sorted(n for n in kept if n)
     if kept:
         said.append("A file it shared stays there for " + ", ".join(kept) + ".")
-    if left or not files:
+    if left or files is None:
         said.append(f"Atlas could not be sure that {'some of its' if gone else 'its'} moved "
                     f"files were safe to delete, so it left them in {folder}.")
     try:
-        record = moves(deps)
-        for old in [n for n in record if full_name(n).lower() == full_name(name).lower()]:
-            record.pop(old)
+        record = _read_moves(deps)
+        if not left and files is not None:
+            for old in [n for n in record if full_name(n).lower() == full_name(name).lower()]:
+                record.pop(old)
         # Whoever still uses a file on the fast drive takes over the record, so
         # removing it or moving it back still finds that file.
         have = {full_name(n).lower() for n in record}
@@ -723,8 +736,8 @@ def _clear_moved(name: str, folder: str, files: list, store: Path, deps: Deps) -
             if full_name(other).lower() not in have:
                 record[other] = folder
         _save_moves(deps, record)
-    except OSError:
-        said.append("The note of that move could not be cleared.")
+    except (OSError, ValueError):
+        said.append("The note of that move could not be read or saved, so it was left alone.")
     return " ".join(said)
 
 
@@ -849,14 +862,25 @@ def _moves_path(deps: Deps) -> Optional[Path]:
     return seen.with_name("model-moves.json") if seen else None
 
 
-def moves(deps: Optional[Deps] = None) -> dict:
-    """model name -> the folder its files were moved to."""
-    path = _moves_path(deps or Deps())
+def _read_moves(deps: Deps) -> dict:
+    """The move record, for a caller about to write it back. Raises when it is
+    there and cannot be read: saving over it would forget every other move."""
+    path = _moves_path(deps)
     try:
         doc = json.loads(path.read_text("utf-8")) if path else {}
+    except FileNotFoundError:
+        return {}
+    if not isinstance(doc, dict):
+        raise ValueError("the note of moved models is damaged")
+    return doc
+
+
+def moves(deps: Optional[Deps] = None) -> dict:
+    """model name -> the folder its files were moved to."""
+    try:
+        return _read_moves(deps or Deps())
     except (OSError, ValueError):
         return {}
-    return doc if isinstance(doc, dict) else {}
 
 
 def _save_moves(deps: Deps, doc: dict) -> None:
@@ -1064,7 +1088,7 @@ def _carry_out_move(plan: dict, deps: Deps) -> dict:
             return _finish("refused", [name], "Nothing was moved: moving a model must ask first.", deps)
         if not getattr(v, "allowed", False):
             return _finish("declined", [name], "Nothing was moved.", deps)
-        record = moves(deps)
+        record = _read_moves(deps)
         if not back:
             # Written first, so a move cut off half way can still be put back.
             record[name] = str(plan["dest"])
