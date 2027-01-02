@@ -3515,13 +3515,15 @@ html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) #hud-stop, html[da
 html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) .stage-bar > :not(#hud-onebox-door):not(#hud-stop):not(#hud-stop-status){display:none !important;}
 html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) #ambient-status, html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) .history-bar, html[data-hud-preset="dashboard"] body:not([data-hud-edit="on"]) .history-bar{display:none !important;}
 /* The chat options row shows when a file is attached or the Menu asked for it. */
-html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) .attach-bar:not(:has(.attach-chip:not([hidden]))),
-html[data-hud-preset="dashboard"] body:not([data-hud-edit="on"]) .attach-bar:not(:has(.attach-chip:not([hidden]))){display:none;}
+html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]):not([data-hud-chatopts="on"]) .attach-bar:not(:has(.attach-chip:not([hidden]))),
+html[data-hud-preset="dashboard"] body:not([data-hud-edit="on"]):not([data-hud-chatopts="on"]) .attach-bar:not(:has(.attach-chip:not([hidden]))){display:none;}
 html[data-hud-preset="onebox"] body[data-hud-chatopts="on"]:not([data-hud-edit="on"]) .attach-bar,
 html[data-hud-preset="dashboard"] body[data-hud-chatopts="on"]:not([data-hud-edit="on"]) .attach-bar{display:flex;}
 html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) #hud-open-bar, html[data-hud-preset="dashboard"] body:not([data-hud-edit="on"]) #hud-open-bar{display:none;}
 html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) #composer-plus, html[data-hud-preset="dashboard"] body:not([data-hud-edit="on"]) #composer-plus{display:inline-flex;}
 html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) #talk.on{justify-content:center;}
+/* Without a width the Memory map came out 0 wide here, a blank screen. */
+html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) #brain.on{align-self:stretch; width:100%;}
 html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) .composer{width:min(760px, 92%); padding:14px 16px; border-radius:22px; margin-bottom:5vh;}
 html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) #input, html[data-hud-preset="dashboard"] body:not([data-hud-edit="on"]) #input{font-size:15.5px;}
 /* Tidy dashboard: the slim bar, no tab strip, and the left column as a drawer. */
@@ -3546,8 +3548,8 @@ html[data-hud-preset="dashboard"] body:not([data-hud-edit="on"]) #rem-open{displ
 /* Waiting first, then the calendar, then what is coming up. */
 html[data-hud-preset="dashboard"] body:not([data-hud-edit="on"]) .rail.right{display:flex; flex-direction:column; gap:12px;}
 html[data-hud-preset="dashboard"] body:not([data-hud-edit="on"]) .rail.right > *{flex-shrink:0; margin:0;}
-html[data-hud-preset="dashboard"] body:not([data-hud-edit="on"]) .rail.right > #rail-waiting{order:-2 !important;}
-html[data-hud-preset="dashboard"] body:not([data-hud-edit="on"]) .rail.right > #rail-calendar{order:-1 !important;}
+html[data-hud-preset="dashboard"] body:not([data-hud-edit="on"]) .hud-region-right > .hud-card:has(#rail-waiting){order:-2 !important;}
+html[data-hud-preset="dashboard"] body:not([data-hud-edit="on"]) .hud-region-right > .hud-card:has(#rail-calendar){order:-1 !important;}
 html[data-hud-preset="dashboard"] body:not([data-hud-edit="on"]) #core-expand{display:none;}
 /* The reminders panel is called "Coming up" here. */
 html[data-hud-preset="dashboard"] body:not([data-hud-edit="on"]) #rail-reminders > .hud-label{font-size:0;}

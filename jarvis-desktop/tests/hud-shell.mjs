@@ -173,9 +173,9 @@ await check("F8: every registry label that has a page heading matches that headi
 /* ── 2. The pruned contract ─────────────────────────────────────────────── */
 
 await check("Q5: the contract has no colour theme and no inert fixed-card spans", () => {
-  assert.equal(contract.presets.length, 5);
+  assert.equal(contract.presets.length, 6);
   const ids = contract.presets.map((preset) => preset.id);
-  assert.deepEqual(ids, ["simple", "onebox", "cockpit", "studio", "ambient"]);
+  assert.deepEqual(ids, ["simple", "onebox", "dashboard", "cockpit", "studio", "ambient"]);
   for (const preset of contract.presets) {
     assert.equal("theme" in preset, false, `${preset.id} still carries theme`);
     for (const card of preset.cards) {

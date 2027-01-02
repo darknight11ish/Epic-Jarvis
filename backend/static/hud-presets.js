@@ -910,6 +910,11 @@ export function mountOneBoxMenu(options = {}) {
       return;
     }
     if (row.chatOptions) {
+      // A second press puts the row away again.
+      if (doc.body.getAttribute("data-hud-chatopts") === "on") {
+        doc.body.removeAttribute("data-hud-chatopts");
+        return;
+      }
       doc.body.setAttribute("data-hud-chatopts", "on");
       doc.querySelector(row.press)?.focus();
       return;
