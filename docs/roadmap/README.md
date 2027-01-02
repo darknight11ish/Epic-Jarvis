@@ -20,6 +20,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 
 ## Planned
 
+- [Less annoying to use](annoyance-review.md)
 - [A new look for Atlas](ui-overhaul.md)
 - [A page showing what can leave this PC](what-can-go-out.md)
 - [A switch for Chat only or Can act](chat-or-act.md)
