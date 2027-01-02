@@ -3,7 +3,7 @@ title: The Android app as a full replacement
 status: idea
 area: apps
 aliases: phone only, standalone phone, phone backup option
-updated: 2026-12-30
+updated: 2027-01-02
 ---
 
 # The Android app as a full replacement
@@ -13,6 +13,8 @@ updated: 2026-12-30
 For now the Android app should be a good option when the desktop is disconnected for a while. It can become a full replacement one day, as a project for another day. It is not necessary now.
 
 ## Where it stands
+
+Tried 2027-01-02 on a paired phone with its PC out of reach: timers, notes and simple questions work; several screens and warnings need work.
 
 Idea only. Not to be built from this entry. Parts that came up:
 
