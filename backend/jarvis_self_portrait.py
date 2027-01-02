@@ -43,6 +43,7 @@ WHAT IT SERVES (all GET unless noted; every one read-only except the clear):
                                       jarvis_chat_log.handle_get)
     GET  /api/conversations/<id>    - one conversation's turns (adapter)
     POST /api/conversations/clear   - ONE conversation, ONE approval card
+    GET  /api/conversations/clear?id= - was that ONE chat deleted? (yes or no)
 
 WHY THE CONVERSATION ROUTES ARE ADAPTERS AND NOT A SECOND STORE. Conversation
 ids already exist and are already per-request: both clients send
@@ -60,8 +61,10 @@ until they age out, and raises ONE approval card (action `conversation_clear`,
 tier `ask`). Only a person's yes deletes anything, through the existing
 jarvis_chat_log.delete(). There is no bulk route, no cardless path, and the
 model cannot clear without that card - the request function refuses any other
-tier exactly as "Forget a time frame" does. Deleting a chat never touches the
-memory store; test_self_portrait.py proves a fact survives a cleared chat.
+tier exactly as "Forget a time frame" does. Deleting a chat does not touch the
+memory store, except for the facts the owner TICKED beside the delete
+("Delete the chat and forget 2 facts", 2027-01-02): those ids come with the
+request, the card names each of them, and they are forgotten after the same yes.
 
 NEW MODULE, shipped whole, no patch of its own: its routes come from the
 drop-in folder plugins/ready/self-portrait, which calls install(). Standard
@@ -204,6 +207,13 @@ STATE_TTL = 60.0
 _CID = re.compile(r"[A-Za-z0-9_-]{8,64}")
 #: Characters a title may carry out to a card. No newlines - a card is lines.
 _TITLE_MAX = 120
+
+#: The most facts one delete may forget (jarvis_memory.CONVERSATION_FACTS_MAX,
+#: the most the list beside the delete can offer), how many the card quotes,
+#: and how much of each. The gate keeps the first 2,000 characters of a card.
+_FORGET_MAX = 50
+_FORGET_SHOWN = 8
+_FACT_MAX = 110
 
 _CACHE: dict = {"at": 0.0, "portrait": None}
 _CACHE_LOCK = threading.Lock()
@@ -1261,8 +1271,55 @@ def conversation_get(cid, query: str = "") -> tuple:
     return _chat_log().handle_get("/api/history/conversation", f"id={quote(str(cid))}")
 
 
-def clear_card_text(conv: dict) -> str:
-    """The ONE card's words for deleting one conversation.
+def _taught(cid: str) -> dict:
+    """{id: words} of the facts still in use that this ONE chat taught."""
+    import jarvis_memory as M
+    return {int(f["id"]): str(f.get("text") or "")
+            for f in M.conversation_facts_view(cid).get("facts") or []}
+
+
+def _forget_named(cid: str, ids: list) -> tuple:
+    """Forget these facts exactly as Forget does (MemoryStore.retire), after
+    the card's yes. (forgotten, not forgotten). One that was changed, already
+    forgotten, or is no longer from this chat is left alone and counted."""
+    done = 0
+    try:
+        import jarvis_memory as M
+        still = _taught(cid)
+        for fid in ids:
+            try:
+                done += bool(fid in still and M.store().retire(fid))
+            except Exception:               # noqa: BLE001 - counted, never raised
+                continue
+    except Exception:                       # noqa: BLE001 - counted, never raised
+        pass
+    return done, len(ids) - done
+
+
+def _one_line(text: str, most: int) -> str:
+    """A card is lines: no newline inside, and never endless."""
+    line = " ".join(str(text or "").split())
+    return line if len(line) <= most else line[:most - 1].rstrip() + "\u2026"
+
+
+def _facts_lines(words: list) -> list:
+    """The card's lines about the facts: kept, or which ones go too."""
+    if not words:
+        return ["The facts Atlas learned from it are KEPT - deleting a chat never "
+                "forgets them. To forget those too, use Forget a time frame."]
+    n = len(words)
+    lines = [f"Atlas also forgets {'this fact' if n == 1 else f'these {n} facts'} "
+             "you ticked. Forgetting stays, even if you bring the chat back:"]
+    lines += [f"- {_one_line(w, _FACT_MAX)}" for w in words[:_FORGET_SHOWN]]
+    if n > _FORGET_SHOWN:
+        lines.append(f"- and {n - _FORGET_SHOWN} more that you ticked")
+    lines.append("Facts you did not tick are kept.")
+    return lines
+
+
+def clear_card_text(conv: dict, forget: Optional[list] = None) -> str:
+    """The ONE card's words for deleting one conversation, and for forgetting
+    the facts whose words are in `forget`.
 
     Consequence first and specific (the F6 research's F9, NN/g): the exact
     conversation by title and message count, that it cannot be undone, that
@@ -1281,11 +1338,11 @@ def clear_card_text(conv: dict) -> str:
         f'"{title}" - {count} {plural}.',
         "",
         _removed_line(),
-        "The facts Atlas learned from it are KEPT - deleting a chat never "
-        "forgets them. To forget those too, use Forget a time frame.",
+        *_facts_lines(forget or []),
         "Copies in older backups stay until they age out.",
         "",
-        "Approve to delete this one conversation. Nothing else is touched.",
+        "Approve to delete this one conversation"
+        + (" and forget the facts above." if forget else ".") + " Nothing else is touched.",
     ])
 
 
@@ -1340,14 +1397,15 @@ def _audit(event: str, detail: dict) -> None:
         pass
 
 
-def _finish(token: str, outcome: str, why: str = "", message: str = "") -> None:
+def _finish(token: str, outcome: str, why: str = "", message: str = "", **more) -> None:
     with _CLEAR_LOCK:
         p = _CLEAR_STATE["pending"]
         if p and p.get("token") == token:
             _CLEAR_STATE["pending"] = None
         _CLEAR_STATE["last"] = {"outcome": outcome, "why": why,
                                 "at": time.time(),
-                                "message": message or _LAST_WORDS.get(outcome, "")}
+                                "message": message or _LAST_WORDS.get(outcome, ""),
+                                **more}
 
 
 def _decide(job: dict, gate: Callable, tier_of: Callable) -> None:
@@ -1355,7 +1413,8 @@ def _decide(job: dict, gate: Callable, tier_of: Callable) -> None:
 
     The id is re-read through jarvis_chat_log's own handler BEFORE deleting, so
     an id already deleted or moved while the card was up deletes nothing and
-    says so. Deleting a conversation never touches the memory store.
+    says so. Only the facts the card named are forgotten, and only once the
+    chat is really gone (_forget_named).
     """
     token, text, cid = job["token"], job["text"], job["id"]
     # `replaces` IS NOT DECORATION (2026-11-03, audit finding): jarvis_gate's
@@ -1371,6 +1430,9 @@ def _decide(job: dict, gate: Callable, tier_of: Callable) -> None:
               "conversation_id": cid, "title": job["title"],
               "messages": job["messages"], "leaves_this_pc": False,
               "replaces": True}
+    if job["forget"]:
+        detail["what"] += " and forget the facts ticked beside it"
+        detail["forget"] = list(job["forget"])
     try:
         v = gate(CLEAR_ACTION, detail, text)
     except Exception as exc:                # noqa: BLE001 - a card that failed
@@ -1398,8 +1460,17 @@ def _decide(job: dict, gate: Callable, tier_of: Callable) -> None:
             return _finish(token, "failed")
     except Exception as exc:                # noqa: BLE001 - said, never raised
         return _finish(token, "failed", type(exc).__name__)
-    _audit("conversations.clear.done", {"messages": int(job["messages"])})
-    _finish(token, "done")
+    forgot, not_forgot = _forget_named(cid, job["forget"]) if job["forget"] else (0, 0)
+    _audit("conversations.clear.done", {"messages": int(job["messages"]),
+                                        "forgot": forgot, "not_forgot": not_forgot})
+    said = ""
+    if job["forget"]:
+        said = (f"Deleted that one conversation from this PC. Forgot {forgot} "
+                f"{'fact' if forgot == 1 else 'facts'} from it.")
+        if not_forgot:
+            said += (f" {not_forgot} could not be forgotten: changed or already forgotten "
+                     "while the card waited. The Memory list shows what is left.")
+    _finish(token, "done", message=said, id=cid, forgot=forgot, not_forgot=not_forgot)
 
 
 def clear_request(body, *, gate: Optional[Callable] = None,
@@ -1413,19 +1484,30 @@ def clear_request(body, *, gate: Optional[Callable] = None,
     person approves it: _decide deletes that exact id through the existing
     jarvis_chat_log.delete(). There is no bulk form, no cardless form, and the
     model cannot reach the delete without this card.
+
+    "forget" (optional, 2027-01-02): ids of facts THIS chat taught that the
+    owner ticked beside the delete. Each must still be one of them, or there is
+    no card; they are named on the card and forgotten after the same yes.
     """
     gate = gate or _gate
     tier_of = tier_of or _tier
     spawn = spawn or _spawn
     if not isinstance(body, dict):
         return 400, {"ok": False, "error": "Send a JSON object."}
-    if set(body) != {"id"}:
+    if set(body) not in ({"id"}, {"id", "forget"}):
         return 400, {"ok": False, "error": 'Send exactly {"id": "<conversation id>"} - '
                                            'one conversation per request. There is no '
-                                           'bulk clear.'}
+                                           'bulk clear. "forget" may name facts '
+                                           'that chat taught.'}
     cid = body.get("id")
     if not isinstance(cid, str) or not _CID.fullmatch(cid):
         return 400, {"ok": False, "error": "That is not a conversation id."}
+    forget = body.get("forget", [])
+    if (not isinstance(forget, list) or len(forget) > _FORGET_MAX
+            or any(isinstance(f, bool) or not isinstance(f, int) for f in forget)
+            or len(set(forget)) != len(forget)):
+        return 400, {"ok": False, "error": "\"forget\" must be a list of fact ids, each "
+                                           f"once, at most {_FORGET_MAX}."}
     t = tier_of(CLEAR_ACTION)
     if t != "ask":
         return 503, {"ok": False, "error": (
@@ -1451,9 +1533,22 @@ def clear_request(body, *, gate: Optional[Callable] = None,
     if not isinstance(conv, dict):
         return 503, {"ok": False, "error": "the chat history answered in a shape "
                                            "this route does not know"}
+    words = []
+    if forget:
+        try:
+            taught = _taught(cid)
+        except Exception as exc:            # noqa: BLE001 - said, never raised
+            return 503, {"ok": False, "error": f"the facts could not be read "
+                                               f"({type(exc).__name__}), so nothing was "
+                                               f"deleted or forgotten"}
+        if any(f not in taught for f in forget):
+            return 409, {"ok": False, "error": "A fact you ticked has changed or is already "
+                                               "forgotten. Nothing was deleted or forgotten. "
+                                               "Press Delete again to read the list afresh."}
+        words = [taught[f] for f in forget]
     title = str(conv.get("title") or "")
     turns = conv.get("turns") if isinstance(conv.get("turns"), list) else []
-    text = clear_card_text(conv)
+    text = clear_card_text(conv, words)
     token = uuid.uuid4().hex
     with _CLEAR_LOCK:
         if _CLEAR_STATE["pending"] is not None:
@@ -1462,7 +1557,7 @@ def clear_request(body, *, gate: Optional[Callable] = None,
         _CLEAR_STATE["pending"] = {"token": token, "since": time.time(),
                                    "id": cid}
     job = {"token": token, "id": cid, "text": text, "title": title,
-           "messages": len(turns)}
+           "messages": len(turns), "forget": list(forget)}
     try:
         spawn(lambda: _decide(job, gate, tier_of))
     except Exception:                       # noqa: BLE001 - no card, nothing deleted
@@ -1470,10 +1565,13 @@ def clear_request(body, *, gate: Optional[Callable] = None,
             _CLEAR_STATE["pending"] = None
         return 503, {"ok": False, "error": "could not raise the approval card"}
     _audit("conversations.clear.asked", {"messages": len(turns)})
-    return 202, {"ok": True, "waiting": True, "id": cid, "title": title,
-                 "messages": len(turns), "action": CLEAR_ACTION,
-                 "message": "Waiting for your approval. Nothing is deleted unless "
-                            "you approve the card."}
+    out = {"ok": True, "waiting": True, "id": cid, "title": title,
+           "messages": len(turns), "action": CLEAR_ACTION,
+           "message": "Waiting for your approval. Nothing is deleted unless "
+                      "you approve the card."}
+    if forget:
+        out["forget"] = len(forget)
+    return 202, out
 
 
 def clear_status() -> dict:
@@ -1481,6 +1579,29 @@ def clear_status() -> dict:
     with _CLEAR_LOCK:
         return {"pending": bool(_CLEAR_STATE["pending"]),
                 "last": dict(_CLEAR_STATE["last"]) if _CLEAR_STATE["last"] else None}
+
+
+def clear_state_of(query: str) -> tuple:
+    """GET /api/conversations/clear?id=<one id>: was this chat deleted?
+
+    A window asks before it carries a chat on, so a chat deleted anywhere (the
+    Brain, the main window, the phone) is not sent to the model again. Yes or
+    no and two counts, for an id the asker already has: no title, no words."""
+    got = parse_qs(query or "", keep_blank_values=True).get("id") or [""]
+    cid = got[0]
+    if len(got) != 1 or not _CID.fullmatch(cid):
+        return 400, {"ok": False, "error": "need ?id=<one conversation id>"}
+    try:
+        gone = _chat_log().was_deleted(cid) is True
+    except Exception:                       # noqa: BLE001 - an older or unreadable log
+        gone = False
+    with _CLEAR_LOCK:
+        waiting = (_CLEAR_STATE["pending"] or {}).get("id") == cid
+        last = dict(_CLEAR_STATE["last"] or {})
+    mine = gone and last.get("id") == cid
+    return 200, {"ok": True, "id": cid, "deleted": gone, "waiting": waiting,
+                 "forgot": last.get("forgot", 0) if mine else 0,
+                 "not_forgot": last.get("not_forgot", 0) if mine else 0}
 
 
 # ---------------------------------------------------------------------------
@@ -1528,6 +1649,8 @@ def handle_get(path: str, query: str = "", *, client: str = "",
         return 405, {"ok": False, "error": "use POST to refresh the self portrait"}
     if route == CONVERSATIONS_PATH:
         return conversation_list(query)
+    if route == CLEAR_PATH:
+        return clear_state_of(query)
     if route == DELETED_PATH:
         try:
             return _chat_log().deleted_get()

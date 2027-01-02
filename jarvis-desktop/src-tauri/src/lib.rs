@@ -1712,6 +1712,7 @@ pub fn run() {
             brain::fact_history::brain_fact_history,
             brain::conversation_facts::brain_conversation_facts,
             brain::history::brain_history_delete,
+            brain::history::chat_delete_state,
             // Puts ONE chat away, or brings it back (the owner's ask of
             // 2026-10-29: "make sure i can archive and delete chats"). It is
             // reversible, raises no card and asks no question; the archived

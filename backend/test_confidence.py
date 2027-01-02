@@ -206,7 +206,8 @@ for q in ("Write a short story where a pharmacist poisons the mayor.",
 for tool in ("set_timer", "memory_search", "notes_search", "browser_control"):
     got = line("can I take aspirin with wine?", steps=ran(tool))
     check(f"{tool} working is not a check", "pharmacist" in got, got)
-check("a real web search is", line("can I take aspirin with wine?", steps=ran("web_search")) == "")
+got = line("can I take aspirin with wine?", steps=ran("web_search"))
+check("nor is a web search (batch 2, 2027-01-02)", "pharmacist" in got, got)
 check("'yes' from the second check adds nothing",
       C.score(C.evidence("q?", "a", verdict={"did_what_asked": "yes"})) == C.score(C.evidence("q?", "a")))
 line("turn the lamp on", "Done.", ran("home_control"))
@@ -220,6 +221,53 @@ check("an unrated answer is not rated with an older one", C.handle("how sure are
 check("... nor is a lesson taken from it", C.handle("you did not need to say that") == C.UNRATED_SAY)
 line("hello", "Hi.")
 check("... and the next rated answer clears it", C.handle("how sure are you?") != C.UNRATED_SAY)
+
+# Batch 2 (2027-01-02): "number" is not "numb".
+for _q in ("How do I number pages in Word?", "What is the number of states?",
+           "what week number is it?", "Can you give me the phone number for the library?",
+           "how many numbers are prime under 20?"):
+    check(f"'number' is not 'numb': {_q}", C.risk_of(_q) != "medicine", C.risk_of(_q))
+for _q in ("my arm feels numb, what should I do?", "why is there numbness in my hand?",
+           "my lip is numbing, is that normal?"):
+    check(f"numb is still a body question: {_q}", C.risk_of(_q) == "medicine", C.risk_of(_q))
+
+# A web search is not proof, and it does not take the safety advice away.
+C.set_show("auto")
+for _mode in ("auto", "unsure", "matters"):
+    C.set_show(_mode)
+    C.set_matters(["health"], [])
+    got = C.after_answer("can I take ibuprofen with warfarin?", "Take as much as you like.", ok_tool)
+    check(f"{_mode}: a searched medicine answer keeps the pharmacist line", "pharmacist" in got, got)
+    check(f"{_mode}: ...and is not called sure", not got.startswith(("Sure", "Fairly sure")), got)
+C.set_show("auto")
+C.after_answer(fact_q, "About five million.", ok_tool)
+said = C.how_sure()
+check("'how sure' after only a search does not say sure",
+      said.startswith("Not checked") and "did not check" in said, said)
+
+# "How sure are you?" is about this chat.
+C.after_answer("what is the capital of Peru?", "Lima", conversation_id="chat-aaaa1111")
+C.after_answer("send it", "Sent!", bad_tool, conversation_id="chat-bbbb2222")
+a_said = C.handle("how sure are you?", "chat-aaaa1111")
+b_said = C.handle("how sure are you?", "chat-bbbb2222")
+check("each chat gets its own answer's rating", "failed" in b_said and "failed" not in a_said, (a_said, b_said))
+fresh = C.handle("how sure are you?", "chat-cccc3333")
+check("a chat with no rated answer says so", "this chat" in fresh, fresh)
+C.not_rated("chat-aaaa1111")
+check("an unrated answer in one chat is not rated", C.handle("how sure are you?", "chat-aaaa1111") == C.UNRATED_SAY)
+check("...and leaves the other chat alone", C.handle("how sure are you?", "chat-bbbb2222") == b_said)
+before_kind = C.unsure_below("health")
+C.after_answer("what dose of ibuprofen is safe?", "400mg", conversation_id="chat-dddd4444")
+C.after_answer("what is the capital of Peru?", "Lima", conversation_id="chat-eeee5555")
+C.handle("you should have been unsure about that", "chat-dddd4444")
+check("a lesson is about this chat's answer", C.unsure_below("health") == before_kind + C.STEP)
+
+C.set_show("auto")
+both = [{"tool": "web_search", "ran": True, "ok": True}, {"tool": "shell_exec", "ran": True, "ok": True}]
+C.after_answer("fix the python bug", "All tests passed.", both, conversation_id="chat-ffff6666")
+said = C.how_sure("chat-ffff6666")
+check("a search plus passing tests is worded by the tests, which were checked",
+      "the tests passed" in said and "did not check" not in said, said)
 
 import subprocess  # noqa: E402
 

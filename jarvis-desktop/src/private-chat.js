@@ -38,6 +38,23 @@ export const PRIVATE_NOT_CONFIRMED =
   "Your PC did not confirm this was an incognito chat, so this answer may have used your " +
   "memory, kept something, or run a tool.";
 export const CONTINUED_PRIVATE_OFF = "Incognito is off: a continued chat is kept.";
+export const PRIVATE_ALREADY = "This chat is already Incognito.";
+
+/* A whole sentence that asks for a new Incognito chat, and nothing more. The
+ * same words the PC reads (jarvis_quick.py _INCOGNITO_ASK) and the phone
+ * (TemporaryChat.asksToStart). */
+const ASKS_TO_START = new RegExp(
+  "^(?:(?:hey )?atlas[, ]+)?" +
+  "(?:(?:can|could|will) you(?: please)? |please |i want to |i'd like to |let's |lets )?" +
+  "(?:start|open|begin|launch|enable|turn on|switch on|switch to|go|use)\\s+" +
+  "(?:(?:a|an|the)\\s+)?(?:new\\s+)?" +
+  "(?:incognito(?:\\s+(?:chat|mode|conversation|session))?" +
+  "|(?:private|temporary)\\s+(?:chat|mode|conversation|session))" +
+  "(?:,?\\s+(?:please|now))?[.!? ]*$", "i");
+
+export function asksToStartPrivate(words) {
+  return ASKS_TO_START.test(String(words || "").replace(/\u2019/g, "'").trim());
+}
 
 /** The strip already says "Incognito" beside the line, so the line does not repeat it. */
 const PRIVATE_STRIP_LINE = PRIVATE_LINE.replace(/^Incognito:\s*/, "");

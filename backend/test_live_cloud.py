@@ -45,6 +45,11 @@ sys.path.insert(0, str(HERE))
 
 import jarvis_live_cloud as LC  # noqa: E402
 
+# Batch 2 (2027-01-02): as shipped every cloud send asks with a tap
+# (test_live_cloud_approval.py). The other approval choices are kept for the one
+# cloud switch, and the checks below that use them switch them on.
+LC.EVERY_SEND_ASKS = False
+
 FAILED, PASSED = [], []
 QUESTION = "What is the capital of Japan?"
 SESSION = "live-session-1"

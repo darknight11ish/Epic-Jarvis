@@ -68,6 +68,28 @@ object TemporaryChat {
     const val GAME =
         "This looks like a game or role-play, so it's an incognito chat: nothing is kept or learned."
 
+    /** Typed or said "start a private chat" while it already is one. */
+    const val ALREADY = "This chat is already Incognito."
+
+    /** The same words on a phone with no PC: Incognito is the PC's to keep. */
+    const val NEEDS_PC = "Incognito needs your PC, so I didn't switch it on."
+
+    /* A whole sentence that asks for a new Incognito chat, and nothing more: the
+     * same words the desktop bar (private-chat.js) and the PC (jarvis_quick.py
+     * _INCOGNITO_ASK) read. */
+    private val ASKS_TO_START = Regex(
+        """(?:(?:hey )?atlas[, ]+)?""" +
+            """(?:(?:can|could|will) you(?: please)? |please |i want to |i'd like to |let's |lets )?""" +
+            """(?:start|open|begin|launch|enable|turn on|switch on|switch to|go|use)\s+""" +
+            """(?:(?:a|an|the)\s+)?(?:new\s+)?(?:incognito(?:\s+(?:chat|mode|conversation|session))?""" +
+            """|(?:private|temporary)\s+(?:chat|mode|conversation|session))""" +
+            """(?:,?\s+(?:please|now))?[.!? ]*""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** "Start a private chat": this phone switches Incognito on itself. */
+    fun asksToStart(text: String): Boolean = ASKS_TO_START.matches(text.replace('\u2019', '\'').trim())
+
     /** The `/api/chat` body's flag: present, and true, only for a temporary chat. */
     const val FIELD = "temporary"
 

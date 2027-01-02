@@ -167,6 +167,18 @@ GEMINI_FREE = {"name": "Gemini's free Live voice", "model": "gemini-3.8-live",
                "keys_from": "https://aistudio.google.com/apikey"}
 
 SESSION_MINUTES = 120
+
+#: Batch 2 (2027-01-02, the owner's pick): every cloud send asks with a tap.
+#: "One tap per Live session" and "a standing setting" sent later words without
+#: showing them, so a saved one reads as a tap every time until the one cloud
+#: switch is built.
+EVERY_SEND_ASKS = True
+TAP_EVERY_TIME = ("For now every Live question that goes to the cloud asks with a "
+                  "tap, so I didn't change it.")
+
+
+def approval_choices() -> tuple:
+    return SETTINGS["approval"][:1] if EVERY_SEND_ASKS else SETTINGS["approval"]
 MAX_GRANTS = 64
 
 SETTINGS_FILE = "live-cloud.json"
@@ -283,6 +295,8 @@ def read_settings() -> tuple:
     out = {}
     for name, choices in SETTINGS.items():
         got = doc.get(name)
+        if name == "approval":
+            choices = approval_choices()
         out[name] = got if got in dict(choices) else DEFAULTS[name]
     return out, True, ""
 
@@ -356,6 +370,8 @@ def set_option(name, choice, *, gate_check=None) -> tuple:
     if choice not in dict(SETTINGS[name]):
         return 400, {"ok": False, "error": "unknown choice; expected one of "
                                            + ", ".join(c for c, _ in SETTINGS[name])}
+    if name == "approval" and choice not in dict(approval_choices()):
+        return 409, {"ok": False, "error": TAP_EVERY_TIME}
     with _LOCK:
         rows, readable, _why = read_settings()
         now = rows[name]
@@ -694,7 +710,7 @@ def plan_turn(question, *, session="", tainted: bool = False,
         whys = [r["why"] for r in free_services(now, key_saved)]
         out["why"] = "no free cloud service is ready (" + "; ".join(whys) + ")"
         return out
-    approval = s.get("approval", "each_time")
+    approval = "each_time" if EVERY_SEND_ASKS else s.get("approval", "each_time")
     needs = (approval == "each_time"
              or (approval == "once_per_session" and not session_yes(session, now)))
     out.update({"route": "free", "service": svc, "needs_card": needs,
@@ -946,7 +962,8 @@ def state(now: Optional[float] = None, key_saved=None) -> dict:
     return {
         "settings": [{"id": name, "label": LABELS[name], "choice": rows[name],
                       "words": words_for(name, rows[name]), "default": DEFAULTS[name],
-                      "choices": [{"id": c, "words": w} for c, w in SETTINGS[name]]}
+                      "choices": [{"id": c, "words": w} for c, w in (
+                          approval_choices() if name == "approval" else SETTINGS[name])]}
                      for name in SETTINGS],
         "free_services": [dict(r) for r in free_services(now, key_saved)],
         "gemini_voice": gemini_voice_status(),

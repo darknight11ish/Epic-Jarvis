@@ -397,6 +397,10 @@ fn main() {
             // every memory list. Brain only.
             "brain_conversation_facts",
             "brain_history_delete",
+            // Was ONE chat deleted? Yes or no and two counts, for an id the
+            // window already has. The Brain and the Atlas bar; the main window
+            // reads the same route through hud_get.
+            "chat_delete_state",
             // Puts ONE chat away, or brings it back (the owner's ask of
             // 2026-10-29: "make sure i can archive and delete chats").
             // Reversible, no card; the Brain window only, like Delete beside

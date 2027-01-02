@@ -9249,6 +9249,7 @@ function fqPaint(){
 async function fqDrain(){
   if(!FQ.beginRun()) return;
   fqPaint();
+  let left = false;
   try{
     while(true){
       if(S.online === false){ FQ.holdFor("offline"); break; }
@@ -9265,7 +9266,10 @@ async function fqDrain(){
       const turn = send();
       $("input").value = draft;
       S.inputTag = tag;
-      await turn;
+      // The owner went to another chat: this list was dropped with the old one,
+      // and what waits now belongs to the new chat's own run.
+      left = await turn === "left";
+      if(left) break;
       if(SEND_RESULT !== "ok"){
         // "Send now" cut this answer off: the picked message goes straight away.
         if(SEND_RESULT === "stopped" && FQ.jump) continue;
@@ -9275,7 +9279,7 @@ async function fqDrain(){
       if(FQ.pause) break;
     }
   }finally{
-    FQ.endRun();
+    if(!left) FQ.endRun();
     fqPaint();
   }
 }
@@ -9338,7 +9342,7 @@ async function sendOrQueue(){
   }
   SEND_RESULT = null;
   STOP_ASKED = false;
-  await send();
+  if(await send() === "left") return;    // another chat is on screen now
   if(SEND_RESULT === "ok" || (SEND_RESULT === "stopped" && FQ.jump)) await fqDrain();
   else if(SEND_RESULT) FQ.holdFor(SEND_RESULT === "stopped" ? "stopped" : "failed");
   fqPaint();
@@ -9379,6 +9383,27 @@ function paintAnswerSteps(node, data){
   node.parentElement.appendChild(ul);
 }
 
+/** The Atlas bar's words (chat-history.js CHAT_GONE). */
+const CHAT_GONE_LINE = "That chat was deleted, so this is a new conversation. Nothing from it is sent to Atlas again.";
+
+/** This window moves to another chat. Call it BEFORE `S.messages` is replaced.
+ *  An answer still on its way is not thrown away: the PC finishes it and files
+ *  it in its own chat. But it is no longer this window's answer, so nothing of
+ *  it may be drawn here or join the new chat (bug audit, 2026-12-31): send()
+ *  sees that `S.messages` is another list and lets go. Messages waiting in
+ *  line belong to the chat they were typed in, so they are dropped. */
+function leaveAnswer(){
+  FQ.clear();
+  if(SEND_INFLIGHT){
+    SEND_INFLIGHT = null;
+    STOP_ASKED = false;
+    reactor.set("idle");
+  }
+  fqPaint();
+}
+
+/** Ask the PC, and draw and keep the answer. Resolves to "left" when the owner
+ *  moved to another chat before the answer was finished. */
 async function send(){
   // "Send it" arms one yes for THIS call only. Taken here, before anything
   // can return early, so it can never ride on a later message.
@@ -9450,8 +9475,31 @@ async function send(){
   $("input").value = "";
   S.inputTag = "typed";
   $("input").style.height = "auto";
+  // A chat deleted since (in the Brain, on the phone, in the sidebar) is not
+  // carried on: its words would be sent again. This question starts a new one.
+  if(S.messages.length && window.hudHistory && typeof window.hudHistory.wasDeleted === "function"){
+    const asked = S.messages;
+    const gone = await window.hudHistory.wasDeleted(S.conversationId);
+    if(S.messages !== asked){
+      // The owner moved on in that moment: nothing is sent, and the words go back.
+      clearTimeout(watchdog);
+      if(!$("input").value){ $("input").value = text; S.inputTag = provenance; }
+      return "left";
+    }
+    if(gone){
+      window.hudHistoryHost.newChat();
+      SEND_INFLIGHT = ctrl;              // newChat let go of it; it is this question's
+      fqPaint();
+      window.hudHistoryHost.sayDeleted();
+    }
+  }
   const userNode = addMessage("user", text);
   S.messages.push({role:"user", content:text, provenance});
+  // The chat this answer belongs to. Moving to another chat always makes a new
+  // list, so "is it still this one?" says whether the owner is still here.
+  const home = S.messages, homeId = S.conversationId, homeProject = S.project;
+  const here = () => S.messages === home;
+  const leave = () => { clearTimeout(watchdog); return "left"; };
 
   // Retrieval runs alongside the answer, not after it, so the trace is ready
   // by the time you think to look.
@@ -9468,6 +9516,7 @@ async function send(){
   // that came back still answered with samples.
   if(S.online === false){
     await new Promise(r => setTimeout(r, 700));
+    if(!here()) return leave();
     addMessage("sample", sampleReply());
     SEND_RESULT = "failed";
     if(SEND_INFLIGHT === ctrl) SEND_INFLIGHT = null;
@@ -9509,16 +9558,22 @@ async function send(){
     // JARVIS-API.md section 18: which conversation, and that it was this
     // page. The PC takes these and each message's provenance off before
     // anything reaches a model.
-    conversation_id: S.conversationId,
+    conversation_id: homeId,
     device: "hud",
     stream: true,
     temperature: 0.7,
     // The chosen project, only while one is chosen (see projectChat below).
-    ...(S.project ? {project: S.project.id} : {})
+    ...(homeProject ? {project: homeProject.id} : {})
     // No max_tokens: the PC uses one length for every window (1,024, the
     // Modelfile's num_predict). This page used to ask for 2,048 while the
     // quickbar and the phone got 1,024.
   };
+  // The Cloud button is one tap for one message: the next one is routed by the
+  // PC again, and asks before it goes to the cloud.
+  if(body.auto === false && S.lane !== "local"){ S.lane = "auto"; renderLanes(); paintCloud(); }
+  // Left before the question went out (the reopen above waits for the PC). It
+  // was asked in the other chat, so it still goes there, with that chat's words.
+  if(!here()) body.messages = windowForPrompt(home, 0).window;
   // The owner's yes for ONE turn, and ONLY when the PC's own setting says so
   // (2026-10-27; the plan's step 4.3). Not sent at all when it is off, so an
   // older PC that never heard of the key gets exactly the bytes it always
@@ -9562,6 +9617,13 @@ async function send(){
       body: JSON.stringify(body),
       signal: ctrl.signal
     });
+    // Read to its end even when the owner has left: closing the connection
+    // would make the PC drop the answer instead of keeping it in its chat.
+    const readOut = async (reader) => {
+      try{ while(!(await reader.read()).done) stillAlive(); }catch(e){}
+      return leave();
+    };
+    if(!here()) return res.body ? await readOut(res.body.getReader()) : leave();
     if(!res.ok){
       let msg = res.status + " " + res.statusText;
       try{
@@ -9671,6 +9733,7 @@ async function send(){
       let buf = "", finished = false, cutShort = false;
       while(true){
         const {done, value} = await reader.read();
+        if(!here()) return done ? leave() : await readOut(reader);
         if(done) break;
         stillAlive();
         buf += dec.decode(value, {stream:true});
@@ -9733,6 +9796,7 @@ async function send(){
       shownNode = node;
     } else {
       const j = await res.json();
+      if(!here()) return leave();
       if(j.error){
         const e = new Error(typeof j.error === "string" ? j.error : (j.error.message || "upstream error"));
         e.fromServer = true; throw e;
@@ -9793,8 +9857,9 @@ async function send(){
     // The chat question is recorded as typed so an answer can never be spoken
     // by a future path that forgets this rule.
     S.askedByVoice = false;
-    tracePromise.then(t => { if(t){ attachRecall(userNode, t); showTrace(t); } });
+    tracePromise.then(t => { if(t && here()){ attachRecall(userNode, t); showTrace(t); } });
   }catch(err){
+    if(!here()) return leave();
     clearTimeout(watchdog); if(SEND_INFLIGHT === ctrl) SEND_INFLIGHT = null;
     const stoppedByOwner = STOP_ASKED && err && err.name === "AbortError";
     STOP_ASKED = false;
@@ -18107,8 +18172,13 @@ window.hudHistoryHost = {
   current: function () {
     return S.conversationId;
   },
+  /** Why the chat on screen has just gone, in the new one. */
+  sayDeleted: function () {
+    addMessage("system", CHAT_GONE_LINE);
+  },
   open: function (conv) {
     const c = conv && typeof conv === "object" ? conv : {};
+    leaveAnswer();
     const box = document.getElementById("log");
     if (box) box.textContent = "";
     S.messages = [];
@@ -18119,7 +18189,6 @@ window.hudHistoryHost = {
     // A chat that cannot be continued is READ here; the next message starts
     // a chat of its own, which is what the Brain's History tab does too.
     const record = c.continuable === false;
-    FQ.clear(); fqPaint();   // waiting messages belong to the chat they were typed in
     S.conversationId = record ? newConversationId() : String(c.id || newConversationId());
     // GEMINI RULING 5 (2026-10-31): a chat loaded from the ARCHIVED list is
     // kept, and the first new message must not be filed into a chat the
@@ -18155,11 +18224,11 @@ window.hudHistoryHost = {
     }
   },
   newChat: function () {
+    leaveAnswer();
     const box = document.getElementById("log");
     if (box) box.textContent = "";
     S.messages = [];
     S.dropped = 0;
-    FQ.clear(); fqPaint();
     S.conversationId = newConversationId();
     window.__jarvisArchivedContinue = "";
     projectChat.leaveQuietly();
@@ -18257,6 +18326,7 @@ const projectChat = (function(){
     }
   }
   function reset(){
+    leaveAnswer();
     const box = document.getElementById("log");
     if(box) box.textContent = "";
     S.messages = []; S.dropped = 0;

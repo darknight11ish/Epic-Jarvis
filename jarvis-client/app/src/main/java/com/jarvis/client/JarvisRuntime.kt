@@ -1737,7 +1737,8 @@ object JarvisRuntime {
                 // Turned on by words, it starts at the most careful level.
                 com.jarvis.client.cloud.CloudBackupCommand.Change.ON -> {
                     if (alone.level(app) == com.jarvis.client.cloud.PhoneOnlyCloud.Level.OFF) alone.setLevel(app, com.jarvis.client.cloud.PhoneOnlyCloud.Level.ASK)
-                    words.NOW_ASK
+                    if (alone.level(app) == com.jarvis.client.cloud.PhoneOnlyCloud.Level.FIRST) words.ALREADY_FIRST
+                    else words.NOW_ASK
                 }
                 com.jarvis.client.cloud.CloudBackupCommand.Change.OFF -> {
                     alone.setLevel(app, com.jarvis.client.cloud.PhoneOnlyCloud.Level.OFF)
@@ -3444,17 +3445,24 @@ object JarvisRuntime {
             // gave back (chat history, docs/JARVIS-API.md section 18).
             // `onStatus`: a card this spoken question waits on is said aloud,
             // and then how it ended (voice/CardVoice.kt).
-            chatSession.send(
-                text, onDelta, onRoute = onRoute,
-                provenance = if (unverified) {
-                    com.jarvis.client.net.Provenance.VOICE_UNVERIFIED
-                } else {
-                    com.jarvis.client.net.Provenance.VOICE
-                },
-                onStatus = onStatus,
-                // Said in Atlas Live: `live: true` on the message.
-                live = live,
-            )?.takeIf { it.isNotBlank() }
+            // "Start a private chat", said with the talk button: this phone's own
+            // switch, as when typed. Not in Atlas Live, which has no Incognito.
+            if (!live && !unverified && com.jarvis.client.net.TemporaryChat.asksToStart(text)) {
+                if (chat.temporary.value) com.jarvis.client.net.TemporaryChat.ALREADY
+                else setTemporaryChat(true)
+            } else {
+                chatSession.send(
+                    text, onDelta, onRoute = onRoute,
+                    provenance = if (unverified) {
+                        com.jarvis.client.net.Provenance.VOICE_UNVERIFIED
+                    } else {
+                        com.jarvis.client.net.Provenance.VOICE
+                    },
+                    onStatus = onStatus,
+                    // Said in Atlas Live: `live: true` on the message.
+                    live = live,
+                )?.takeIf { it.isNotBlank() }
+            }
         }
 
         settings = clientSettings
@@ -15820,6 +15828,21 @@ object JarvisRuntime {
         if (!fromPcWait) _phoneOffer.value = null
         // Read now, so switching Incognito mid-send cannot get this one kept.
         val incognito = chat.temporary.value
+        // "Start a private chat" is this phone's own switch: the words go nowhere.
+        // Only the owner's own typed or spoken words.
+        if (!fromPcWait && picture == null && attachment == null && shared == null &&
+            (provenance == com.jarvis.client.net.Provenance.TYPED ||
+                provenance == com.jarvis.client.net.Provenance.VOICE) &&
+            com.jarvis.client.net.TemporaryChat.asksToStart(message)
+        ) {
+            val line = when {
+                incognito -> com.jarvis.client.net.TemporaryChat.ALREADY
+                phoneOnlyNow() -> com.jarvis.client.net.TemporaryChat.NEEDS_PC
+                else -> setTemporaryChat(true) ?: return null
+            }
+            setNotice(line)
+            return line
+        }
         // The car reader add-on (car/): a typed sentence about the car is read
         // by this phone from the plug. Nothing is intercepted until it is set up.
         if (!fromPcWait && provenance == com.jarvis.client.net.Provenance.TYPED &&
@@ -18650,12 +18673,12 @@ object JarvisRuntime {
      * @return whether it is gone now, whether the PC is asking first, and the
      *   sentence to show.
      */
-    suspend fun deleteHistory(id: String): com.jarvis.client.net.ChatLog.Delete {
+    suspend fun deleteHistory(id: String, forget: List<Long> = emptyList()): com.jarvis.client.net.ChatLog.Delete {
         val words = com.jarvis.client.net.ChatLog
         actionBlocker()?.let {
             return com.jarvis.client.net.ChatLog.Delete(gone = false, waiting = false, said = it)
         }
-        return when (val r = api.deleteHistory(id)) {
+        return when (val r = api.deleteHistory(id, forget)) {
             is ApiResult.Ok -> words.deleteReply(r.value.first, r.value.second).also { reply ->
                 // The chat Home is in, deleted: a new conversation, said on Home.
                 if (reply.gone) chatsGone(listOf(id))

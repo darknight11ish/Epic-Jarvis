@@ -211,6 +211,7 @@ import {
   crisisRoute,
   keepsInThread,
   IDLE_NEW_LINE,
+  IDLE_NEW_LINE_INCOGNITO,
   IDLE_NEW_LINE_TEMPORARY,
   idleExpired,
   MOVED_HERE,
@@ -219,6 +220,7 @@ import {
   pairsAboveReadLine,
   saveIdleNewChoice,
   sentProvenance,
+  readDeleteState,
   takeChatsGone,
   addToThread,
   settleAnswer,
@@ -250,7 +252,9 @@ import { createMineReader, stopOnStopEverything, READ_MINE } from "./read-mine.j
 import { createTapWords } from "./tap-words.js";
 import { createTidy } from "./tidy.js";
 import { createAnswerMemory, createTemporaryToggle } from "./answer-memory.js";
-import { CONTINUED_PRIVATE_OFF, PRIVATE_ENDED, createPrivateToggle } from "./private-chat.js";
+import {
+  CONTINUED_PRIVATE_OFF, PRIVATE_ALREADY, PRIVATE_ENDED, asksToStartPrivate, createPrivateToggle,
+} from "./private-chat.js";
 import { createProjectChat, createProjectOffer } from "./chat-project.js";
 import { createPromiseOffer } from "./promise-offer.js";
 import { createOffers } from "./offers.js";
@@ -1873,6 +1877,9 @@ function hideChatNote() {
 /** A new conversation without clearing what is on screen - after 30 quiet
  *  minutes, or when the chat this bar was in was deleted. */
 function startFreshQuietly(line, { carryOn = null } = {}) {
+  // An answer still running belongs to the chat that ends here: it stays on
+  // screen, and does not join the new one.
+  state.turnQuestion = null;
   state.conversation = [];
   state.thread = [];
   state.conversationId = newConversationId();
@@ -1880,7 +1887,10 @@ function startFreshQuietly(line, { carryOn = null } = {}) {
   state.previousAnswer = null;
   state.gameChat = false;
   temporaryChat.setGame(false);
-  privateChat.offQuietly();
+  // Incognito stays as the owner left it: only the conversation is new.
+  // Turning it off here sent the very next question as an ordinary, kept chat
+  // (bug audit, 2026-12-31).
+  privateChat.paint(true);
   projectChat.offQuietly();
   projectOffer.reset();
   promiseOffer.hide();
@@ -5058,6 +5068,14 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // `inFlight` is - it is set on the same tick as the guard, and cleared in
   // `finishStream`, which is the single funnel every ending passes through.
   if (state.abort || state.inFlight) return;
+  // "Start a private chat" is this app's own switch: the PC cannot turn it on,
+  // and the words go nowhere. Only the owner's own typed or spoken words.
+  if (!isLive && (provenance === "typed" || isSpoken(provenance))
+      && provenance !== "voice_unverified" && asksToStartPrivate(message)) {
+    if (privateChat.on) showChatNote(PRIVATE_ALREADY);
+    else await privateChat.toggle();
+    return;
+  }
   state.inFlight = message;
   // The dictated words were sent with the box: their strip goes too.
   if (!isSpoken(provenance)) tapWords?.clear();
@@ -5074,8 +5092,13 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
     // History" to point to or carry on (the second chat audit, desktop C2).
     const kept = !(temporaryChat.on || privateChat.on || state.gameChat);
     const ended = state.conversationId;
-    startFreshQuietly(kept ? IDLE_NEW_LINE : IDLE_NEW_LINE_TEMPORARY,
+    startFreshQuietly(kept ? IDLE_NEW_LINE
+      : privateChat.on ? IDLE_NEW_LINE_INCOGNITO : IDLE_NEW_LINE_TEMPORARY,
       { carryOn: kept ? ended : null });
+  } else if (!liveOnHere() && await thisChatWasDeleted()) {
+    // Deleted in the Brain, in the main window or on the phone: its words are
+    // not sent again, and this question starts a new chat.
+    startFreshQuietly(CHAT_GONE);
   }
   // Atlas Live: a spoken turn is marked, and its tap buttons go.
   liveBeforeSend(isLive, provenance);
@@ -5965,6 +5988,19 @@ listen("share-attach", (event) => {
   focusInput({ selectAll: false });
 });
 
+/** Does the PC say this bar's chat was deleted? Only a plain yes counts: an
+ *  older PC, a failed read or a slow one (a question must not wait for it) is
+ *  no. A chat that was never kept (Incognito) was never deleted either. */
+async function thisChatWasDeleted() {
+  const id = state.conversationId;
+  if (!IS_TAURI || !state.conversation.length) return false;
+  const got = await Promise.race([
+    invokeStrict("chat_delete_state", { id }).catch(() => null),
+    new Promise((done) => setTimeout(done, 1500, null)),
+  ]);
+  return readDeleteState(got).deleted && id === state.conversationId;
+}
+
 function chatsGoneElsewhere() {
   const gone = takeChatsGone();
   if (gone.includes(state.conversationId) && state.conversation.length) {
@@ -5974,7 +6010,14 @@ function chatsGoneElsewhere() {
 window.addEventListener("storage", (e) => {
   if (e.key === CHAT_GONE_KEY && e.newValue) chatsGoneElsewhere();
 });
-window.addEventListener("focus", chatsGoneElsewhere);
+window.addEventListener("focus", async () => {
+  chatsGoneElsewhere();
+  // The note above is left by a window that was open when the card was
+  // answered, and only for a minute. The PC itself always knows.
+  if (!state.inFlight && !liveOnHere() && await thisChatWasDeleted() && !state.inFlight) {
+    startFreshQuietly(CHAT_GONE);
+  }
+});
 
 /* ==========================================================================
    Voice: push-to-talk in, a spoken reply out

@@ -70,6 +70,10 @@ object PhoneOnlyCloud {
     const val NOW_ASK =
         "The cloud is on: ask each time. A card shows your question before anything is sent. " +
             "It needs a free key, in Local AI."
+    /** "Turn on the free cloud" when it is already at cloud first: no card then. */
+    const val ALREADY_FIRST =
+        "The cloud is already on: cloud first. What you type goes with no card. To be asked each " +
+            "time, choose that in Local AI."
     const val IS_OFF = "The cloud is off. Choose how much it is used in Local AI."
     const val NOTHING_TO_ASK = "Ask me something first, then type \"ask the cloud\"."
     const val INCOGNITO = "This is an Incognito chat, so nothing goes to the cloud."

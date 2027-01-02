@@ -46,6 +46,19 @@ for words in ("start an incognito chat", "open incognito chat", "go incognito",
 for words in ("what does incognito mode do", "open notepad"):
     got = Q.match(words)
     check(f"{words!r} is not", got is None or got.name != "incognito_how")
+
+# "Start a private chat" was read as a program to open (batch 2, 2027-01-02).
+for words in ("start a private chat", "Start a new private chat.", "open a temporary chat",
+              "go incognito", "switch to private mode please", "hey Atlas, start a private chat",
+              "can you please start a private chat", "start a private chat, please",
+              "I want to start a private chat", "start a private chat now", "launch a private chat",
+              "launch incognito", "start a private session", "let's start a private chat"):
+    got = Q.match(words)
+    check(f"{words!r} is answered about Incognito", got is not None and got.name == "incognito_how",
+          got and got.name)
+for words in ("open the private folder", "start a chat about private schools", "use private"):
+    got = Q.match(words)
+    check(f"{words!r} is not about Incognito", got is None or got.name != "incognito_how")
 check("the reply says where it is and says Atlas",
       "Modes" in Q.INCOGNITO_HOW and "Jarvis" not in Q.INCOGNITO_HOW)
 

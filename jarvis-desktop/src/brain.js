@@ -102,7 +102,7 @@ import { readAtMs as projectsReadAt, showProjects } from "./projects-panel.js";
 // Brain -> Tutorials and the FAQ: its own module (tutorials.js), its own three
 // commands (brain/tutorials.rs), progress kept on this PC (JARVIS-API 114).
 import { showTutorials, TUTORIALS_PLACE } from "./tutorials.js";
-import { tellChatsGone } from "./chat-history.js";
+import { tellChatsGone, watchDelete } from "./chat-history.js";
 import * as Resources from "./model-resources.js";
 import * as Results from "./model-results.js";
 // Brain -> History -> "Forget a time frame": its own module too.
@@ -504,6 +504,7 @@ import {
   deleteChatButton,
   deleteDoneWords,
   deleteWaitingWords,
+  DELETE_NOT_DONE,
   deleteQuestion,
   readChatFacts,
   DENIED_REPLY,
@@ -6584,19 +6585,50 @@ function deletingNode(c) {
   return box;
 }
 
-/** Delete the chat, then forget each ticked fact - ONE brain_memory_forget
- *  per fact (held on a stale link in Rust, like every Forget). There is no
- *  list form of Forget. */
+/** A delete's card, followed until it is answered. Only then is the chat
+ *  really gone: the bar and the main window are told, and the toast says what
+ *  was forgotten. The PC does both by itself, so closing this window loses
+ *  only the message. */
+async function followDelete(c, factIds) {
+  const got = await watchDelete(() => invoke("chat_delete_state", { id: c.id }));
+  if (!got) return;
+  if (got.deleted) {
+    tellChatsGone([c.id]);
+    autoL.rows = autoL.rows.filter((row) => !factIds.includes(row.id));
+    autoL.at = 0;
+    if (factIds.length) refreshMemory();
+    chats.rows = chats.rows.filter((r) => r.id !== c.id);
+    if (chats.search.view) {
+      chats.search.view.conversations = chats.search.view.conversations.filter((r) => r.id !== c.id);
+    }
+    if (chats.openId === c.id) {
+      chats.openId = null;
+      chats.open = null;
+    }
+    paintHistory();
+    toast(deleteDoneWords(got), got.failed ? "bad" : "ok");
+  } else {
+    toast(DELETE_NOT_DONE, "ok");
+  }
+  chats.at = 0;
+  await loadHistory({ background: true });
+}
+
+/** Delete the chat and forget the ticked facts. Their ids go WITH the delete:
+ *  the PC names them on its one approval card and does both after that yes,
+ *  so nothing is forgotten before it, or if it is denied. (A chat that was
+ *  already gone raises no card: then each ticked fact is forgotten here, ONE
+ *  brain_memory_forget per fact, held on a stale link like every Forget.) */
 async function finishDelete(c, factIds) {
   try {
-    const out = await invoke("brain_history_delete", { id: c.id });
+    const out = await invoke("brain_history_delete", { id: c.id, forget: factIds });
     if (out && out.waiting === true) {
       // The PC raised its approval card; nothing is deleted until a person
-      // approves it. Keep the row, forget no fact, and read the list again.
-      toast(deleteWaitingWords(), "ok");
+      // approves it. Keep the row, forget no fact, and watch the card.
+      toast(deleteWaitingWords(factIds.length), "ok");
       chats.deleting = null;
       paintHistory();
-      setTimeout(() => loadHistory({ background: true }), 4000);
+      void followDelete(c, factIds);
       return;
     }
     let forgot = 0;

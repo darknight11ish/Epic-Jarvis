@@ -7752,8 +7752,8 @@ CHOICE_SETTINGS: tuple = (
                "once a session": "once_per_session",
                "standing": "standing", "no tap": "standing", "never ask": "standing"},
         set_live_cloud_approval,
-        "how a Live question is approved before it goes to the cloud: a tap every "
-        "time, one tap per Live session, or a standing setting with no tap"),
+        "how a Live question is approved before it goes to the cloud: for now a "
+        "tap every time"),
     ChoiceSetting(
         "live_speak_up",
         ("when atlas may speak up in live", "the live speak up setting",

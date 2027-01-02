@@ -942,8 +942,9 @@ def clear_is_one_exact_item_one_card():
     check("a tier other than ask refuses with no card and deletes nothing",
           code == 503 and stub.deletes == [] and seen["text"] == "",
           f"{code} {out}")
-    # The memory store is never touched by a clear: the module does not import
-    # a learner or a memory writer at all, and the ONLY store call is delete().
+    # A plain clear (no ticked fact) never touches the memory store: the module
+    # does not import a learner, and the decide step's ONLY store call is
+    # delete(). Ticked facts go through _forget_named (the next test).
     check("clear calls no memory store function",
           "import jarvis_memory" not in Path(SP.__file__).read_text(encoding="utf-8")
           .replace("import jarvis_memory as M", ""))
@@ -952,6 +953,149 @@ def clear_is_one_exact_item_one_card():
     check("the clear path deletes through jarvis_chat_log.delete only",
           "_chat_log().delete(cid)" in decide and "jarvis_memory" not in decide
           and "jarvis_forget" not in decide)
+
+
+class _FactStub:
+    """Two facts this chat taught, one from somewhere else; counts Forgets."""
+
+    def __init__(self, chat="conv-aaaa"):
+        self.chat = chat
+        self.live = {11: "The boiler is a Vaillant", 12: "The warranty ends in May"}
+        self.retired = []
+        self.at_delete = None
+
+    def view(self, cid, *a, **k):
+        facts = [{"id": i, "text": t} for i, t in self.live.items()] if cid == self.chat else []
+        return {"conversation_id": cid, "facts": facts, "count": len(facts), "more": False}
+
+    def store(self):
+        return self
+
+    def retire(self, fid):
+        self.retired.append(fid)
+        return self.live.pop(fid, None) is not None
+
+
+def clear_forgets_only_the_ticked_facts():
+    """"Delete the chat and forget 2 facts" (2027-01-02): the ticked ids ride on
+    the delete, are named on its ONE card, and are forgotten only after a yes."""
+    import jarvis_memory as M
+    had = (M.conversation_facts_view, M.store)
+
+    def run(verdict, body, **kw):
+        facts = _FactStub()
+        M.conversation_facts_view, M.store = facts.view, facts.store
+        SP._reset_for_tests()
+        code, out, stub, seen = _run_clear(verdict, body, **kw)
+        return code, out, stub, seen, facts
+
+    try:
+        body = {"id": "conv-aaaa", "forget": [12]}
+        code, out, stub, seen, facts = run(_Verdict(True, "approved"), body)
+        check("a delete with a ticked fact answers 202 waiting, and says how many",
+              code == 202 and out.get("forget") == 1, f"{code} {out}")
+        check("... the card names that fact's words, and not the unticked one",
+              "The warranty ends in May" in seen["text"]
+              and "Vaillant" not in seen["text"], seen["text"])
+        check("... says forgetting stays even if the chat is brought back",
+              "even if you bring the chat back" in seen["text"], seen["text"])
+        check("... no longer says every fact is kept",
+              "are KEPT - deleting a chat never" not in seen["text"], seen["text"])
+        check("... carries the ids in its detail", seen["detail"].get("forget") == [12])
+        check("approved: the chat goes and ONLY the ticked fact is forgotten",
+              stub.deletes == ["conv-aaaa"] and facts.retired == [12],
+              f"{stub.deletes} {facts.retired}")
+        last = SP.clear_status()["last"]
+        check("... and the outcome counts it", last["outcome"] == "done"
+              and last["forgot"] == 1 and last["not_forgot"] == 0
+              and "Forgot 1 fact" in last["message"], str(last))
+
+        for outcome in ("denied", "timed_out"):
+            code, out, stub, seen, facts = run(_Verdict(False, outcome), body)
+            check(f"{outcome}: nothing is deleted and nothing is forgotten",
+                  stub.deletes == [] and facts.retired == [], f"{stub.deletes} {facts.retired}")
+        code, out, stub, seen, facts = run(_Verdict(True, "approved", tier="auto"), body)
+        check("a yes that was not a person's forgets nothing", facts.retired == []
+              and stub.deletes == [])
+
+        for bad in ([99], [11, 99], ["11"], [True], [11, 11], "11", {"a": 1}, [1.5],
+                    list(range(60))):
+            code, out, stub, seen, facts = run(
+                _Verdict(True, "approved"), {"id": "conv-aaaa", "forget": bad})
+            check(f"a fact this chat did not teach, or a bad list, raises no card: {str(bad)[:24]}",
+                  code in (400, 409) and stub.deletes == [] and facts.retired == []
+                  and seen["text"] == "", f"{code} {out}")
+        code, out, stub, seen, facts = run(
+            _Verdict(True, "approved"), {"id": "conv-aaaa", "forget": []})
+        check("an empty list is the plain delete", code == 202 and facts.retired == []
+              and "KEPT" in seen["text"])
+
+        # The chat could not be deleted: the facts stay.
+        facts = _FactStub()
+        M.conversation_facts_view, M.store = facts.view, facts.store
+        import jarvis_chat_log as CL
+        stub = _ChatStub()
+        stub.delete_held = lambda cid: {"deleted": False, "held": False, "minutes": 10}
+        undo = _stub_in(CL, stub)
+        SP._reset_for_tests()
+        try:
+            SP.clear_request(body, gate=lambda *a: _Verdict(True, "approved"),
+                             tier_of=lambda a: "ask", spawn=lambda fn: fn())
+        finally:
+            _stub_out(CL, undo)
+        check("a delete that failed forgets nothing", facts.retired == []
+              and SP.clear_status()["last"]["outcome"] == "failed")
+
+        # A fact changed while the card waited is not forgotten, and is counted.
+        facts = _FactStub()
+        M.conversation_facts_view, M.store = facts.view, facts.store
+        stub = _ChatStub()
+        undo = _stub_in(CL, stub)
+        SP._reset_for_tests()
+
+        def slow_gate(action, detail, prompt):
+            facts.live.pop(12)
+            return _Verdict(True, "approved")
+        try:
+            SP.clear_request({"id": "conv-aaaa", "forget": [11, 12]}, gate=slow_gate,
+                             tier_of=lambda a: "ask", spawn=lambda fn: fn())
+        finally:
+            _stub_out(CL, undo)
+        last = SP.clear_status()["last"]
+        check("a fact already gone by the yes is counted as not forgotten",
+              facts.retired == [11] and last["forgot"] == 1 and last["not_forgot"] == 1, str(last))
+    finally:
+        M.conversation_facts_view, M.store = had
+        SP._reset_for_tests()
+
+
+def clear_can_be_asked_about():
+    """GET /api/conversations/clear?id= - was THIS chat deleted? A window asks
+    before it carries a chat on, so a deleted chat is not."""
+    import jarvis_chat_log as CL
+    had = getattr(CL, "was_deleted", None)
+    SP._reset_for_tests()
+    try:
+        CL.was_deleted = lambda cid: cid == "conv-gone"
+        code, out = SP.handle_get(SP.CLEAR_PATH, "id=conv-gone")
+        check("a deleted chat reads deleted: true", code == 200 and out["deleted"] is True
+              and out["waiting"] is False, f"{code} {out}")
+        code, out = SP.handle_get(SP.CLEAR_PATH, "id=conv-here")
+        check("any other id reads deleted: false", code == 200 and out["deleted"] is False)
+        check("... and the answer holds no title and no word of a chat",
+              set(out) == {"ok", "id", "deleted", "waiting", "forgot", "not_forgot"}, str(out))
+        SP._CLEAR_STATE["pending"] = {"token": "t", "since": 0, "id": "conv-here"}
+        code, out = SP.handle_get(SP.CLEAR_PATH, "id=conv-here")
+        check("a card still waiting says so", out["waiting"] is True)
+        for bad in ("", "id=", "id=../etc", "id=a&id=b"):
+            code, out = SP.handle_get(SP.CLEAR_PATH, bad)
+            check(f"a bad id is a 400: {bad!r}", code == 400, str(code))
+    finally:
+        if had is None:
+            del CL.was_deleted
+        else:
+            CL.was_deleted = had
+        SP._reset_for_tests()
 
 
 # ---------------------------------------------------------------------------
@@ -1498,6 +1642,8 @@ def main() -> int:
         live_settings_digest_is_read_not_assumed()
         conversations_are_the_stores_own()
         clear_is_one_exact_item_one_card()
+        clear_forgets_only_the_ticked_facts()
+        clear_can_be_asked_about()
         clear_card_is_a_replacing_card()
         install_is_one_wrapper_that_owns_only_its_routes()
         audit_fixes_are_in()

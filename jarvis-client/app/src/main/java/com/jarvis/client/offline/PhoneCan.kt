@@ -35,7 +35,7 @@ object PhoneCan {
         Ability("Reminders", "Any day, repeats too. \"Remind me Friday at 3 to call Sam.\"", always(Status.WORKS)),
         Ability("Calendar and lists", "Kept on this phone. Not linked to Google Calendar.", always(Status.WORKS)),
         Ability("Morning briefing", "Today's calendar, reminders and lists. No weather or news.", always(Status.WORKS)),
-        Ability("Notes", "Kept on this phone only.", always(Status.WORKS)),
+        Ability("Notes", "Kept on this phone. Typed ones also go to your PC, if you have one.", always(Status.WORKS)),
         Ability("How you like your phone", "What you tell Atlas you prefer. You can see and delete it.", always(Status.WORKS)),
         Ability("Crisis help, app lock, Offline", "All on this phone.", always(Status.WORKS)),
         Ability("Faces, colours and Home screen", "Change how Atlas looks.", always(Status.WORKS)),

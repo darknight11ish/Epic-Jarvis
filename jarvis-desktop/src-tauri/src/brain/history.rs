@@ -15,7 +15,9 @@
 //! * [`brain_history_delete`] - `POST /api/conversations/clear`, one id: the
 //!   two-phase route that raises ONE `conversation_clear` approval card and
 //!   answers 202 `waiting` (2026-12-08; it used to post the uncarded
-//!   `/api/history/delete`). There is
+//!   `/api/history/delete`). The facts ticked beside it go with the same
+//!   request, so they are forgotten on the same yes. [`chat_delete_state`]
+//!   asks whether that delete has landed. There is
 //!   no "delete all" here or on the server: irreversible bulk actions stay
 //!   off the API.
 //! * [`brain_history_archive`] - `POST /api/history/archive`, one id and one
@@ -395,6 +397,7 @@ fn hud_list_path(query: &str) -> Option<String> {
 /// * `/api/history/conversation?id=` - one chat, for a click on a row.
 /// * `/api/history/tags` - the owner's tags with their counts (the groups).
 /// * `/api/conversations/deleted` - Recently deleted (titles and time left).
+/// * `/api/conversations/clear?id=` - was this ONE chat deleted? Yes or no.
 ///
 /// Pinning, filing, archiving and deleting are NOT reads: they are
 /// `hud_history_act`, below.
@@ -413,7 +416,7 @@ pub(crate) fn history_read_path(path: &str) -> Option<String> {
     match route {
         "/api/history/tags" => query.is_none().then(|| route.to_string()),
         DELETED_ROUTE => query.is_none().then(|| route.to_string()),
-        "/api/history/conversation" => {
+        "/api/history/conversation" | DELETE_STATE_ROUTE => {
             let id = checked_id(query?.strip_prefix("id=")?).ok()?;
             Some(format!("{route}?id={id}"))
         }
@@ -532,6 +535,8 @@ pub(crate) const MERGE_NEEDS_TWO: &str = "A merge needs two different chats.";
 /// Recently deleted, and bringing one deleted chat back while the undo window
 /// is open (JARVIS-API.md section 18.11, 2026-12-13). The same door answers.
 pub(crate) const DELETED_ROUTE: &str = "/api/conversations/deleted";
+/// Was ONE chat deleted? (A `GET`; the delete itself is the `POST`.)
+pub(crate) const DELETE_STATE_ROUTE: &str = "/api/conversations/clear";
 pub(crate) const RESTORE_ROUTE: &str = "/api/conversations/restore";
 
 /// What an older PC, which keeps no deleted chats, is answered with.
@@ -1009,6 +1014,40 @@ pub(crate) fn tag_chat_body(id: &str, tag_id: Option<i64>) -> Result<serde_json:
 /// different requests in the two windows.
 pub(crate) fn delete_body(id: &str) -> Result<serde_json::Value, String> {
     Ok(serde_json::json!({ "id": checked_id(id)? }))
+}
+
+/// The most facts one delete may forget - the most the list beside it can
+/// offer (jarvis_memory.py `CONVERSATION_FACTS_MAX`).
+const FORGET_MAX: usize = 50;
+
+/// [`delete_body`] with the facts ticked beside the delete (section 184.6).
+/// None ticked is the plain delete, byte for byte. The PC checks each id
+/// again: only a fact that chat taught is taken, and the card names them.
+pub(crate) fn delete_and_forget_body(
+    id: &str,
+    forget: &[i64],
+) -> Result<serde_json::Value, String> {
+    let mut body = delete_body(id)?;
+    if forget.is_empty() {
+        return Ok(body);
+    }
+    if forget.len() > FORGET_MAX || forget.iter().any(|f| *f <= 0) {
+        return Err("Those are not facts this chat taught, so nothing was sent.".to_string());
+    }
+    body["forget"] = serde_json::json!(forget);
+    Ok(body)
+}
+
+/// [`chat_delete_state`]'s reading. A PC without the question (an older one
+/// answers 404 or 405), or an answer that cannot be read, is "cannot say" -
+/// never "deleted".
+pub(crate) fn delete_state_answer(status: u16, body: &str) -> serde_json::Value {
+    if (200..300).contains(&status) {
+        if let Some(v) = parsed(body).filter(|v| v.get("deleted").is_some_and(|d| d.is_boolean())) {
+            return v;
+        }
+    }
+    serde_json::json!({ "available": false })
 }
 
 /// The body for `POST /api/history/archive`: the id and one flag - true puts
@@ -1738,16 +1777,33 @@ pub async fn brain_history_tag_suggest(
     }
 }
 
-/// Deletes ONE conversation. It cannot be undone, and the page asks first.
-/// Held while the event stream is stale, like forgetting a fact
+/// Deletes ONE conversation, and forgets the facts ticked beside it
+/// (`forget`, ids of facts that chat taught) - both only after the PC's one
+/// approval card. The page asks first. Held while the event stream is stale, like forgetting a fact
 /// ([`super::brain_memory_forget`]): it acts on a list read from a link
 /// that cannot be confirmed live.
 #[tauri::command]
-pub async fn brain_history_delete(app: AppHandle, id: String) -> Result<serde_json::Value, String> {
+pub async fn brain_history_delete(
+    app: AppHandle,
+    id: String,
+    forget: Option<Vec<i64>>,
+) -> Result<serde_json::Value, String> {
     require_link_live(&app)?;
-    let body = delete_body(&id)?;
+    let body = delete_and_forget_body(&id, forget.as_deref().unwrap_or_default())?;
     let (status, text) = post(&app, "/api/conversations/clear", body).await?;
     delete_answer(status, &text)
+}
+
+/// Was this chat deleted (`GET /api/conversations/clear?id=`)? The Brain asks
+/// while its delete waits on the card; the Atlas bar asks about the chat it is
+/// in before it carries that chat on. A read: yes or no and two counts, for an
+/// id the window already has - no title and no words, so it is answered while
+/// the private lists are hidden too.
+#[tauri::command]
+pub async fn chat_delete_state(app: AppHandle, id: String) -> Result<serde_json::Value, String> {
+    let id = checked_id(&id)?;
+    let (status, body) = get(&app, &format!("{DELETE_STATE_ROUTE}?id={id}")).await?;
+    Ok(delete_state_answer(status, &body))
 }
 
 /// Puts ONE conversation away, or brings it back (the owner's ask of
@@ -2571,9 +2627,46 @@ mod tests {
             "/api/history/search?q=hello",
             "/api/history/tags/suggest",
             "/api/conversations/clear",
+            "/api/conversations/clear?id=",
+            "/api/conversations/clear?id=../../etc/passwd",
+            "/api/conversations/clear?id=conv-aaaa&x=1",
             "/api/history?limit=1 0",
         ] {
             assert!(history_read_path(bad).is_none(), "{bad} was passed on");
+        }
+    }
+
+    /// "Delete the chat and forget 2 facts" (2027-01-02): the ticked ids ride
+    /// on the one delete, and nothing ticked is the plain delete.
+    #[test]
+    fn a_delete_carries_the_ticked_facts_and_asks_whether_it_landed() {
+        assert_eq!(
+            delete_and_forget_body("conv-aaaa", &[]).unwrap(),
+            serde_json::json!({"id": "conv-aaaa"})
+        );
+        assert_eq!(
+            delete_and_forget_body("conv-aaaa", &[7, 9]).unwrap(),
+            serde_json::json!({"id": "conv-aaaa", "forget": [7, 9]})
+        );
+        assert!(delete_and_forget_body("conv-aaaa", &[0]).is_err());
+        assert!(delete_and_forget_body("conv-aaaa", &[1; 51]).is_err());
+        assert!(delete_and_forget_body("../x", &[7]).is_err());
+        assert_eq!(
+            history_read_path("/api/conversations/clear?id=conv-aaaa").unwrap(),
+            "/api/conversations/clear?id=conv-aaaa"
+        );
+        let gone = delete_state_answer(200, r#"{"deleted": true, "waiting": false}"#);
+        assert_eq!(gone["deleted"], true);
+        for (status, body) in [
+            (404, "{}"),
+            (405, ""),
+            (200, "oops"),
+            (200, "{}"),
+            (500, ""),
+        ] {
+            let out = delete_state_answer(status, body);
+            assert_eq!(out["available"], false, "{status} {body}");
+            assert!(out.get("deleted").is_none());
         }
     }
 

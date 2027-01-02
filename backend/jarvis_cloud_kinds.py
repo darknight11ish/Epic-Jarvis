@@ -149,6 +149,13 @@ UNREADABLE_LEVEL = "ask_me"
 #: The kinds whose offer may be answered "yes for this session" (pick 2A).
 SESSION_KINDS = frozenset({"question", "second_try"})
 
+#: Batch 2 (2027-01-02, the owner's pick): every cloud send asks with a tap.
+#: A session yes sent later questions without their words being shown, so none
+#: is offered, saved or honoured until the one cloud switch is built.
+SESSION_YES_OFFERED = False
+TAP_EVERY_TIME = ("For now every cloud send asks with a tap, so there is no "
+                  "\"yes for this session\".")
+
 #: The kinds that carry code (question 3): never DeepSeek, one of ROUTES.
 CODE_KINDS = frozenset({"code_review", "debugging", "planning"})
 
@@ -412,7 +419,8 @@ def session_yes(conversation, kind: str, now: Optional[float] = None) -> bool:
     False for a kind not in SESSION_KINDS, for a kind no longer at "offer",
     for an empty conversation id, and for any unreadable file. Never raises."""
     try:
-        if kind not in SESSION_KINDS or level_for(kind) != "offer":
+        if (not SESSION_YES_OFFERED or kind not in SESSION_KINDS
+                or level_for(kind) != "offer"):
             return False
         key = _conv_key(conversation)
         if not key:
@@ -426,6 +434,8 @@ def session_yes(conversation, kind: str, now: Optional[float] = None) -> bool:
 
 def grant_session(conversation, kind, now: Optional[float] = None) -> tuple:
     """Record "yes for this session". Returns (http status, body)."""
+    if not SESSION_YES_OFFERED:
+        return 409, {"ok": False, "error": TAP_EVERY_TIME}
     key = _conv_key(conversation)
     if not key:
         return 400, {"ok": False, "error": "Say which conversation this is for; nothing was changed."}
@@ -502,7 +512,7 @@ def rule(query, *, conversation="", coding: bool = False,
         out["refuse_gate"] = "kind_route"
         out["refuse_why"] = problem
         return out
-    if level == "offer" and kind in SESSION_KINDS:
+    if SESSION_YES_OFFERED and level == "offer" and kind in SESSION_KINDS:
         out["session_ok"] = True
         out["session"] = session_yes(conversation, kind)
     return out

@@ -4,10 +4,10 @@
 //!
 //! Deleting a chat now offers to forget the facts Atlas learned from it:
 //! the page lists them with a tick box each (none ticked), asks "are you
-//! sure?", deletes the chat, and forgets each ticked fact through the
-//! ordinary `brain_memory_forget` - ONE fact per call, held on a stale link
-//! like every Forget. This command only READS the list; nothing here
-//! forgets, and there is no list form of Forget anywhere.
+//! sure?", and sends the ticked ids WITH the delete
+//! ([`super::history::brain_history_delete`]): the PC names them on its one
+//! approval card and forgets them after that yes. This command only READS the
+//! list; nothing here forgets.
 //!
 //! It is memory, so it is hidden like every memory list: while "Windows
 //! Hello for memory lists and chat history" (lock.rs) holds the lists back,

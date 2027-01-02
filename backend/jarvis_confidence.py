@@ -134,7 +134,7 @@ _MEDS = (
     r"tramadol|oxycodone|prednisone|omeprazole|amoxicillin|potassium|iron tablets")
 _BODY = (
     r"symptoms?|diagnos\w*|fever|headaches?|migraine|rash|burns?|blisters?|"
-    r"nausea|vomit\w*|diarrh\w*|dizzy|dizziness|numb\w*|chest pain|chest feels|"
+    r"nausea|vomit\w*|diarrh\w*|dizzy|dizziness|numb(?:ness|ed|ing|s)?|chest pain|chest feels|"
     r"faint\w*|concussion|hit my head|allerg\w*|pregnan\w*|breast ?feed\w*|"
     r"diabet\w*|blood (?:pressure|sugar)|kidney|liver|heart|infection|wound|"
     r"stitches|swell\w*|bleeding|breathing|seizure|fasting|fast if|"
@@ -452,7 +452,8 @@ def evidence(question: str, answer: str, steps=(), facts=(), verdict=None,
     risk = risk_of(question)
     creative = _says(CREATIVE_PATTERN, str(question or "").lower())
     if looked:
-        sig.append((+20, "looked_up", "I looked it up"))
+        sig.append((+20, "looked_up",
+                    "I searched, but did not check the answer against what I found"))
     elif not web and not creative and not _PLAIN_ARITHMETIC.fullmatch(str(question or "")):
         # A body or safety question is not answered by having read your own
         # things, and does not need a "what is" or "how much" to count.
@@ -504,14 +505,16 @@ def band(value: int, unsure_below: int = BASE_UNSURE_BELOW) -> str:
 
 def reason_of(signals) -> str:
     neg = sorted((s for s in signals if s[0] < 0), key=lambda s: s[0])
-    pos = sorted((s for s in signals if s[0] > 0), key=lambda s: -s[0])
+    # a real check words it before a search, which is not one
+    pos = sorted((s for s in signals if s[0] > 0), key=lambda s: (s[1] not in _CHECKS, -s[0]))
     zero = [s for s in signals if s[0] == 0]
     pick = neg[0] if neg else (pos[0] if pos else (zero[0] if zero else None))
     return pick[2] if pick else "nothing I could check either way"
 
 
-#: The signals that mean something was really checked.
-_CHECKS = ("looked_up", "test_passed")
+#: The signals that mean something was really checked. A search is not one
+#: (2026-01-02): nothing compares what it found with the answer.
+_CHECKS = ("test_passed",)
 
 
 def label_of(signals, unsure_below: int = BASE_UNSURE_BELOW) -> str:
@@ -536,12 +539,12 @@ def unsure_below(kind: str, doc: Optional[dict] = None) -> int:
     return max(LINE_MIN, min(LINE_MAX, BASE_UNSURE_BELOW + delta))
 
 
-def learn(direction: str) -> dict:
+def learn(direction: str, conversation_id: Optional[str] = None) -> dict:
     """"You should have been unsure" (more) / "You did not need to say that" (less),
     about the LAST answer's kind. Listed, undoable, local only."""
     with _LOCK:
         d = _load()
-        rec = d["records"][-1] if d["records"] else None
+        rec = _last_record(d, conversation_id)
         if not rec:
             return {"ok": False, "say": "I have not given an answer yet that I could "
                                          "learn from."}
@@ -626,7 +629,8 @@ def sentence(label: str, reason: str, wording: str = "short") -> str:
     return f"{label.capitalize()}: {reason}."
 
 
-def assess(question: str, answer: str, steps=(), facts=(), verdict=None) -> dict:
+def assess(question: str, answer: str, steps=(), facts=(), verdict=None,
+           conversation_id: Optional[str] = None) -> dict:
     """Score the answer, remember it (ids, kind and score - never the words)."""
     with _LOCK:
         d = _load()
@@ -641,7 +645,12 @@ def assess(question: str, answer: str, steps=(), facts=(), verdict=None) -> dict
         rec = {"at": time.time(), "kind": kind, "score": val, "band": lab,
                "reason": reason_of(sig), "matters": matters(kind, question, d),
                "unsure": val < line, "line": line,
-               "advice": "" if looked else ADVICE.get(risk, ""),
+               "advice": ADVICE.get(risk, ""),
+               # a body or safety question where a search is all that was done:
+               # shown as if unsure, since the search proves nothing
+               "searched_only": looked and risk in SAFETY_KINDS,
+               # which chat it was in, so "how sure are you?" stays in it
+               "conv": str(conversation_id or ""),
                # a tool did the job (a read of your own things, or an action)
                "grounded": any(c in ("own_read", "action_done") for _p, c, _r in sig),
                # a strong warning (a failed tool, a claim nothing backs, a
@@ -668,10 +677,11 @@ def should_show(a: dict) -> bool:
     mode = a.get("show")
     if mode in ("never", "asked"):
         return False
-    if _told_less() and not (a["unsure"] or a.get("warn")):
+    unsure = bool(a["unsure"] or a.get("searched_only"))
+    if _told_less() and not (unsure or a.get("warn")):
         return False
     if mode == "unsure":
-        return bool(a["unsure"])
+        return unsure
     # Unasked, only a warning is said: never "fairly sure" or "sure". "Not
     # checked" is said when it matters and nothing did the job (a line after
     # every routine read or action would be noise), unless the owner has taught
@@ -680,8 +690,8 @@ def should_show(a: dict) -> bool:
         a["band"] == "not checked" and not a.get("grounded")
         and a.get("line", BASE_UNSURE_BELOW) >= BASE_UNSURE_BELOW)
     if mode == "matters":
-        return bool(a["matters"] and worth)
-    return bool(a["unsure"] or (a["matters"] and worth))
+        return bool(a["matters"] and (worth or a.get("searched_only")))
+    return bool(unsure or (a["matters"] and worth))
 
 
 def line_for(a: dict) -> str:
@@ -691,15 +701,30 @@ def line_for(a: dict) -> str:
 
 #: True when the last answer was NOT rated (a private, screen or crisis reply,
 #: or a quick command). "How sure are you?" must not then rate an older one.
-#: This process only.
+#: Kept for each chat, and once for a request that names none. This process only.
 _UNRATED = False
+_UNRATED_CHATS: set = set()
 UNRATED_SAY = ("I didn't rate that last answer, so I can't say how sure I am about "
                "it. Ask me the question again and I'll tell you.")
 
 
-def not_rated() -> None:
+def not_rated(conversation_id: Optional[str] = None) -> None:
     global _UNRATED
     _UNRATED = True
+    if conversation_id:
+        _UNRATED_CHATS.add(str(conversation_id))
+
+
+def _unrated(conversation_id: Optional[str]) -> bool:
+    return str(conversation_id) in _UNRATED_CHATS if conversation_id else _UNRATED
+
+
+def _last_record(d: dict, conversation_id: Optional[str]) -> Optional[dict]:
+    """The newest rated answer in this chat (any chat, when none is named)."""
+    for r in reversed(d["records"]):
+        if not conversation_id or r.get("conv") == str(conversation_id):
+            return r
+    return None
 
 
 def very_low(question: str, answer: str, steps=()) -> bool:
@@ -716,20 +741,22 @@ def very_low(question: str, answer: str, steps=()) -> bool:
         return False
 
 
-def after_answer(question: str, answer: str, steps=(), facts=(), verdict=None) -> str:
+def after_answer(question: str, answer: str, steps=(), facts=(), verdict=None,
+                 conversation_id: Optional[str] = None) -> str:
     """The one line to add after an answer ("" for most answers). Fails quiet."""
     try:
         if not str(answer or "").strip():
             return ""
         global _UNRATED
-        a = assess(question, answer, steps, facts, verdict)
+        a = assess(question, answer, steps, facts, verdict, conversation_id)
         _UNRATED = False
+        _UNRATED_CHATS.discard(str(conversation_id or ""))
         return line_for(a) if should_show(a) else ""
     except Exception:                               # noqa: BLE001
         return ""
 
 
-def how_sure() -> str:
+def how_sure(conversation_id: Optional[str] = None) -> str:
     """"How sure are you?" - always answers, from the last answer's evidence."""
     with _LOCK:
         d = _load()
@@ -738,7 +765,9 @@ def how_sure() -> str:
                 "auto\" to turn it back on.")
     if not d["records"]:
         return "I have not answered anything yet, so there is nothing to rate."
-    r = d["records"][-1]
+    r = _last_record(d, conversation_id)
+    if r is None:
+        return "I have not rated an answer in this chat yet, so I can't say."
     return sentence(r["band"], r["reason"], d["wording"])
 
 
@@ -967,21 +996,24 @@ def _level(s: str) -> str:
     return ""
 
 
-def _route(low: str):
+def _route(low: str, conversation_id: Optional[str] = None):
     """The action a confidence sentence means (a no-argument callable), or None."""
     s = " ".join(str(low or "").lower().split()).rstrip("?.! ")
     if re.fullmatch(r"how sure are you(?: about that)?|how confident are you"
                     r"(?: about that)?", s):
-        return lambda: (UNRATED_SAY if _UNRATED and settings()["show"] != "never"
-                        else how_sure())
+        return lambda: (UNRATED_SAY if _unrated(conversation_id)
+                        and settings()["show"] != "never"
+                        else how_sure(conversation_id))
     if re.fullmatch(r"you should have been (?:more )?unsure(?: about that)?|"
                     r"you should have told me you (?:were|weren't) sure|"
                     r"you should have said you were not sure", s):
-        return lambda: UNRATED_SAY if _UNRATED else learn("more")["say"]
+        return lambda: (UNRATED_SAY if _unrated(conversation_id)
+                        else learn("more", conversation_id)["say"])
     if re.fullmatch(r"you did(?: not|n't) need to say that|"
                     r"you did(?: not|n't) need to tell me how sure you were|"
                     r"i did(?: not|n't) need (?:to know )?(?:how sure|that)", s):
-        return lambda: UNRATED_SAY if _UNRATED else learn("less")["say"]
+        return lambda: (UNRATED_SAY if _unrated(conversation_id)
+                        else learn("less", conversation_id)["say"])
     if re.fullmatch(r"how (?:good|accurate|reliable) is your confidence|"
                     r"how often are you right when you are sure", s):
         return lambda: calibration_words()
@@ -1026,7 +1058,7 @@ def handle_matches(low: str) -> bool:
     return _route(low) is not None
 
 
-def handle(low: str) -> Optional[str]:
+def handle(low: str, conversation_id: Optional[str] = None) -> Optional[str]:
     """Do what a confidence sentence means and return the reply; None if it is not one."""
-    act = _route(low)
+    act = _route(low, conversation_id)
     return act() if act else None

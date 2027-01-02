@@ -295,6 +295,12 @@ TEMPORARY_WHY = "a temporary chat is never kept"
 #: chat's turn, so if an app ever re-sent it, automatic learning would make
 #: it a card, never a saved fact. jarvis_live.was_side_talk skips it anyway.
 SIDE_TALK_WHY = "a side remark in Atlas Live is never kept"
+#: A deleted chat stays deleted (2027-01-02): a window or a phone that still
+#: has it open sends the same id with its next question, and that used to put
+#: the chat back in History.
+DELETED_WHY = "that chat was deleted, so nothing more is kept under it"
+#: How long a deleted chat's id is remembered. Only the random id, no words.
+_GONE_DAYS = 90
 LIST_DEFAULT, LIST_MAX = 30, 100
 _CID = re.compile(r"[A-Za-z0-9_-]{8,64}")   # used with fullmatch: no trailing newline
 _SWEEP_EVERY = 86400
@@ -2611,11 +2617,14 @@ class ChatLog:
         # is a Live session in History.
         kind = "live" if any(isinstance(m, dict) and m.get("live") is True for m in live) \
             else "chat"
+        # The write itself refuses a deleted chat, in the same transaction, so
+        # an answer that was still running when the delete landed cannot bring
+        # the chat back either.
         written = self._write_turn(aead, cid, rows, device, lane, read_outside, answer_kept,
                                    answer, at, now, kind=kind, crisis=crisis,
                                    used_saved=used_saved)
         self._save_worked()
-        if turn and turn.get("money") is True:
+        if written.get("recorded") and turn and turn.get("money") is True:
             self.note_money(cid, keep=True)
         return written
 
@@ -2671,6 +2680,8 @@ class ChatLog:
         with self._lock, closing(self._connect()) as c:
             with c:
                 conv = c.execute("SELECT id FROM conversations WHERE id=?", (cid,)).fetchone()
+                if conv is None and self._marked_gone(c, cid):
+                    return {"recorded": False, "why": DELETED_WHY}
                 nxt = c.execute("SELECT COALESCE(MAX(idx), -1) + 1 FROM turns"
                                 " WHERE conversation_id=?", (cid,)).fetchone()[0]
                 if conv is None:
@@ -4115,6 +4126,30 @@ class ChatLog:
                     c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", (k, v))
             c.execute("DELETE FROM bin_meta WHERE id=?", (cid,))
 
+    def _mark_gone(self, c, cid: str) -> None:
+        """Remember that the OWNER deleted this one chat. An app that sends no
+        id shares one "untagged-" chat per day, so those are not remembered:
+        the rest of that day would silently stop being kept."""
+        if cid.startswith("untagged-"):
+            return
+        now = float(self._clock())
+        c.execute("DELETE FROM meta WHERE k LIKE 'gone:%' AND CAST(v AS REAL) < ?",
+                  (now - _GONE_DAYS * 86400,))
+        c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", ("gone:" + cid, now))
+
+    @staticmethod
+    def _marked_gone(c, cid: str) -> bool:
+        return c.execute("SELECT 1 FROM meta WHERE k=?", ("gone:" + cid,)).fetchone() is not None
+
+    def was_deleted(self, cid) -> bool:
+        """Did the owner delete this chat, and is it still gone? False for a
+        chat never kept (Incognito, history off), and for one brought back."""
+        if not (isinstance(cid, str) and _CID.fullmatch(cid)) or not self.db_path.exists():
+            return False
+        with self._lock, closing(self._connect()) as c:
+            return self._marked_gone(c, cid) and c.execute(
+                "SELECT 1 FROM conversations WHERE id=?", (cid,)).fetchone() is None
+
     def undo_minutes(self) -> int:
         try:
             return int(self.settings().get("undo_minutes", UNDO_DEFAULT))
@@ -4154,6 +4189,7 @@ class ChatLog:
                 self._move(c, cid, to_bin=True)
                 c.execute("INSERT OR REPLACE INTO bin (id, deleted_at) VALUES (?, ?)",
                           (cid, float(self._clock())))
+                self._mark_gone(c, cid)
         self._bin_may_hold = True
         _forget_tool_results([cid])
         _bin_timer(self, minutes * 60 + 1)
@@ -4257,6 +4293,7 @@ class ChatLog:
             with c:
                 self._move(c, cid, to_bin=False)
                 c.execute("DELETE FROM bin WHERE id=?", (cid,))
+                c.execute("DELETE FROM meta WHERE k=?", ("gone:" + cid,))
         title = ""
         try:
             got = self.get(cid)
@@ -4811,6 +4848,7 @@ class ChatLog:
                 if found:
                     words = self._words_for_receipts(c, cid)
                     self._drop(c, [cid])
+                    self._mark_gone(c, cid)
         if found:
             self._deleted()
             _purge_receipts(words)
@@ -5671,6 +5709,11 @@ def delete_held(conversation_id) -> dict:
     approved delete): Recently deleted for
     `undo_minutes`, then gone for good. {"deleted", "held", "minutes"}."""
     return _log().hold_delete(conversation_id)
+
+
+def was_deleted(conversation_id) -> bool:
+    """True when the owner deleted this chat and it has not been brought back."""
+    return _log().was_deleted(conversation_id)
 
 
 def undo_minutes() -> int:

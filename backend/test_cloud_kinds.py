@@ -192,7 +192,28 @@ def t_router_gates_win():
     clean()
 
 
+def t_session_yes_is_off_as_shipped():
+    """Batch 2 (2027-01-02): every cloud send asks with a tap."""
+    clean()
+    CK.SESSION_YES_OFFERED = False
+    code, out = CK.grant_session(CONV, "question")
+    check("shipped: a session yes is refused", code == 409 and not out["ok"], str(out))
+    # a yes saved before the update counts for nothing
+    CK.SESSION_YES_OFFERED = True
+    CK.grant_session(CONV, "question")
+    CK.SESSION_YES_OFFERED = False
+    check("shipped: a yes saved earlier does not count", not CK.session_yes(CONV, "question"))
+    with open_router(standing=False):
+        d = choose(HARD, conversation=CONV)
+        check("shipped: still a tap, and no session button",
+              d.gate == "offer" and not d.session_ok and not d.as_dict().get("session_ok"),
+              str(d.as_dict()))
+    clean()
+
+
 def t_session_yes():
+    # The machinery is kept for the one cloud switch (batch 9): switched on here.
+    CK.SESSION_YES_OFFERED = True
     clean()
     t0 = 1_000_000.0
     code, out = CK.grant_session(CONV, "question", now=t0)
@@ -429,7 +450,7 @@ def t_twins():
 
 
 TESTS = [t_kind_of, t_levels_read, t_router_never, t_router_ask_me, t_router_gates_win,
-         t_session_yes, t_router_session, t_code_routes, t_code_settings, t_openrouter_asks_for_zdr, t_set_level, t_routes, t_no_module_reads_as_before,
+         t_session_yes_is_off_as_shipped, t_session_yes, t_router_session, t_code_routes, t_code_settings, t_openrouter_asks_for_zdr, t_set_level, t_routes, t_no_module_reads_as_before,
          t_twins,
          t_deepseek_own_repo_route]
 
