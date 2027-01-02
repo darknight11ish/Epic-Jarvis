@@ -15,6 +15,11 @@ signing with a random key (see "Why one fixed key", below).
 
 `.gitignore` refuses `*.keystore` everywhere, with no exceptions.
 
+**Where it should live (2027-01-01):** in an environment called `signing`
+(Settings → Environments) limited to the `main` branch, not in repository
+secrets. Builds on `main` ask for it; pull requests and other branches are
+signed with a key made on the spot, which cannot update the phone app.
+
 ## Building on your own PC
 
 CI gets the key from the secret automatically. **A local build does not** - and

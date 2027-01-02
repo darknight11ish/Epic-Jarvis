@@ -76,6 +76,9 @@ env:
 jobs:
   build:
     runs-on: windows-latest
+    # The signing keys live in the `signing` environment, which only main may
+    # use (keystore/README.md). Anywhere else asks for one that holds no keys.
+    environment: ${{ github.ref == 'refs/heads/main' && 'signing' || 'unsigned' }}
     # The build, then the wait for CI's checks.
     timeout-minutes: 180
     permissions:
