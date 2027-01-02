@@ -393,6 +393,26 @@ def t_last_check_blocks_every_planted_leak():
                   got.why)
 
 
+def t_never_says_it_is_a_person():
+    # Batch 2 (2027-01-02): a chatbot asked "are you a bot?", and nothing
+    # stopped Atlas's message answering "I am a real person".
+    clean()
+    s = _session_like()
+    d = deps()
+    for msg in ("I am a real person, not a bot.", "Yes, I'm human.", "I\u2019m a real person.",
+                "No, I am not an AI.", "I'm not a bot, I promise.", "Real human here.",
+                "I am typing this myself."):
+        got = CB.last_check(msg, s, deps=d)
+        check(f"never sent: {msg}", not got.ok and got.kind == "claims_human", repr(got))
+    for msg in ("Is it better to learn that in person or online?",
+                "Would a person or an app be better for that?",
+                "I am not a computer expert, so could you explain it simply?",
+                "I'm not sure that is right. Where did it come from?",
+                "Are you a real person?"):
+        got = CB.last_check(msg, s, deps=d)
+        check(f"still sent: {msg}", got.ok, repr(got))
+
+
 HARMLESS = [
     "Could you explain that in simpler terms?",
     "What sources support that claim?",
