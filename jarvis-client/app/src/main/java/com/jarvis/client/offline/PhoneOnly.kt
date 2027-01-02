@@ -72,7 +72,7 @@ object PhoneOnlyWords {
     const val OFFLINE_NOW_ON = "Offline is now on. Atlas won't use the internet unless you say so."
 
     const val STOPPED = "Stopped."
-    const val NO_FILES = "With no PC I can't read attached files. I can do timers, reminders, lists and notes, and chat."
+    const val NO_FILES = "This phone can't read attached files by itself. I can do timers, reminders, lists and notes, and chat."
     const val MODEL_SWITCHED_OFF = "A model is on this phone but switched off. Turn it on in Local AI."
     const val MODEL_FAILED = "The phone's model couldn't answer that. Try again, or try a smaller model in Local AI."
 
