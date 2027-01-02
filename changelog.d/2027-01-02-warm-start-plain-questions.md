@@ -1,0 +1,1 @@
+- **Atlas loads its model as it starts, and stops mistaking ordinary questions for its own.** The first message after a start should no longer wait for the model to load (not while standby or rest hours are on). "Pros and cons of an electric car", "how fast is a cheetah" and questions that just mention a sound or a noise now reach the model.

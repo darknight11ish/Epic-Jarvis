@@ -2620,6 +2620,9 @@ def _startup_check_in_background() -> None:
             print("  presets    " + str(_LAST_RECONCILE.get("why") or ""))
     except Exception:                            # noqa: BLE001 - printing is not start-up
         pass
+    if not _LAST_RECONCILE.get("startup_applied"):
+        # Nothing was loaded by a preset, so load the chat model itself.
+        _warm_and_say()
 
 
 def _start_startup_check() -> bool:
@@ -2642,6 +2645,132 @@ def _start_startup_check() -> bool:
         return False
     _STARTUP_CHECK_STARTED = True
     return True
+
+
+# --------------------------------------------------------------------------
+#   The chat model is loaded when Atlas starts (2027-01-01)
+# --------------------------------------------------------------------------
+#
+# With no start-up preset, a PC restart left nothing loaded, and the first
+# question waited for the load (20-50 s). This asks the model for ONE throwaway
+# word on /api/chat and names no context and no keep_alive, so it loads exactly
+# as the first real question would. It is NOT jarvis_power_switch.warm_up():
+# that sends a promptless load, which needs a context size this PC's plain
+# model tags do not carry, so it would load nothing here.
+
+#: How long Ollama is waited for (its logon task may start after Atlas).
+WARM_TRIES = 12
+WARM_WAIT_SECONDS = 10
+
+
+def _why_not_warm() -> str:
+    """Why nothing should be loaded right now, or "". Never raises."""
+    try:
+        import jarvis_power as _power
+        if str(_power.current()) == "standby":
+            return "Atlas is on standby"
+    except Exception:
+        pass
+    keep_alive, why = _startup_keep_alive()
+    return "" if keep_alive is not None else why
+
+
+def warm_chat_model(*, model=None, ollama=None, why_not=None, sleep=time.sleep,
+                    tries: int = WARM_TRIES) -> dict:
+    """Load the model chat uses, once, if nothing is loaded. Never raises.
+
+    {"state": "ready"|"skipped"|"failed", "model", "why"}. A lane that already
+    holds ANY model is left alone: this never swaps one out.
+    """
+    def done(state, why=""):
+        return {"state": state, "model": str(model or ""), "why": why}
+
+    # A test run that gave no server of its own must never reach the real one
+    # (on the owner's PC, OLLAMA_URL names the live lane).
+    if ollama is None and os.environ.get("JARVIS_SUITE_RUNNING"):
+        return done("skipped", "a test run: no real model server is asked")
+
+    try:
+        import jarvis_power_switch as ps
+        chosen = model
+        if model is None:
+            model = ps.chat_model()
+        lane = _chat_lane_url()
+        if not model:
+            return done("skipped", "Atlas could not tell which model chat uses")
+        if ps._is_cloud_model(model):
+            return done("skipped", "the chat model is a cloud model, not on this PC")
+        o = ollama if ollama is not None else ps.EverydayOllama(lane)
+        if getattr(o, "url", None) is None:
+            return done("skipped", "the model server is not on this PC")
+        loaded = None
+        for attempt in range(max(1, int(tries))):
+            loaded = o.ps()
+            if loaded is not None:
+                break
+            if attempt + 1 < tries:
+                sleep(WARM_WAIT_SECONDS)
+        if loaded is None:
+            return done("skipped", "Ollama, the program that runs the model, did not answer")
+        if loaded:
+            return done("skipped", "a model is already loaded")
+        url = getattr(o, "url", None)
+        if is_pooled_lane(url):
+            # Each request names this lane's size; a load that names none would
+            # come up at Ollama's small default and reload on the first question.
+            return done("skipped", "the three-card model loads with the first question")
+        if (chosen is None and ps.chat_model() != model) or _chat_lane_url() != lane:
+            return done("skipped", "the model was changed while Atlas waited")
+        why = (why_not or _why_not_warm)()
+        if why:
+            return done("skipped", why)
+        o._post("/api/chat", {"model": str(model), "stream": False, "think": False,
+                              "messages": [{"role": "user", "content": "hi"}],
+                              "options": {"num_predict": 1}}, 180.0)
+        return done("ready")
+    except Exception as exc:                     # noqa: BLE001 - never blocks start-up
+        return done("failed", f"{type(exc).__name__}: the model did not load")
+
+
+def _warm_and_say() -> None:
+    got = warm_chat_model()
+    try:
+        print("  presets    chat model at start: " + got["state"]
+              + (f" ({got['why']})" if got.get("why") else ""))
+    except Exception:                            # noqa: BLE001 - printing is not start-up
+        pass
+
+
+def _start_warm_check() -> bool:
+    """`warm_chat_model()` on its own thread: a load must not delay serving."""
+    try:
+        threading.Thread(target=_warm_and_say, name="jarvis-presets-warm",
+                         daemon=True).start()
+    except Exception:                            # noqa: BLE001 - never blocks start-up
+        return False
+    return True
+
+
+def _run_start_step() -> None:
+    """What `install()` does about models in the real HUD process."""
+    global _LAST_RECONCILE
+    if startup_preset() or _lost_lane_preset():
+        if not _start_startup_check():
+            _LAST_RECONCILE = {
+                "changed": False, "lane": "", "preset": startup_preset(),
+                "why": ("the start-up preset could not be loaded because the "
+                        "background check would not start; chat was left as it "
+                        "was")}
+            print("  presets    " + str(_LAST_RECONCILE.get("why") or ""))
+        return
+    try:
+        _LAST_RECONCILE = reconcile_after_restart()
+        if _LAST_RECONCILE.get("changed"):
+            print("  presets    " + str(_LAST_RECONCILE.get("why") or ""))
+    except Exception as exc:                 # noqa: BLE001 - never blocks start-up
+        _LAST_RECONCILE = {"changed": False,
+                           "why": f"{type(exc).__name__}: the startup check failed"}
+    _start_warm_check()
 
 
 def _chat_lane_url() -> str:
@@ -4374,24 +4503,8 @@ def install(Handler, *, origin_ok, token_ok, read_body):
     # its first request during it, so THAT road runs in its own thread and
     # updates `restart_reconcile` when it finishes. With no start-up preset the
     # reconcile runs here, synchronously, exactly as it always has.
-    global _LAST_RECONCILE
     if _warm_on_startup():
-        if startup_preset() or _lost_lane_preset():
-            if not _start_startup_check():
-                _LAST_RECONCILE = {
-                    "changed": False, "lane": "", "preset": startup_preset(),
-                    "why": ("the start-up preset could not be loaded because the "
-                            "background check would not start; chat was left as it "
-                            "was")}
-                print("  presets    " + str(_LAST_RECONCILE.get("why") or ""))
-        else:
-            try:
-                _LAST_RECONCILE = reconcile_after_restart()
-                if _LAST_RECONCILE.get("changed"):
-                    print("  presets    " + str(_LAST_RECONCILE.get("why") or ""))
-            except Exception as exc:                 # noqa: BLE001 - never blocks start-up
-                _LAST_RECONCILE = {"changed": False,
-                                   "why": f"{type(exc).__name__}: the startup check failed"}
+        _run_start_step()
     # Warm the card detection while the HUD finishes starting, so the first
     # GET /api/work does not pay the ~10 s `nvidia-smi` + lane-probe cost. The
     # request path never does it again once a snapshot exists (see above).

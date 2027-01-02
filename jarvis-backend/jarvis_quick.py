@@ -7657,6 +7657,9 @@ def _model_lab_intent(raw: str) -> Optional[Intent]:
             ref = str(groups.get("ref") or "").strip()
             if not ref:
                 continue
+            # "How fast is light" is not a benchmark: only a model's own name.
+            if m.group(0).lower().startswith("how") and not _named_model(ref):
+                continue
             return Intent("model_lab_bench",
                           {"ref": ref, "context": ctx,
                            "compare": kind == "bench_compare"})
@@ -19920,6 +19923,17 @@ _REMINDER_POPUP_RX = re.compile(
     r"\b(?:will|does|do)\s+(?:it|they|you)\b.*\b(?:pop\s*up|popup|show up|appear)\b")
 _REMINDER_SOUND_RX = re.compile(
     r"\b(?:ring|rings|ringing|sound|sounds|beep|beeps|noise|alert)\b")
+#: A sound question that names no reminder but is still about Atlas's ringing:
+#: "will it ring", "does it have a sound", "will my phone ring". A fridge that
+#: beeps and sound travelling in space are not.
+_REMINDER_SOUND_IT_RX = re.compile(
+    r"\b(?:will|does|do|can|would|is)\s+(?:it|they|that|this|you|the (?:pc|phone|computer)|"
+    r"my (?:pc|phone|computer))(?:\s+(?:still|actually|even|also|just|really|going to))*\s+"
+    r"(?:ring|beep|alert me|(?:make|play|have)(?: (?:a|any))?(?: loud)? (?:sound|noise))\b"
+    r"|\bhow loud (?:does|will) (?:it|that) ring\b"
+    r"|\bwhat sound (?:does|will) (?:it|that) make\b|\bwhat sound will wake me\b"
+    r"|\bwill there be (?:a |any )?(?:sound|noise)\b|\bwill i hear (?:it|them) (?:ring|beep)\b"
+    r"|\bwake[- ]?up call\b|\bchange the (?:alert|notification) sound\b")
 _REMINDER_NOTIFY_RX = re.compile(
     r"\b(?:system|windows|desktop|pc)\s+notifications?\b|"
     r"\b(?:do|does|will|can)\s+you\s+(?:show|send|display)\b.*\bnotifications?\b")
@@ -20245,7 +20259,12 @@ def _reminders_question(raw) -> Optional[Intent]:
         return Intent("reminder_howto", {"surface": "howto"})
     if _REMINDER_POPUP_RX.search(text):
         return Intent("reminder_popup", {"surface": "popup"})
-    if _REMINDER_SOUND_RX.search(text):
+    # "sound", "noise" and "alert" are everyday words (2027-01-01): without a
+    # reminder, timer or alarm named, only a short "will it ring?" is ours.
+    if _REMINDER_SOUND_RX.search(text) and (
+            _REMINDER_WORDS.search(text) or _REMINDER_SOUND_IT_RX.search(text)
+            # A face's own move ("turn the rings"): handed back below.
+            or _face_ring_move(text) is not None):
         return Intent("reminder_sound", {"surface": "sound"})
     if _REMINDER_NOTIFY_RX.search(text):
         return Intent("reminder_notify", {"surface": "notify"})
@@ -42584,6 +42603,29 @@ def _resolve_model(text) -> str:
     return want if looks_ref else ""
 
 
+#: How a model's own name starts, for one this PC has never had.
+_MODEL_FAMILY_RX = re.compile(
+    r"^(?:qwen|llama|gemma|mistral|mixtral|phi|deepseek|granite|smollm|gpt-oss|ornith|glm)"
+    r"[\w.\-]*$")
+
+
+def _named_model(text) -> str:
+    """The model a question clearly names, or "" (2027-01-02). Stricter than
+    `_resolve_model`, which takes any preset's trigger word: "pros and cons of
+    email" is not about a model. A preset counts only when called one."""
+    want = " ".join(str(text or "").strip().strip("\"'").split())
+    low = want.lower()
+    if not want:
+        return ""
+    if low in _model_known_refs() or _MODEL_FAMILY_RX.match(low) or (
+            " " not in want and (":" in want or low.startswith(("hf.co/", "ollama/")))):
+        return _resolve_model(want) or want
+    named = re.match(r"(?:the )?(.+?) (?:preset|model)(?:'s model)?$", low)
+    if named:
+        return _resolve_model(named.group(1))
+    return ""
+
+
 def _preset_name_is_a_setting(name: str) -> bool:
     """True when `name` is a real SETTING's own name, not a preset's.
 
@@ -42844,15 +42886,17 @@ def _model_chat(s: str) -> Optional[Intent]:
                             (_K_MODEL_ANSWERED, "model_answerer")):
         if rx.fullmatch(s):
             return Intent(intent_name)
-    m = _K_MODEL_RELEASE.fullmatch(s)
-    if m:
-        return Intent("model_release", {"model": m.group(1)})
-    m = _K_MODEL_SPEED.fullmatch(s)
-    if m:
-        return Intent("model_speed", {"model": m.group(1)})
-    m = _K_MODEL_PROSCONS.fullmatch(s)
-    if m:
-        return Intent("model_pros_cons", {"model": m.group(1)})
+    # Only about a model this PC knows (2027-01-01): "pros and cons of an
+    # electric car" and "how fast is a cheetah" are ordinary questions, and
+    # answering them "I do not know a model called ..." took them from the model.
+    for rx, intent_name in ((_K_MODEL_RELEASE, "model_release"),
+                            (_K_MODEL_SPEED, "model_speed"),
+                            (_K_MODEL_PROSCONS, "model_pros_cons")):
+        m = rx.fullmatch(s)
+        if m:
+            ref = next((g for g in m.groups() if g), "")
+            if _named_model(ref):
+                return Intent(intent_name, {"model": ref})
     m = _K_MODEL_RECOMMEND.fullmatch(s)
     if m:
         return Intent("model_recommend", {"task": m.group(1) or m.group(2) or ""})
