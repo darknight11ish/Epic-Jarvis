@@ -1,0 +1,1 @@
+- **Arc changes smoothly and Swarm is calm.** Arc eases into each new state and its bars follow Atlas's voice while it talks. On the PC, Swarm and Accretion now move at the same speed on a 60 Hz and a 120 Hz screen, and Swarm no longer flickers, most of all in its error look.
