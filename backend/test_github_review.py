@@ -506,8 +506,11 @@ def t_the_module_can_reach_no_network():
                           "xmlrpc", "asyncio"}
     check("the module imports no network library at all", not network, sorted(network))
     check("... and its imports are the small stdlib set it needs",
+          # jarvis_documents: the one network-path rule. jarvis_update: asked
+          # only where Atlas's own source folder is (repo_folder).
           imported <= {"os", "re", "subprocess", "sys", "time", "dataclasses",
-                       "datetime", "pathlib", "typing", "__future__"},
+                       "datetime", "pathlib", "typing", "__future__",
+                       "jarvis_documents", "jarvis_update"},
           sorted(imported))
 
 

@@ -181,7 +181,7 @@ check("changes are newest first",
       [h[0] for h in R.history()] == sorted((h[0] for h in R.history()), reverse=True))
 for r in R.RULES:
     check(f"{r['id']}: its history dates are dates",
-          all(re.fullmatch(r"2026-\d\d-\d\d", d) and w for d, w in r["changed"]))
+          all(re.fullmatch(r"20\d\d-\d\d-\d\d", d) and w for d, w in r["changed"]))
 
 import jarvis_atlas_facts as AF  # noqa: E402
 

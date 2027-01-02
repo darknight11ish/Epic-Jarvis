@@ -174,8 +174,10 @@ def t_what_never_merges_by_itself():
           and bool(SI.self_code_refusal(
               "jarvis-client/app/src/test/java/XTest.kt", "D")))
 
-    def github(files, status=200):
+    def github(files, status=200, marker=404):
         def fetch(method, url, *, headers=None, body=None, timeout=None):
+            if "/contents/" in url:
+                return marker, "{}", {}
             page = int(url.rsplit("page=", 1)[-1])
             chunk = files[(page - 1) * 30:page * 30]
             return status, json.dumps(chunk), {}
@@ -187,17 +189,42 @@ def t_what_never_merges_by_itself():
         (lambda s, b, _h: (json.loads(b), "") if s == 200 else (None, "no"))(
             *fetch("GET", "https://x" + path)))
     try:
-        def why(files, status=200, repo=GH.OWN_REPO):
-            return W.protected_merge_refusal(repo, {"number": 5},
-                                             fetch=github(files, status))
-        ok = [{"filename": f"backend/a{i}.py"} for i in range(40)]
-        check("an ordinary change may merge", why(ok) == "", why(ok))
+        def why(files, status=200, repo=GH.OWN_REPO, marker=404, doc=None):
+            return W.protected_merge_refusal(repo, dict({"number": 5}, **(doc or {})),
+                                             fetch=github(files, status, marker))
+        ok = [{"filename": f"changelog.d/2027-01-01-a{i}.md", "status": "added"}
+              for i in range(40)]
+        check("harmless notes and pictures may merge",
+              why(ok + [{"filename": "docs/roadmap/now.md", "status": "modified"},
+                        {"filename": "docs/images/card.png", "status": "added"}]) == "",
+              why(ok))
+        for path in ("tools/update_backend.py", "backend/jarvis_update.py",
+                     "backend/jarvis_devices.py", "jarvis-desktop/src-tauri/src/update.rs",
+                     "backend/jarvis_quick.py", "backend/test_new.py", "README.md",
+                     "docs/DECISIONS.md", "docs/INSTALL.md", "changelog.d/README.md",
+                     "docs/roadmap/x.py", "docs/images/x.svg"):
+            check(f"{path} is not on the harmless list",
+                  path in why([{"filename": path, "status": "modified"}]))
+        check("deleting even a note is not harmless", bool(why(
+            [{"filename": "changelog.d/a.md", "status": "removed"}])))
         check("a protected file on a later page is still seen",
-              "jarvis_gate.py" in why(ok + [{"filename": "jarvis-backend/jarvis_gate.py"}]))
+              "jarvis_gate.py" in why(ok + [{"filename": "jarvis-backend/jarvis_gate.py",
+                                              "status": "modified"}]))
         check("so is a rename away from a protected name", "CLAUDE.md" in why(
-            [{"filename": "notes.md", "previous_filename": "CLAUDE.md"}]))
+            [{"filename": "changelog.d/a.md", "previous_filename": "CLAUDE.md",
+              "status": "renamed"}]))
         check("a list that cannot be read is not a pass", bool(why(ok, 500)))
         check("an empty list is not a pass", bool(why([])))
+        code = [{"filename": "backend/jarvis_update.py", "status": "modified"}]
+        check("the new name is held back too",
+              bool(why(code, repo="darknight11ish/Atlas")))
+        check("so is any later name: the repository holds Atlas's own code",
+              bool(why(code, repo="someone/renamed", marker=200)))
+        check("... or GitHub says the pull request is really into Atlas", bool(why(
+            code, repo="someone/renamed",
+            doc={"base": {"repo": {"full_name": GH.OWN_REPO}}})))
+        check("not knowing whose code it is is not a pass",
+              bool(why(code, repo="someone/else", marker=500)))
         check("another project is not held back",
               why([{"filename": "CLAUDE.md"}], repo="someone/else") == "")
     finally:

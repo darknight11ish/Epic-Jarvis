@@ -76,6 +76,9 @@ env:
 jobs:
   build:
     runs-on: windows-latest
+    # The signing keys live in the `signing` environment, which only main may
+    # use (keystore/README.md). Anywhere else asks for one that holds no keys.
+    environment: ${{ github.ref == 'refs/heads/main' && 'signing' || 'unsigned' }}
     # The build, then the wait for CI's checks.
     timeout-minutes: 180
     permissions:
@@ -300,9 +303,8 @@ jobs:
             --out dist/latest.json
           cat dist/latest.json
 
-      # Rolling, like the phone's client-latest: the old release is removed
-      # and this one takes its tag. For the few seconds in between, a check
-      # from the app reads "no releases published yet" and tries again later.
+      # Rolling, like the phone's client-latest. The previous build stays
+      # downloadable until the new one is fully up (scripts/publish-release.sh).
       - name: Publish to the desktop-latest release
         id: publish
         if: steps.plan.outputs.publish == 'true'
@@ -324,13 +326,8 @@ jobs:
             "First time, or your copy says updates are not set up: download \`jarvis-desktop_${VERSION}_x64-setup.exe\` below and run it once." \
             "" \
             "Every installer here is signed; the app refuses a download whose signature does not match the key it was built with. This tag is rolling.")
-          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes 2>/dev/null || true
-          gh release create "$TAG" dist/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
-            --title "Jarvis Desktop - latest ($VERSION)" \
-            --notes "$notes" \
-            --latest=false
+          TITLE="Jarvis Desktop - latest ($VERSION)" NOTES="$notes" DIST=dist \
+            bash scripts/publish-release.sh
           echo "Published: $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url --jq .url)"
 
       - name: Explain a failed publish

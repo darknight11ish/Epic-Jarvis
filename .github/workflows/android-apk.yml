@@ -50,6 +50,9 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # The signing keys live in the `signing` environment, which only main may
+    # use (keystore/README.md). Anywhere else asks for one that holds no keys.
+    environment: ${{ github.ref == 'refs/heads/main' && 'signing' || 'unsigned' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,13 +70,24 @@ jobs:
           KEY: ${{ secrets.DEBUG_KEYSTORE_B64 }}
         run: |
           if [ -z "$KEY" ]; then
-            echo "::error::The DEBUG_KEYSTORE_B64 secret is missing. Stopping on purpose:"
-            echo "::error::build.gradle.kts guards the keystore on exists(), so the build"
-            echo "::error::would NOT fail - it would sign with a throwaway key, and"
-            echo "::error::adb install -r over the copy on the phone would then fail with"
-            echo "::error::INSTALL_FAILED_UPDATE_INCOMPATIBLE, forcing an uninstall that"
-            echo "::error::wipes the pairing secret."
-            exit 1
+            if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+              echo "::error::The DEBUG_KEYSTORE_B64 secret is missing. Stopping on purpose:"
+              echo "::error::build.gradle.kts guards the keystore on exists(), so the build"
+              echo "::error::would NOT fail - it would sign with a throwaway key, and"
+              echo "::error::adb install -r over the copy on the phone would then fail with"
+              echo "::error::INSTALL_FAILED_UPDATE_INCOMPATIBLE, forcing an uninstall that"
+              echo "::error::wipes the pairing secret."
+              exit 1
+            fi
+            # Not main, so the real key is not handed out. This APK is built
+            # and tested, never published, and will not install over the
+            # app on the phone.
+            mkdir -p keystore
+            keytool -genkeypair -keystore keystore/debug.keystore -storepass android \
+              -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 \
+              -validity 30 -dname "CN=Throwaway,O=Atlas CI"
+            echo "::notice::Signed with a throwaway key: this APK cannot update the phone app."
+            exit 0
           fi
           mkdir -p keystore
           printf '%s' "$KEY" | base64 -d > keystore/debug.keystore

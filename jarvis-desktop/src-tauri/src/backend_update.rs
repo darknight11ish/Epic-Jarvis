@@ -1333,12 +1333,17 @@ pub struct ReleasePin {
     pub commit: String,
     /// The release's version, `0.2.<n>`.
     pub version: String,
+    /// The release's minisign signed source record (`source_signature` in
+    /// `latest.json`), when the caller verified it. Passed to the tool so an
+    /// inherited `JARVIS_UPDATE_RELEASE_COMMIT` can never skip the check.
+    pub source_signature: Option<String>,
 }
 
 /// Environment variables, not options, for the reason `model_windows` uses one:
 /// an older tool ignores a variable it does not know, and refuses an option.
 pub const RELEASE_COMMIT_ENV: &str = "JARVIS_UPDATE_RELEASE_COMMIT";
 pub const RELEASE_VERSION_ENV: &str = "JARVIS_UPDATE_RELEASE_VERSION";
+pub const RELEASE_SIGNATURE_ENV: &str = "JARVIS_UPDATE_RELEASE_SOURCE_SIGNATURE";
 
 impl ReleasePin {
     /// `None` unless there is a real commit and a version: a guess is never
@@ -1353,7 +1358,18 @@ impl ReleasePin {
         Some(Self {
             commit,
             version: version.to_string(),
+            source_signature: None,
         })
+    }
+
+    /// Attach the release's signed source record that the caller already
+    /// verified. An empty value is dropped, never passed on as a signature.
+    pub fn with_signature(mut self, signature: Option<&str>) -> Self {
+        self.source_signature = signature
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string);
+        self
     }
 }
 
@@ -2148,11 +2164,15 @@ fn run_script(
         // never steer an update.
         command
             .env_remove(RELEASE_COMMIT_ENV)
-            .env_remove(RELEASE_VERSION_ENV);
+            .env_remove(RELEASE_VERSION_ENV)
+            .env_remove(RELEASE_SIGNATURE_ENV);
         if let Some(pin) = pin {
             command
                 .env(RELEASE_COMMIT_ENV, &pin.commit)
                 .env(RELEASE_VERSION_ENV, &pin.version);
+            if let Some(signature) = &pin.source_signature {
+                command.env(RELEASE_SIGNATURE_ENV, signature);
+            }
         }
         // Whether the two model servers' windows show (2026-12-14). An
         // ENVIRONMENT variable, not an option: a program folder whose tool is
@@ -4110,6 +4130,19 @@ mod tests {
         let pin = super::ReleasePin::new(Some(" F64B109D7 "), "0.2.1068").expect("a pin");
         assert_eq!(pin.commit, "f64b109d7");
         assert_eq!(pin.version, "0.2.1068");
+        assert_eq!(pin.source_signature, None);
+        let signed = super::ReleasePin::new(Some("f64b109d7"), "0.2.1068")
+            .expect("a pin")
+            .with_signature(Some(" dGVzdA== "));
+        assert_eq!(signed.source_signature.as_deref(), Some("dGVzdA=="));
+        let blank = super::ReleasePin::new(Some("f64b109d7"), "0.2.1068")
+            .expect("a pin")
+            .with_signature(Some("  "));
+        assert_eq!(blank.source_signature, None);
+        assert_eq!(
+            super::RELEASE_SIGNATURE_ENV,
+            "JARVIS_UPDATE_RELEASE_SOURCE_SIGNATURE"
+        );
         for (commit, version) in [
             (None, "0.2.1"),
             (Some("main"), "0.2.1"),

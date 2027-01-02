@@ -600,7 +600,7 @@ def t_a_removed_device_or_no_approval_key():
 
 
 def t_the_shared_key_is_the_first_pairing_only():
-    """The old shared key, and the two ways it stops (2026-10-05).
+    """The old shared key, and the ways it stops (2026-10-05, 2027-01-01).
 
     Since a device of its own can approve risky cards (this file's own
     subject), the shared key - which cannot be removed on its own - is a
@@ -621,14 +621,12 @@ def t_the_shared_key_is_the_first_pairing_only():
     h._send(401, {"error": "bad or missing X-Jarvis-Token"})
     check("... with key: shared_first_pair_only",
           h.sent[-1][1].get("key") == "shared_first_pair_only", h.sent)
-    # With every device removed the window is open again - which is also what
-    # keeps this rule from ever locking the owner out of a PC where the QR
-    # card cannot be approved at all (no Windows Hello).
+    # Removing a device retires the shared key (2027-01-01), so the device just
+    # removed cannot walk back in on it. Bringing it back is a card on this PC.
     D.remove({"id": dev}, you="pc")
     h = T.FakeHandler(token=T.SHARED, peer=MESH)
-    check("with no device of its own, the shared key is allowed (the first pairing)",
-          ok(h) is True and h._jarvis_device == "shared")
-    check("... so approve_check leaves it alone", approve(None, row, device=h._jarvis_device) is None)
+    check("after a removal the shared key stays refused from another device",
+          ok(h) is False)
     D.shared({"retired": True}, you="pc", here=True)
     check("after Retire the shared key is refused from another device before any approval",
           ok(T.FakeHandler(token=T.SHARED, peer=MESH)) is False)

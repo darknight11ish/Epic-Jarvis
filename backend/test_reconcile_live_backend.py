@@ -441,6 +441,10 @@ MINI_HUD += (
 )
 
 
+# no-key-refuse (2027-01-01): the anchor its block goes before.
+MINI_HUD += "\n\ndef main() -> None:\n    pass\n"
+
+
 #: Ruling 5.1's five literal deltas, in DELTA_TABLE order.
 PHONE_LISTENER_DELTAS = ("hud-phone-listener.patch",
                          "hud-phone-listener-route.patch",

@@ -238,6 +238,10 @@ Then, on github.com:
    `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Secret: the password from step 1.
    Click **Add secret**.
 
+**Put these two in the `signing` environment, not in repository secrets**
+(Settings → Environments → `signing` → limit it to the `main` branch → add the
+secrets there). Repository secrets work too, but every branch can read them.
+
 Nobody, including you, can read a secret back after saving it; GitHub
 only hands it to the workflow while it builds.
 

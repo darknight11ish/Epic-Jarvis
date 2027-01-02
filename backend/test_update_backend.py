@@ -63,10 +63,13 @@ route detection did not exist. The checks are written so each names what broke
 rather than only reporting a count.
 
 Nothing here touches the owner's backend folder, starts a patch run, or reads
-`~/.openjarvis`. Runs anywhere: standard library only.
+`~/.openjarvis`. Runs anywhere: standard library plus the backend's own
+`cryptography` package, which the source-signature fixtures and the tool's
+verifier both use.
 """
 from __future__ import annotations
 
+import base64
 import json
 import hashlib
 import io
@@ -170,7 +173,7 @@ def _make_root() -> Path:
 
 
 @contextmanager
-def _no_pin(repo, *, ref=None, say=print, installed=""):
+def _no_pin(repo, *, ref=None, say=print, installed="", managed=False):
     """`deploy_source`'s answer for a fixture that is NOT a git checkout.
 
     The Q5 pin (2026-11-27) resolves a commit before anything runs, and every
@@ -4602,6 +4605,111 @@ def _with_published(answer):
         U.read_published_release = before
 
 
+#: The phone route's throwaway source-signature test vector (also in
+#: `test_phone_authorized_update.py` and `release_source.rs`). It was made with
+#: a test key, never the real updater key; it lets the tool's verifier be
+#: checked against a signature it did not make.
+SOURCE_TEST_PUB = (
+    "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IHRlc3QKUldSQlZFeEJVMVJUVkFP"
+    "aEI3L3p6aEMrSFhEZEdPZEx3SmxuNU5Zd202VU5YeDNjaG1RU1ZURzQK")
+SOURCE_TEST_SIG = (
+    "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQlZFeEJV"
+    "MVJUVkxIOFg5Y3hqYmhjRTNrOHNJbkNiRVRRVDc2THRsK1VacVdrcTIyNk1BSWQ1Z2wyUGRFbktxVHVO"
+    "eGM5RGxGWTlHMWYyMUIzZndKSXZXR2MxR0l1VXc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDox"
+    "Nzk4NjAwMDAwCWZpbGU6c291cmNlLnR4dApLTzZZazd0cW1HOEJUWEtBbDYwQ1Jrd3YzS0hGazZFb1JB"
+    "MFBrdllDYlJiaFJHSXR4bVErU1ZialdwNlB2dDFVK05ZUmthdHNWTmVaZHhoVmtkMldCQT09Cg==")
+SOURCE_TEST_COMMIT = "0123456789abcdef0123456789abcdef01234567"
+
+
+def _source_key():
+    """(private_key, key_id, published-key-file base64) for a throwaway key.
+
+    Made fresh for these tests every run, so no real key is ever committed and
+    no fixed private key is shared with anything.
+    """
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    key = Ed25519PrivateKey.generate()
+    raw = key.public_key().public_bytes(serialization.Encoding.Raw,
+                                        serialization.PublicFormat.Raw)
+    key_id = b"ATTEST01"
+    blob = b"Ed" + key_id + raw
+    text = ("untrusted comment: minisign public key: test\n"
+            + base64.b64encode(blob).decode() + "\n")
+    return key, key_id, base64.b64encode(text.encode()).decode()
+
+
+def _sign_source(key, key_id, version, commit):
+    """A minisign `Ed` signature over the release's signed source text."""
+    signature = key.sign(U._signed_source_text(version, commit))
+    signed = b"Ed" + key_id + signature
+    trusted = "timestamp:1798600000\tfile:source.txt"
+    # Minisign's trusted-comment signature covers the 64-byte signature bytes
+    # (without the "Ed" + key-id prefix) followed by the comment text.
+    global_sig = key.sign(signature + trusted.encode())
+    text = ("untrusted comment: signature from test secret key\n"
+            + base64.b64encode(signed).decode() + "\n"
+            + "trusted comment: " + trusted + "\n"
+            + base64.b64encode(global_sig).decode() + "\n")
+    return base64.b64encode(text.encode()).decode()
+
+
+def _manifest(version, commit, signature):
+    return {"version": version, "commit": commit, "source_signature": signature}
+
+
+@contextmanager
+def _with_source_pubkey(pubkey):
+    """Make the tool trust a throwaway test key for the length of the block."""
+    before = U.RELEASE_PUBKEY
+    U.RELEASE_PUBKEY = pubkey
+    try:
+        yield
+    finally:
+        U.RELEASE_PUBKEY = before
+
+
+@contextmanager
+def _with_feed(manifest):
+    """Make the REAL `read_published_release` read `manifest`, with no network.
+
+    Pass an exception instance instead of a dict to make the feed unreadable.
+    """
+    before = (U.updater_endpoint, U._open_json)
+    U.updater_endpoint = (lambda repo:
+                          "https://example.invalid/desktop-latest/latest.json")
+    if isinstance(manifest, BaseException):
+        def opener(url):
+            raise manifest
+    else:
+        opener = lambda url: dict(manifest)
+    U._open_json = opener
+    try:
+        yield
+    finally:
+        U.updater_endpoint, U._open_json = before
+
+
+@contextmanager
+def _with_env_pin(commit=None, version=None, signature=None):
+    """Set (or clear, with None) the three parent-pin variables for a block."""
+    keys = (U.RELEASE_COMMIT_ENV, U.RELEASE_VERSION_ENV, U.RELEASE_SIGNATURE_ENV)
+    before = {key: os.environ.get(key) for key in keys}
+    try:
+        for key, value in zip(keys, (commit, version, signature)):
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        yield
+    finally:
+        for key, value in before.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
 def _worktrees(repo: Path) -> list:
     """The repository's worktree paths, as Paths.
 
@@ -4625,35 +4733,92 @@ def _only_worktree(repo: Path) -> bool:
 
 
 def t_the_release_the_app_chose_wins_over_a_newer_published_one():
-    """2026-12-27: a release published mid-update left the halves apart."""
+    """2026-12-27: a release published mid-update left the halves apart.
+
+    Since 2026-12-30 that pin is not trusted on its own: the signed source
+    record the parent verified is checked here again, and a pin without one has
+    to name the release this tool's own manifest verification proves.
+    """
     root = _make_root()
     fixture = _pin_repo(root)
     repo = fixture["repo"]
     chosen, newer = fixture["head"], fixture["origin"]
-    before = {k: os.environ.get(k) for k in ("JARVIS_UPDATE_RELEASE_COMMIT",
-                                             "JARVIS_UPDATE_RELEASE_VERSION")}
-    try:
-        os.environ["JARVIS_UPDATE_RELEASE_COMMIT"] = chosen
-        os.environ["JARVIS_UPDATE_RELEASE_VERSION"] = "0.2.1067"
-        with _with_published({"version": "0.2.1068", "commit": newer, "why": ""}):
+    key, key_id, pubkey = _source_key()
+    chosen_sig = _sign_source(key, key_id, "0.2.1067", chosen)
+    newer_manifest = _manifest("0.2.1068", newer,
+                               _sign_source(key, key_id, "0.2.1068", newer))
+    with _with_source_pubkey(pubkey), _with_feed(newer_manifest):
+        with _with_env_pin(chosen, "0.2.1067", chosen_sig):
             got = U.resolve_deploy_commit(repo)
-        check("the app's release is deployed, not the one published since",
+        check("the app's signed release is deployed, not the one published since",
               got["commit"] == chosen and got.get("release_version") == "0.2.1067",
               got)
-        os.environ["JARVIS_UPDATE_RELEASE_COMMIT"] = "not a commit"
-        with _with_published({"version": "0.2.1068", "commit": newer, "why": ""}):
+        with _with_env_pin("not a commit", "9.9.9", None):
             got = U.resolve_deploy_commit(repo)
         check("a value that is not a commit is ignored and the feed is read",
               got["commit"] == newer, got)
-    finally:
-        for key, value in before.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
+        with _with_env_pin(chosen, "0.2.1067", "bm90IGEgc2lnbmF0dXJl"):
+            got = U.resolve_deploy_commit(repo)
+        check("a pin whose signed record does not verify is refused, not ignored",
+              got["commit"] == "" and got.get("refuse") is True, got)
+        with _with_env_pin(chosen, "0.2.1067", None):
+            got = U.resolve_deploy_commit(repo)
+        check("an unsigned pin that does not match the verified manifest is refused",
+              got["commit"] == "" and got.get("refuse") is True, got)
+        with _with_env_pin(newer[:12], "0.2.1068", None):
+            got = U.resolve_deploy_commit(repo)
+        check("the installed app's real 12-character unsigned pin matches the "
+              "verified manifest's full commit by prefix",
+              got["commit"] == newer and got.get("release_version") == "0.2.1068",
+              got)
+        with _with_env_pin(newer[:12], "0.2.1067", None):
+            got = U.resolve_deploy_commit(repo)
+        check("... a short pin with the wrong version is still refused",
+              got["commit"] == "" and got.get("refuse") is True, got)
 
 
-def t_the_app_deploys_origin_main_not_the_checkout_s_head():
+def t_the_installs_own_short_pin_still_updates_to_the_signed_release():
+    """The app's build commit is 12 characters (`build.rs` uses `--short=12`).
+
+    `this_build_pin` is therefore an unsigned 12-character pin. It must still
+    update when it matches the verified manifest's full signed commit; before
+    this test the code required all 40 characters and refused the app's own
+    "Update everything" when nothing was newer.
+    """
+    root = _make_root()
+    fixture = _pin_repo(root)
+    repo, backend = fixture["repo"], fixture["backend"]
+    key, key_id, pubkey = _source_key()
+    version = "0.2.519"
+    manifest = _manifest(
+        version, fixture["origin"],
+        _sign_source(key, key_id, version, fixture["origin"]))
+    seen, said = {}, []
+    fake = FakeRun(_refusal_then_suites(repo, backend))
+    with (_with_source_pubkey(pubkey), _with_feed(manifest),
+          _with_env_pin(fixture["origin"][:12], version, None)):
+        code = U.update(repo, backend, "responsive", run=fake, say=said.append,
+                        clock=lambda: 0.0, timings_path=root / "timings.json",
+                        deploy=_pin_deploy(backend, seen), full_proof=True)
+    check("the installed app's 12-character pin updates to the manifest's full "
+          "signed commit",
+          code == 0 and seen.get("sha") == fixture["origin"],
+          (code, seen.get("sha"), fixture["origin"]))
+    check("... and the PIN line names the signed release",
+          any(line.startswith("PIN  the published desktop release 0.2.519")
+              for line in said),
+          [line for line in said if line.startswith("PIN")])
+    check("... and its throwaway copy is gone when the run ends",
+          _only_worktree(repo), _worktrees(repo))
+
+
+def t_a_deploy_managed_install_without_a_signed_release_refuses_origin_main():
+    """Audit H-1: a deploy-managed install must not fall back to origin/main.
+
+    Before the follow-up it deployed origin/main whenever the manifest named
+    no commit. That is an unsigned code choice, so a deploy-managed install
+    now refuses; a newer origin/main is not a fallback.
+    """
     root = _make_root()
     fixture = _pin_repo(root)
     repo, backend = fixture["repo"], fixture["backend"]
@@ -4665,32 +4830,23 @@ def t_the_app_deploys_origin_main_not_the_checkout_s_head():
                         clock=lambda: 0.0, timings_path=root / "timings.json",
                         deploy=_pin_deploy(backend, seen), full_proof=True)
     tail = "\n".join(said)
-    check("the checkout really is one commit behind origin/main (the fixture)",
+    check("the fixture really has a newer origin/main to fall back to",
           fixture["head"] != fixture["origin"]
-          and _pin_git(repo, "rev-parse", "HEAD") == fixture["head"]
           and _pin_git(repo, "rev-parse", "origin/main") == fixture["origin"],
           fixture["head"])
-    check("the app-triggered update deploys origin/main's commit, NOT the "
-          "checkout's HEAD",
-          code == 0 and seen.get("sha") == fixture["origin"],
-          (code, seen.get("sha"), fixture["origin"], fixture["head"]))
-    check("... from a clean DETACHED copy (no branch of the owner's is moved)",
-          seen.get("head_ref") == "HEAD" and seen.get("status") == "",
-          (seen.get("head_ref"), seen.get("status")))
-    check("... carrying that commit's bytes, not the checkout's",
-          seen.get("base") == NEW["one.py"], seen.get("base"))
-    check("... and the run says so: the PIN line names the commit and that it is "
-          "not this folder's HEAD",
-          any(line.startswith("PIN  ") and fixture["origin"][:12] in line
-              and "not from this folder's own HEAD" in line for line in said),
-          [line for line in said if line.startswith("PIN")])
-    check("... the run finished and proved the live files against the PINNED "
-          "tree (the checkout's base holds the other bytes)",
-          code == 0 and "ALL DONE" in tail, (code, said[-6:]))
-    suites = [cmd for cmd in fake.calls if not _is_patcher(cmd)]
-    check("... and the proof ran the PINNED tree's suites, not the checkout's",
-          bool(suites) and str(repo) not in suites[0][2],
-          suites[0][:3] if suites else [])
+    check("a deploy-managed install with no signed release commit REFUSES "
+          "rather than deploying origin/main",
+          code == 1 and seen == {} and "REFUSED" in tail,
+          (code, seen, said[-6:]))
+    check("... and the sentence states the deploy-managed rule and that "
+          "origin/main and the folder were NOT deployed",
+          "deploy-managed" in tail and "signed commit" in tail
+          and "origin/main and the manifest's own commit were NOT deployed "
+              "in its place" in tail,
+          said[-8:])
+    check("... no patch stack, suite or throwaway copy ran",
+          fake.calls == [] and _only_worktree(repo),
+          (fake.calls[:2], _worktrees(repo)))
     check("the owner's checkout is untouched: same HEAD, same bytes, no new "
           "branch, nothing uncommitted",
           _pin_git(repo, "rev-parse", "HEAD") == fixture["head"]
@@ -4699,8 +4855,6 @@ def t_the_app_deploys_origin_main_not_the_checkout_s_head():
           and (repo / "jarvis-backend" / "one.py").read_bytes() == OLD["one.py"],
           (_pin_git(repo, "rev-parse", "HEAD"),
            _pin_git(repo, "status", "--porcelain")))
-    check("... and the throwaway copy is GONE when the run ends",
-          _only_worktree(repo), _worktrees(repo))
 
 
 def t_a_manual_ref_head_still_deploys_the_commit_head_names():
@@ -4822,11 +4976,15 @@ def t_a_pin_that_cannot_be_made_refuses_instead_of_deploying_the_checkout():
     check("a deploy-managed install with nothing to pin REFUSES instead of "
           "deploying the checkout", code == 1 and deploys == [],
           (code, deploys, said[-4:]))
-    check("... the sentence names what could not be read (the release AND the fetch)",
-          "REFUSED" in tail and "published release could not be read" in tail
-          and "origin/main could not be read" in tail, said[-6:])
-    check("... and it says in so many words that the folder was NOT deployed in "
-          "its place", "was NOT deployed in its place" in tail, said[-6:])
+    check("... the sentence names the deploy-managed rule and the unreadable "
+          "release",
+          "REFUSED" in tail and "deploy-managed" in tail
+          and "signed commit" in tail
+          and "published release could not be read" in tail, said[-6:])
+    check("... and it says in so many words that origin/main and the folder "
+          "were NOT deployed in its place",
+          "origin/main and the manifest's own commit were NOT deployed in its "
+          "place" in tail, said[-6:])
     check("... nothing was written and no new version is claimed",
           (backend / "VERSION").read_text(encoding="utf-8") == "0.2.518"
           and (backend / "one.py").read_bytes() == OLD["one.py"],
@@ -4845,8 +5003,8 @@ def t_a_failed_deploy_still_removes_the_throwaway_copy():
     repo, backend = fixture["repo"], fixture["backend"]
     seen, said = {}, []
     fake = FakeRun(_refusal_then_suites(repo, backend))
-    with _with_published({"version": "", "commit": "",
-                          "why": "not recorded (this test)"}):
+    with _with_published({"version": "0.2.519", "commit": fixture["origin"],
+                          "why": ""}):
         code = U.update(repo, backend, "responsive", run=fake, say=said.append,
                         clock=lambda: 0.0, timings_path=root / "timings.json",
                         deploy=_pin_deploy(backend, seen, refuse=True),
@@ -4915,6 +5073,186 @@ def t_a_patch_only_install_says_it_could_not_pin_and_still_works():
           any(line.startswith("NOTE  this program folder is not a git checkout")
               for line in said),
           [line for line in said if line.startswith("NOTE")])
+
+
+def t_a_tampered_release_record_is_refused_before_any_deploy_or_suite():
+    """Audit H-1 (2026-12-30): the manifest's commit is signed, and an old valid
+    signature must not vouch for a different commit.
+
+    Every case drives the REAL `read_published_release` (through the network
+    seam) and the REAL `update` flow with a fake runner and a deploy that
+    records any call. If the verification were removed, the manifest's commit
+    would be checked out and handed to the fake deploy, and these checks fail.
+    """
+    root = _make_root()
+    fixture = _pin_repo(root)
+    repo, backend = fixture["repo"], fixture["backend"]
+    key, key_id, pubkey = _source_key()
+    other_key, other_id, _other_pub = _source_key()
+    version = "0.2.519"
+    good_sig = _sign_source(key, key_id, version, fixture["origin"])
+    good = _manifest(version, fixture["origin"], good_sig)
+    cases = [
+        ("the commit was changed after signing",
+         dict(good, commit=fixture["head"])),
+        ("the version was changed after signing",
+         dict(good, version="0.2.520")),
+        ("the signature is missing",
+         {"version": version, "commit": fixture["origin"]}),
+        ("the signature is junk", dict(good, source_signature="bm90IGEgc2lnbmF0dXJl")),
+        ("the signature was made with another key",
+         _manifest(version, fixture["origin"],
+                   _sign_source(other_key, other_id, version, fixture["origin"]))),
+        ("the commit is only a short sha",
+         dict(good, commit=fixture["origin"][:12])),
+    ]
+    for label, manifest in cases:
+        seen, said = {}, []
+        fake = FakeRun(_refusal_then_suites(repo, backend))
+        with _with_source_pubkey(pubkey), _with_feed(manifest), _with_env_pin():
+            code = U.update(repo, backend, "responsive", run=fake,
+                            say=said.append, clock=lambda: 0.0,
+                            timings_path=root / "timings.json",
+                            deploy=_pin_deploy(backend, seen), full_proof=True)
+        tail = "\n".join(said)
+        check(f"{label}: refused, and the update fails honestly",
+              code == 1 and "REFUSED" in tail and "ALL DONE" not in tail,
+              (code, said[-8:]))
+        check(f"... {label}: no deploy, suite, patcher or worktree was made",
+              fake.calls == [] and seen == {} and _only_worktree(repo),
+              (fake.calls[:2], seen, _worktrees(repo)))
+        check(f"... {label}: the live files are untouched",
+              (backend / "one.py").read_bytes() == OLD["one.py"]
+              and (backend / "VERSION").read_text(encoding="utf-8") == "0.2.518",
+              (backend / "VERSION").read_text(encoding="utf-8"))
+
+
+def t_a_signed_manifest_commit_still_updates():
+    """The other half of H-1: refusing bad records must not break a real one."""
+    root = _make_root()
+    fixture = _pin_repo(root)
+    repo, backend = fixture["repo"], fixture["backend"]
+    key, key_id, pubkey = _source_key()
+    version = "0.2.519"
+    manifest = _manifest(version, fixture["origin"],
+                         _sign_source(key, key_id, version, fixture["origin"]))
+    seen, said = {}, []
+    fake = FakeRun(_refusal_then_suites(repo, backend))
+    with _with_source_pubkey(pubkey), _with_feed(manifest), _with_env_pin():
+        code = U.update(repo, backend, "responsive", run=fake, say=said.append,
+                        clock=lambda: 0.0, timings_path=root / "timings.json",
+                        deploy=_pin_deploy(backend, seen), full_proof=True)
+    check("a manifest whose source signature verifies still updates",
+          code == 0 and seen.get("sha") == fixture["origin"],
+          (code, seen.get("sha"), fixture["origin"]))
+    check("... and the PIN line names the signed release",
+          any(line.startswith("PIN  the published desktop release 0.2.519")
+              for line in said), [line for line in said if line.startswith("PIN")])
+    check("... and the throwaway copy is gone when the run ends",
+          _only_worktree(repo), _worktrees(repo))
+
+
+def t_an_environment_pin_cannot_choose_a_commit_the_signature_does_not_prove():
+    """Audit H-1: JARVIS_UPDATE_RELEASE_COMMIT is a hint, never a bypass.
+
+    Without the signed record the parent passes, the pin must name the exact
+    release the tool's own manifest verification proves. A forged or inherited
+    value, and a pin whose signed record is junk, are refused before any deploy.
+    """
+    root = _make_root()
+    fixture = _pin_repo(root)
+    repo, backend = fixture["repo"], fixture["backend"]
+    key, key_id, pubkey = _source_key()
+    version = "0.2.519"
+    # The real manifest proves `head`; the environment names `origin` instead.
+    manifest = _manifest(version, fixture["head"],
+                         _sign_source(key, key_id, version, fixture["head"]))
+    for label, pin_sig in (("no signed record", None),
+                           ("a junk signed record", "bm90IGEgc2lnbmF0dXJl")):
+        seen, said = {}, []
+        fake = FakeRun(_refusal_then_suites(repo, backend))
+        with (_with_source_pubkey(pubkey), _with_feed(manifest),
+              _with_env_pin(fixture["origin"], version, pin_sig)):
+            code = U.update(repo, backend, "responsive", run=fake,
+                            say=said.append, clock=lambda: 0.0,
+                            timings_path=root / "timings.json",
+                            deploy=_pin_deploy(backend, seen), full_proof=True)
+        tail = "\n".join(said)
+        check(f"an environment pin with {label} cannot choose another commit",
+              code == 1 and seen == {} and fake.calls == []
+              and "REFUSED" in tail and _only_worktree(repo),
+              (code, fake.calls[:2], seen, said[-8:]))
+
+    # The same pin WITH the signed record the app verified is accepted, even
+    # though a newer manifest (for `head`) is published: the app's release wins.
+    newer = _manifest("0.2.520", fixture["origin"],
+                      _sign_source(key, key_id, "0.2.520", fixture["origin"]))
+    signed_pin = _sign_source(key, key_id, "0.2.520", fixture["origin"])
+    seen, said = {}, []
+    fake = FakeRun(_refusal_then_suites(repo, backend))
+    with (_with_source_pubkey(pubkey), _with_feed(newer),
+          _with_env_pin(fixture["origin"], "0.2.520", signed_pin)):
+        code = U.update(repo, backend, "responsive", run=fake, say=said.append,
+                        clock=lambda: 0.0, timings_path=root / "timings.json",
+                        deploy=_pin_deploy(backend, seen), full_proof=True)
+    check("a pin carrying the signed record the app verified still deploys it",
+          code == 0 and seen.get("sha") == fixture["origin"],
+          (code, seen.get("sha"), fixture["origin"], said[-6:]))
+
+
+def t_a_developer_ref_is_still_the_documented_escape():
+    """`--ref` is the developer checkout path and still works with a bad
+    manifest: it is named by hand, never by the release or the environment."""
+    root = _make_root()
+    fixture = _pin_repo(root)
+    repo, backend = fixture["repo"], fixture["backend"]
+    key, key_id, pubkey = _source_key()
+    bad = _manifest("0.2.519", fixture["origin"], "bm90IGEgc2lnbmF0dXJl")
+    seen, said = {}, []
+    fake = FakeRun(_refusal_then_suites(repo, backend))
+    with _with_source_pubkey(pubkey), _with_feed(bad), _with_env_pin():
+        code = U.update(repo, backend, "responsive", run=fake, say=said.append,
+                        clock=lambda: 0.0, timings_path=root / "timings.json",
+                        deploy=_pin_deploy(backend, seen), full_proof=True,
+                        ref="HEAD")
+    check("a developer's --ref HEAD still deploys HEAD despite a bad release "
+          "signature", code == 0 and seen.get("sha") == fixture["head"],
+          (code, seen.get("sha"), fixture["head"], said[-6:]))
+    check("... and the PIN line names the override",
+          any(line.startswith("PIN  --ref HEAD") for line in said),
+          [line for line in said if line.startswith("PIN")])
+
+
+def t_the_source_record_key_and_signed_text_are_the_app_s_and_the_phone_s():
+    """The manual updater must not drift from the app's and phone's trust anchor."""
+    import jarvis_update as phone
+    conf = json.loads((HERE.parent / "jarvis-desktop" / "src-tauri"
+                       / "tauri.conf.json").read_text(encoding="utf-8"))
+    check("the tool's pinned key is the app's own update key",
+          U.RELEASE_PUBKEY == conf["plugins"]["updater"]["pubkey"],
+          U.RELEASE_PUBKEY[:24])
+    check("... and the phone route's copy of it",
+          U.RELEASE_PUBKEY == phone.RELEASE_PUBKEY, phone.RELEASE_PUBKEY[:24])
+    version, commit = "0.2.900", SOURCE_TEST_COMMIT
+    text = f"atlas-source-v1\nversion={version}\ncommit={commit}\n".encode()
+    check("the signed text is the one CI signs, byte for byte",
+          U._signed_source_text(version, commit) == text
+          and phone._signed_source_text(version, commit) == text)
+    manifest = _manifest(version, commit, SOURCE_TEST_SIG)
+    check("the phone's throwaway signed vector verifies in the tool",
+          U.verified_source_commit(manifest, pubkey=SOURCE_TEST_PUB) == commit)
+    check("... and the phone's verifier accepts the same vector",
+          phone.verified_commit(manifest, pubkey=SOURCE_TEST_PUB) == commit)
+    for name, change in (("a different version", {"version": "0.2.901"}),
+                         ("a different commit", {"commit": "1" + commit[1:]}),
+                         ("no signature", {"source_signature": ""}),
+                         ("junk signature",
+                          {"source_signature": "bm90IGEgc2lnbmF0dXJl"})):
+        check(f"the shared vector refuses {name}",
+              U.verified_source_commit(dict(manifest, **change),
+                                       pubkey=SOURCE_TEST_PUB) == "", name)
+    check("the test key is not the real one",
+          U.verified_source_commit(manifest) == "")
 
 
 def t_the_cleanup_refuses_any_path_outside_the_temporary_folder():
@@ -5003,27 +5341,60 @@ def t_the_release_feed_is_the_app_s_own_and_its_commit_is_never_invented():
           == "https://example.invalid/desktop-latest/latest.json",
           U.updater_endpoint(repo))
     asked = {}
+    key, key_id, pubkey = _source_key()
+    commit = "17a92e5f" + "a" * 32
+    version = "0.2.519"
+    signed = _manifest(version, commit,
+                       _sign_source(key, key_id, version, commit))
 
     def opener(url):
         asked["url"] = url
-        return {"version": "0.2.519", "commit": "17A92E5F" + "a" * 32}
+        return dict(signed)
 
-    got = U.read_published_release(repo, opener=opener)
-    check("the manifest's commit is read and lower-cased",
-          got["commit"] == ("17a92e5f" + "a" * 32) and got["why"] == "", got)
+    got = U.read_published_release(repo, opener=opener, pubkey=pubkey)
+    check("the manifest's signed commit is read and verified",
+          got["commit"] == commit and got["why"] == ""
+          and got.get("refuse") is False, got)
     check("... and the request went to the one URL the app itself reads",
           asked.get("url", "").endswith("/desktop-latest/latest.json"), asked)
-    got = U.read_published_release(repo, opener=lambda url: {"version": "0.2.519"})
-    check("a manifest with no commit says 'not recorded' and invents nothing",
-          got["commit"] == "" and "not recorded" in got["why"], got)
     got = U.read_published_release(
-        repo, opener=lambda url: {"version": "0.2.519", "commit": "not-a-commit"})
+        repo, opener=lambda url: dict(signed, commit=commit.upper()), pubkey=pubkey)
+    check("a commit that is not lowercase hex is refused, as the app refuses it",
+          got["commit"] == "" and got.get("refuse") is True, got)
+    got = U.read_published_release(
+        repo, opener=lambda url: dict(signed, commit="a" * 40), pubkey=pubkey)
+    check("a tampered commit with the old valid signature is refused",
+          got["commit"] == "" and got.get("refuse") is True
+          and "does not check out" in got["why"], got)
+    got = U.read_published_release(
+        repo, opener=lambda url: {"version": version, "commit": commit},
+        pubkey=pubkey)
+    check("a commit with no signed record is refused",
+          got["commit"] == "" and got.get("refuse") is True
+          and "no signed record" in got["why"], got)
+    got = U.read_published_release(
+        repo, opener=lambda url: {"version": version}, pubkey=pubkey)
+    check("a manifest with no commit (the older writer) says 'not recorded' "
+          "and invents nothing", got["commit"] == ""
+          and got.get("refuse") is False and "not recorded" in got["why"], got)
+    got = U.read_published_release(
+        repo, opener=lambda url: {"version": version, "commit": "not-a-commit"},
+        pubkey=pubkey)
     check("a commit that is not a hex sha is refused, not resolved",
-          got["commit"] == "" and "not a hex sha" in got["why"], got)
+          got["commit"] == "" and got.get("refuse") is True
+          and "not a hex sha" in got["why"], got)
     got = U.read_published_release(
-        repo, opener=lambda url: (_ for _ in ()).throw(OSError("offline")))
+        repo, opener=lambda url: {"version": version,
+                                  "source_signature": signed["source_signature"]},
+        pubkey=pubkey)
+    check("a signature with no commit is refused, not read as 'not recorded'",
+          got["commit"] == "" and got.get("refuse") is True, got)
+    got = U.read_published_release(
+        repo, opener=lambda url: (_ for _ in ()).throw(OSError("offline")),
+        pubkey=pubkey)
     check("a feed that cannot be read is a plain sentence, never an exception",
-          got["commit"] == "" and "could not be read" in got["why"], got)
+          got["commit"] == "" and got.get("refuse") is False
+          and "could not be read" in got["why"], got)
     got = U.read_published_release(_make_repo(_make_root())[0],
                                    opener=lambda url: {"commit": "a" * 40})
     check("a checkout with no updater config asks nothing at all",

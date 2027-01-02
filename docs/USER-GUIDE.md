@@ -346,8 +346,8 @@ check.
 Nothing was done. Ask again when you are ready.
 
 **You lost your phone.**
-Remove it from your Tailscale or Meshnet first, then make a new pairing key.
-The steps are in [INSTALL.md](INSTALL.md), "If you lose your phone".
+On the PC: Settings → Devices → **Cut off a lost phone**. Then the other steps
+in [INSTALL.md](INSTALL.md), "If you lose your phone".
 
 **Before you share a log**, read it: Atlas removes passwords and keys from
 `backend.log`, but no filter catches everything, and `jarvis-desktop.log` is

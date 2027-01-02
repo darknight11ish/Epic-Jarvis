@@ -22331,7 +22331,7 @@ all, which reads as "no label" - never as a broken registry.
 
 | Route | Body | Answers |
 |---|---|---|
-| `POST /api/devices/remove` | `{"id": "d3f9a1c2e"}` and nothing else | **200** `{"ok": true, "id", "name", "was_this_device"}`, immediate, no card. **404** `{"reason": "no_such_device"}`; **400** `{"reason": "not_removable"}` for `"pc"`, `{"reason": "bad_request"}` for anything else (a list is refused - no "remove all"). Audit line `devices.removed` with the id only; a `devices` event. The removed device's open connections stop at their next write (the event stream's keepalive: about 10 s); a phone removing itself still gets this answer. The label goes with the key, and `name` in the answer is the name the owner was looking at (label, else the name the phone sent). |
+| `POST /api/devices/remove` | `{"id": "d3f9a1c2e"}` and nothing else | **200** `{"ok": true, "id", "name", "was_this_device"}`, immediate, no card. **404** `{"reason": "no_such_device"}`; **400** `{"reason": "not_removable"}` for `"pc"`, `{"reason": "bad_request"}` for anything else (a list is refused - no "remove all"). Audit line `devices.removed` with the id only; a `devices` event. The removed device's open connections stop at their next write (the event stream's keepalive: about 10 s); a phone removing itself still gets this answer. Removing a device also retires the old shared key (2027-01-01), so that device cannot come back with it. The label goes with the key, and `name` in the answer is the name the owner was looking at (label, else the name the phone sent). |
 | `POST /api/devices/label` | `{"id": "d3f9a1c2e", "label": "Garden phone"}` and nothing else | The owner's own name for a device he already paired (docs/MULTI-DEVICE-DESIGN.md, 2026-10-09): **200** `{"ok": true, "id", "label", "name", "shown", "was_this_device"}`, immediate, **no card** from either app - a label grants nothing and revokes nothing, so it is never held on a stale link either. An empty `label` clears it, and `shown` goes back to the name the phone sent at pairing. **404** `{"reason": "no_such_device"}`; **400** `{"reason": "not_labelable"}` for `"pc"`, `{"reason": "bad_label"}` when the label is over 40 characters or holds anything but letters and digits of any script, space and `- _ . ' ( )`, `{"reason": "bad_request"}` for anything else. Audit line `devices.labelled` with the id and whether it was cleared - **never the label**; a `devices` event. It can raise, answer and approve no card at all: `pair_device` stays PC only with Windows Hello. |
 | `POST /api/devices/cut-off` | `{}` and nothing else | A lost or stolen phone (2026-12-26). **PC only** (403 otherwise). In one write, every paired phone is removed (laptops and tablets stay) and the old shared key is retired, so removing the last key cannot reopen the first-pairing window. **200** `{"ok": true, "removed": [names], "retired": true, "said"}`, immediate, no card: it only takes access away. **503** `{"reason": "not_running"}` when this module is not wrapped round the server. Audit lines `devices.removed` and `devices.cut_off` with ids only; a `devices` event. Open connections made with those keys end at their next write, and the Live audio stream at its next frame. Chat on this PC: "cut off my phone" asks first; "yes, cut off my phone" does it. |
 | `POST /api/devices/shared` | `{"retired": true}` | **200** `{"ok": true, "retired": true, "retired_at"}`, immediate, no card, from either app. **409** `{"reason": "uses_it_yourself"}` when this very request used the shared key from another device - it would cut itself off. |
@@ -36390,8 +36390,12 @@ Program targets are lowercase executable names (`notepad.exe`) - the name the
 desktop's own open/app-control code already resolves. Matching is
 case-insensitive, normalises `..` and separators, and resolves the candidate
 before comparing, so a symlink that leads into a protected folder is protected
-too. A damaged or missing store is **empty and safe**: no crash, no accidental
-protection, never "protect everything".
+too. A missing store is empty. A damaged one (unreadable, cut short, or holding
+a row that cannot be kept) is read from the last good copy
+(`protected-items.json.bak`), and `GET /api/protection` says so in `warning`
+(also put at the front of `change_card`, which both apps show). With no good
+copy, every path and program check refuses until the file is repaired or
+deleted.
 
 ### 171.2 The routes
 
@@ -41365,6 +41369,9 @@ and events are called by the phone lane and not yet by the desktop.
   new writer of a stamp is `jarvis_handsfree.approve_one`, and it is reachable
   only through the route above, only with the mode ON, and only after the voice
   print passed. `backend/test_handsfree.py` pins both halves.
+- **A voice check set to accept any voice approves nothing** (2027-01-01,
+  audit H-4). In `[voice] mode = "broad"` the answer is refused before any
+  words are made, and the card waits for a tap.
 - **No new setting, route or event changes the card, the queue or the gate.**
   `/api/pending`, the card's shape, its words, `expires_in`, Windows Hello, the
   deny rule and the two ceremonies of the 2026-10-23 ruling are all as they
@@ -44838,12 +44845,28 @@ running.
 
 **The release's code is checked first (2026-12-30).** `latest.json` carries
 `source_signature`: CI signs the version and the full commit with the updater
-key. Both doors (this one and the desktop's "Update everything") move the
-program folder only to that commit and only when the signature checks out;
-otherwise nothing runs. This run hands the commit to the backend tool
-(`JARVIS_UPDATE_RELEASE_COMMIT`), and `update-jarvis.ps1` then pulls nothing.
-A run started by hand at the PC is not checked. Someone who can merge into
-`main` still gets a signed release. Since 2026-12-30 nothing installs without the owner's tap: the desktop's quiet
+key. The desktop's "Update everything", this phone route, and - since security
+audit H-1 was fixed on 2026-12-31 - the deploy-managed path of the documented
+manual command `scripts\update-jarvis.ps1` all move the program folder or check
+out a commit only to code the signature proves. On a deploy-managed install a
+missing signed commit, an unreadable release page, or a signed commit this
+checkout cannot resolve is a refusal; `origin/main` is never deployed in its
+place. A patch-only manual install (no `DEPLOY-MANIFEST`) still pulls the newest
+code and runs the patch stack; that older path is not source-signature checked.
+This run hands the commit and the signed record to the backend tool
+(`JARVIS_UPDATE_RELEASE_COMMIT` / `JARVIS_UPDATE_RELEASE_SOURCE_SIGNATURE`),
+which verifies that record again with the same pinned key
+(`tools/update_backend.py`), and `update-jarvis.ps1` then pulls nothing. A
+commit named only by the environment is a hint: it must match a manifest the
+tool verifies itself, so an inherited or forged value cannot choose unreviewed
+code. The installed app's real build commit is 12 characters, so without a
+signed record its pin must match the verified manifest's version and the
+commit's prefix; the tool still deploys the manifest's full signed commit.
+The manual command passes no `--ref`; a developer typing `--ref <commit>`
+is the one documented escape from the release pin. A manual run against a
+deploy-managed backend is checked too; a patch-only manual run still uses the
+patch stack. Someone who can merge into `main` still gets a signed
+release. Since 2026-12-30 nothing installs without the owner's tap: the desktop's quiet
 install is gone, and the switch `updates.auto_install_signed` only keeps Atlas
 checking every few hours and telling him.
 
@@ -44859,9 +44882,12 @@ checking every few hours and telling him.
   card, approving it with a fingerprint, and the PC updating - is still owed,
   and this section says so rather than implying it happened.
 - **The update pulls the newest code.** `scripts/update-jarvis.ps1` is the
-  manual updater, and it fetches this repository's newest code before patching;
-  a checkout with local changes it cannot fast-forward stays as it is on that
-  script's own terms (it refuses rather than guessing).
+  manual updater. For a patch-only backend it fetches this repository's newest
+  code before patching; a checkout with local changes it cannot fast-forward
+  stays as it is on that script's own terms (it refuses rather than guessing).
+  For a deploy-managed backend the backend half does not pull: it deploys only
+  the commit the release's signed source record proves (above), and otherwise
+  refuses.
 - **A PC approval races a phone approval at most one way, and loses safely.**
   If the owner approves the phone's card on the PC, the desktop runs its own
   updater AND the backend's helper wakes: the lock means exactly one patches,

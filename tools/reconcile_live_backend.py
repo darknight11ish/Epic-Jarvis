@@ -659,6 +659,13 @@ CLOUD_IDENTITY_CUT_PROBES = (
 #: as the old one did.
 CLOUD_OWN_WORDS_OLD_FILE = "cloud-own-words-old.txt"
 CLOUD_OWN_WORDS_NEW_FILE = "cloud-own-words-new.txt"
+#: no-key-refuse (2027-01-01): with jarvis_token_store.py missing and no
+#: HUD_TOKEN the backend used to start with no key at all. In the published base
+#: and in no `.patch`, so it travels as one literal block, put before main().
+NO_KEY_FILE = "no-key-refuse.txt"
+NO_KEY_ANCHOR = "def main() -> None:\n"
+NO_KEY_PROBES = ("def _refuse_without_a_key() -> None:",)
+
 CLOUD_OWN_WORDS_PROBES = (
     "scanned = _api.history_without_cloud_answers(messages)",
     'joined = " ".join(_all_text(scanned))',
@@ -2420,6 +2427,15 @@ DELTA_TABLE = {
             "probes": CLOUD_OWN_WORDS_PROBES,
             "file": CLOUD_OWN_WORDS_NEW_FILE,
             "replace_file": CLOUD_OWN_WORDS_OLD_FILE,
+        },
+    },
+    # no-key-refuse (2027-01-01): refuse to start unlocked. One insert before
+    # main(); ALREADY on a second deploy.
+    "no-key-refuse.patch": {
+        "jarvis_hud.py": {
+            "probes": NO_KEY_PROBES,
+            "file": NO_KEY_FILE,
+            "anchor": NO_KEY_ANCHOR,
         },
     },
 }
