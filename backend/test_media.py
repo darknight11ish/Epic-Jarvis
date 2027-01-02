@@ -138,6 +138,20 @@ def t_run_media_calls_the_module():
         res2 = QQ.run(QQ.Intent("media_now"), sched=None, now=0.0)
         check("run() dispatches media_now and carries the read marker",
               res2 is not None and res2.reply == "Playing: X" and res2.read == [M.READ_MARK])
+        # A named device is obeyed (2027-01-02).
+        res3 = QQ.run(QQ.match("pause the music on my phone"), sched=None, now=0.0,
+                      client_surface="phone")
+        check("'on my phone' does not pause the PC",
+              res3 is not None and "nothing changed" in res3.reply)
+        res4 = QQ.run(QQ.match("pause the music"), sched=None, now=0.0, client_surface="phone")
+        check("from the phone, the answer names the PC", res4.reply == "On your PC: did pause")
+        res5 = QQ.run(QQ.match("use the light theme on my phone"), sched=None, now=0.0,
+                      client_surface="hud")
+        check("a setting named for the phone changes nothing on the PC",
+              res5.app_setting is None and "didn't change anything" in res5.reply)
+        res6 = QQ.run(QQ.match("use the light theme on my pc"), sched=None, now=0.0,
+                      client_surface="hud")
+        check("a setting named for this device still changes", res6.app_setting is not None)
     finally:
         if real is not None:
             sys.modules["jarvis_media"] = real

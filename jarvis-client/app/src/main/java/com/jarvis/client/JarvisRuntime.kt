@@ -59,6 +59,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.StateFlow
@@ -1979,6 +1980,18 @@ object JarvisRuntime {
     }
 
     /**
+     * The owner took a message off the waiting list: the answer on screen stops
+     * saying it is kept for the PC (field test, 2027-01-02).
+     */
+    fun removeKept(id: Long) {
+        val item = pcWait.remove(id) ?: return
+        if (!::chat.isInitialized) return
+        val question = chat.question.value?.takeIf { it.trim() == item.text.trim() } ?: return
+        val shown = chat.reply.value
+        chat.settleAnswer(question, shown, com.jarvis.client.offline.PcWaitWords.unkept(shown))
+    }
+
+    /**
      * Start handing kept messages to the PC: by themselves when the link is
      * back (if the owner allows it), or one the owner tapped ([id]). Nothing
      * goes while the link is down or stale, while Atlas is answering, or while
@@ -2250,13 +2263,34 @@ object JarvisRuntime {
      * reminders and notes, then the phone's model. Never the PC, never the
      * "keep for my PC" list, never the free cloud.
      */
+    /**
+     * Runs [block] (the phone's own model) with [question] on screen, the
+     * working line and a Stop. The answer is null when it was stopped or
+     * failed; the second value says which: true means the person stopped it.
+     */
+    private suspend fun <T> phoneThinking(question: String, block: suspend () -> T): Pair<T?, Boolean> =
+        kotlinx.coroutines.coroutineScope {
+            val work = async { runCatching { block() }.getOrNull() }
+            chat.showPhoneWorking(question, work)
+            try {
+                work.await() to false
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // Our own caller being cancelled still throws; Stop does not.
+                ensureActive()
+                null to true
+            } finally {
+                chat.phoneWorkDone(work)
+            }
+        }
+
     private suspend fun phoneOnlyAnswer(
         message: String,
         provenance: String,
         picture: String?,
         hasFile: Boolean,
         incognito: Boolean,
-    ): String {
+        shared: String? = null,
+    ): String? {
         phoneCrisisAnswer(message, spoken = false)?.let { return it }
         phoneSureAnswer(message)?.let { line ->
             chat.showPhoneAnswer(message, line)
@@ -2284,8 +2318,8 @@ object JarvisRuntime {
             return com.jarvis.client.offline.MyDayWords.NO_PLACE
         }
         val app = appContext
-        // Words the person typed, with no picture or file, are all that may ever go to a cloud.
-        val typed = app != null && picture == null && !hasFile &&
+        // Words the person typed, with no picture, file or shared text, are all that may ever go to a cloud.
+        val typed = app != null && picture == null && !hasFile && shared.isNullOrBlank() &&
             provenance == com.jarvis.client.net.Provenance.TYPED
         if (app != null && typed) {
             if (com.jarvis.client.cloud.PhoneOnlyCloud.command(message) == com.jarvis.client.cloud.PhoneOnlyCloud.Command.ASK_CLOUD) {
@@ -2316,19 +2350,26 @@ object JarvisRuntime {
             return com.jarvis.client.localai.PhonePhotos.NEED_MODEL
         }
         if (app != null && on && !hasFile) {
-            val words = runCatching {
+            // Shared text reaches the phone's own model only, marked as what it is.
+            val asked = com.jarvis.client.offline.PhoneOnlyWords.withShared(message, shared)
+            val (words, stopped) = phoneThinking(message) {
                 if (photo == null) {
-                    phoneFallback(app).answerPlain(message, phoneOnlySystem())
+                    phoneFallback(app).answerPlain(asked, phoneOnlySystem())
                 } else {
                     val system = phoneOnlySystem() + "\n" + com.jarvis.client.localai.PhonePhotos.SYSTEM_LINE
-                    phoneFallback(app).answerPlain(message, system, picture = photo)
+                    phoneFallback(app).answerPlain(asked, system, picture = photo)
                 }
-            }.getOrNull()
+            }
+            if (stopped) {
+                chat.showPhoneAnswer(message, com.jarvis.client.offline.PhoneOnlyWords.STOPPED)
+                return null
+            }
             if (!words.isNullOrBlank()) {
                 val (said, tool) = com.jarvis.client.offline.PhoneSuggest.split(words)
                 if (said.isNotBlank()) {
                     // A timer, alarm or note the model suggests still needs the owner's tap.
-                    offerPhoneTool(tool, message, provenance, incognito, mayKeep = false)
+                    // Never one suggested while it read text from another app.
+                    if (shared.isNullOrBlank()) offerPhoneTool(tool, message, provenance, incognito, mayKeep = false)
                     val shown = com.jarvis.client.localai.PhoneFallbackPolicy.label(said, message)
                     notePhoneAnswer(message)
                     chat.showPhoneAnswer(message, shown, picture = photo != null)
@@ -2336,14 +2377,19 @@ object JarvisRuntime {
                 }
             }
         }
+        val why = com.jarvis.client.offline.PhoneOnlyWords.noAnswer(
+            hasFile = hasFile,
+            modelHere = app != null && com.jarvis.client.localai.ModelStoreAndroid.forApp(app).list().isNotEmpty(),
+            modelOn = on,
+        )
         // The phone can't answer: with "Ask each time", offer the cloud on a card.
         if (app != null && typed && com.jarvis.client.cloud.PhoneOnlyCloudAndroid.level(app) == com.jarvis.client.cloud.PhoneOnlyCloud.Level.ASK &&
             cloudAloneMay(app, message, incognito)
         ) {
-            return offerCloudAlone(app, message, incognito, com.jarvis.client.offline.PhoneOnlyWords.NO_MODEL)
+            return offerCloudAlone(app, message, incognito, why)
         }
-        chat.showPhoneAnswer(message, com.jarvis.client.offline.PhoneOnlyWords.NO_MODEL)
-        return com.jarvis.client.offline.PhoneOnlyWords.NO_MODEL
+        chat.showPhoneAnswer(message, why)
+        return why
     }
 
     // ------------------------------- the cloud on a phone alone (cloud/PhoneOnlyCloud.kt) ----
@@ -3629,6 +3675,26 @@ object JarvisRuntime {
             }
         }
 
+        // The "PC disconnected" warning (offline/PcDown.kt): up after a short
+        // wait, and kept up until the link is connected and trusted again.
+        scope.launch {
+            combine(_link, _stale) { link, stale ->
+                isPaired() && !phoneOnlyNow() &&
+                    com.jarvis.client.offline.PcDown.isDown(
+                        com.jarvis.client.offline.PcDown.now.value.shown, link, stale,
+                    )
+            }.distinctUntilChanged().collectLatest { down ->
+                if (!down) {
+                    com.jarvis.client.offline.PcDown.back()
+                } else {
+                    com.jarvis.client.offline.PcDown.began(System.currentTimeMillis())
+                    delay(com.jarvis.client.offline.PcDown.WAIT_MS)
+                    com.jarvis.client.offline.PcDown.announce()
+                    appContext?.let { com.jarvis.client.ui.PcDownLook.buzz(it) }
+                }
+            }
+        }
+
         // "Follow the day and weather" while the PC cannot be reached: by this
         // phone's own clock, not by the weather it last heard of.
         scope.launch {
@@ -4178,7 +4244,7 @@ object JarvisRuntime {
      */
     internal fun describe(e: ApiError, handshake: Boolean = false): String {
         if (e == ApiError.AlreadyHandled) return "Already handled elsewhere."
-        val plain = com.jarvis.client.net.PlainErrors.forApiError(e, handshake)
+        val plain = forLink(com.jarvis.client.net.PlainErrors.forApiError(e, handshake))
         // A refused key whose 401 said why (docs/PAIRING-DESIGN.md §5.3):
         // that sentence instead of the general one. Otherwise unchanged.
         val why = if (e == ApiError.BadToken) com.jarvis.client.net.KeyRefusal.words() else null
@@ -4194,7 +4260,18 @@ object JarvisRuntime {
      */
     fun noticeFor(e: ApiError): String =
         if (e == ApiError.AlreadyHandled) "Already handled elsewhere."
-        else com.jarvis.client.net.PlainErrors.forApiError(e).text
+        else forLink(com.jarvis.client.net.PlainErrors.forApiError(e)).text
+
+    /**
+     * With no link, "took too long, restart Atlas on the PC" is wrong: the PC
+     * simply can't be reached (the Brain screen, field test of 2027-01-02).
+     */
+    private fun forLink(p: com.jarvis.client.net.PlainErrors.Shown): com.jarvis.client.net.PlainErrors.Shown =
+        if (p.kind == "timeout" && _link.value != LinkState.CONNECTED) {
+            com.jarvis.client.net.PlainErrors.shown("pc_unreachable", "", p.details)
+        } else {
+            p
+        }
 
     /**
      * A failure already put into plain words (a failed question, from
@@ -14375,7 +14452,9 @@ object JarvisRuntime {
         /** "Start new instead": do not carry on the chat on screen. */
         fresh: Boolean = false,
     ): String? {
-        actionBlocker()?.let { return it }
+        // Said on the Live card: the Start button shows nothing else, so a
+        // PC out of reach looked like a dead button (field test, 2027-01-02).
+        actionBlocker()?.let { liveNotice(it); return it }
         // BEFORE anything is sent or started (LM-3A): the microphone is read
         // FRESH at every start, so a permission Android 17 auto-revoked after
         // install is caught here exactly like a denial. Nothing is sent to the
@@ -15246,14 +15325,12 @@ object JarvisRuntime {
         ) {
             return null
         }
-        setNotice(com.jarvis.client.localai.PhoneFallbackWords.WORKING)
         val system = if (photo == null) {
             phoneSystem(app)
         } else {
             phoneSystem(app) + "\n" + com.jarvis.client.localai.PhonePhotos.SYSTEM_LINE
         }
-        return runCatching { phoneFallback(app).answer(question, system, photo, onTool) }.getOrNull()
-            .also { if (_notice.value == com.jarvis.client.localai.PhoneFallbackWords.WORKING) _notice.value = null }
+        return phoneThinking(question) { phoneFallback(app).answer(question, system, photo, onTool) }.first
     }
 
     // ---- The phone's model helping while the PC IS connected (2026-12-19) ----
@@ -15741,7 +15818,8 @@ object JarvisRuntime {
             while (true) {
                 // A spoken turn still talking finishes first.
                 voice.awaitIdle()
-                if (_link.value != LinkState.CONNECTED || _stale.value) {
+                // A phone with no PC answers them itself.
+                if (!phoneOnlyNow() && (_link.value != LinkState.CONNECTED || _stale.value)) {
                     followUps.pause(com.jarvis.client.net.FollowUpQueue.Pause.OFFLINE)
                     return
                 }
@@ -15865,7 +15943,7 @@ object JarvisRuntime {
         }
         // "Just this phone": no PC to try first, so straight to the phone's own answers.
         if (!fromPcWait && phoneOnlyNow()) {
-            return phoneOnlyAnswer(message, provenance, picture, attachment != null, incognito)
+            return phoneOnlyAnswer(message, provenance, picture, attachment != null, incognito, shared)
         }
         // Sentences about the chats this phone keeps are answered here
         // (offline/PhoneChats.kt); nothing is sent.

@@ -1,0 +1,1 @@
+- **"On my phone" and "on my PC" are now obeyed.** Naming the other device for a look setting (theme, text size, animations and so on) changes nothing and says where to ask instead. "Pause the music on my phone" no longer pauses the PC: Atlas says it can only control the PC's music. Asked from the phone, the answer starts "On your PC:".

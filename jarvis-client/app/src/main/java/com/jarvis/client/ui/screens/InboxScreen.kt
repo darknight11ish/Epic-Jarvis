@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -430,10 +431,12 @@ private fun ReadProblem(
     retryShown: Boolean,
 ) {
     val chrome = LocalChrome.current
+    val link by com.jarvis.client.JarvisRuntime.link.collectAsState()
     if (state is SectionRead.Failed) {
         Plate(tone = chrome.warnInk.copy(alpha = 0.10f), outline = chrome.warnInk.copy(alpha = 0.35f)) {
             Text(
-                "Could not read ${name.replaceFirstChar { it.lowercase() }}: ${state.reason}",
+                "Could not read ${name.replaceFirstChar { it.lowercase() }}: " +
+                    com.jarvis.client.net.PlainErrors.sectionReason(state.reason, link == LinkState.CONNECTED),
                 style = MaterialTheme.typography.bodyMedium,
                 color = chrome.warnInk,
             )

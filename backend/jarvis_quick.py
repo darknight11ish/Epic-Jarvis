@@ -13555,7 +13555,26 @@ def _on_that_device(f: dict) -> str:
             + ("phone." if where == "phone" else "PC."))
 
 
+#: A device named at the end of a command: "... on my phone", "... on the PC".
+_NAMED_DEVICE = re.compile(r" (?:on|for) (?:my|the|this) (?P<where>phone|pc|computer)(?: please)?$")
+
+
+def _named_device(s: str) -> str:
+    """"phone", "hud" or "" - which app the words named."""
+    m = _NAMED_DEVICE.search(s)
+    if not m:
+        return ""
+    return "phone" if m.group("where") == "phone" else "hud"
+
+
 def _app_setting(s: str) -> Optional[Intent]:
+    got = _app_setting_words(s)
+    if got is not None and got.name == "app_setting" and _named_device(s):
+        got.f["device"] = _named_device(s)
+    return got
+
+
+def _app_setting_words(s: str) -> Optional[Intent]:
     try:
         import jarvis_settings_registry as R
     except Exception:
@@ -14409,6 +14428,13 @@ def _run_app_setting(f: dict, peer, local, client_surface: Optional[str] = None,
     if setting is None:
         return Result(SETTINGS_MISSING, "app_setting")
     surface = _client_surface(peer, local, client_surface)
+    device = f.get("device")
+    if device and device != surface:
+        # Each app keeps its own settings: never change this one when the
+        # words named the other (2027-01-02).
+        return Result("I didn't change anything here. Each app keeps its own, so say it "
+                      "to Atlas on your " + ("phone." if device == "phone" else "PC."),
+                      "app_setting")
     words, directive = R.app_setting_words(setting, f.get("value"), surface)
     if directive is not None:
         _remember_app_undo(conversation, directive, time.time() if now is None else now)
@@ -49267,6 +49293,14 @@ _MEDIA_NOW = re.compile(r"(?:what'?s|what\s+is)\s+playing(?:\s+(?:right\s+)?now)
 
 
 def _media(s: str) -> Optional[Intent]:
+    device = _named_device(s)
+    got = _media_words(_NAMED_DEVICE.sub("", s) if device else s)
+    if got is not None and device:
+        got.f["device"] = device
+    return got
+
+
+def _media_words(s: str) -> Optional[Intent]:
     if _MEDIA_PAUSE.fullmatch(s):
         return Intent("media_pause")
     if _MEDIA_PLAY.fullmatch(s):
@@ -51182,13 +51216,16 @@ def recall_for_project(chosen, project, *, own_ids=None, other_ids=None,
     return {"facts": keep, "dropped": dropped, "added": added, "why": ""}
 
 
-def _run_media(intent: Intent) -> Result:
+def _run_media(intent: Intent, surface: str = "hud") -> Result:
     """Play/pause/next/previous act at once, no card (the owner's own
     words are the only permission this needs); "what's playing" says the
     title and artist, which are OUTSIDE TEXT - whatever app is playing put
     them there, not the owner - so `read` marks them, exactly as a
     briefing's calendar titles do."""
     n = intent.name
+    if intent.f.get("device") == "phone":
+        return Result("Atlas can only control music and video on your PC, not on your "
+                      "phone, so nothing changed.", n)
     try:
         import jarvis_media as MEDIA
     except Exception:
@@ -51198,7 +51235,11 @@ def _run_media(intent: Intent) -> Result:
         return Result(str(out.get("said") or ""), n, read=list(out.get("read") or []))
     out = MEDIA.control({"media_play": "play", "media_pause": "pause", "media_next": "next",
                          "media_previous": "previous"}[n])
-    return Result(str(out.get("said") or ""), n)
+    said = str(out.get("said") or "")
+    # Asked from the phone, "Paused." alone could mean the phone's own music.
+    if said and surface == "phone" and out.get("ok"):
+        said = "On your PC: " + said
+    return Result(said, n)
 
 
 def _run_search(intent: Intent) -> Result:
@@ -56078,7 +56119,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
                       open_place=(opened.target if opened.kind == "jarvis" else None),
                       open_app_note=opened.note or None)
     if n.startswith("media_"):
-        return _run_media(intent)
+        return _run_media(intent, _client_surface(peer, local, client_surface))
     if n.startswith("next_time_"):
         return _run_next_time(intent, sched)
     if n == "next_up":

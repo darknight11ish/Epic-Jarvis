@@ -1,0 +1,1 @@
+- **Just this phone: reminders can ring, and Done keeps your download.** The phone now asks to show notifications once set-up is finished, even with no PC, so reminders are not silent. Pressing Done no longer cancels a model download you already started: it carries on while Offline goes on, and nothing else uses the internet. Checked by unit tests, not yet on a phone.
