@@ -59,4 +59,16 @@ check("an oversized list drops the oldest and says so",
       len(text.encode()) <= gen.MAX_BYTES and json.loads(text)["complete"] is False
       and json.loads(text)["changes"][0]["at"] == 0)
 
+grouped = gen.group([{"title": t} for t in (
+    "Settings no longer freezes", "Close apps on your phone",
+    "New: stays on top if you like", "A backend test no longer crashes after passing")])
+check("fixes and new things are told apart, and plumbing is left out",
+      grouped == {"new": ["Close apps on your phone", "Stays on top if you like"],
+                  "fixed": ["Settings no longer freezes"]})
+check("lists are bold words, never headings",
+      gen.markdown([{"title": "Close apps on your phone"}])
+      == "**New**\n\n- Close apps on your phone")
+check("long text is cut at a sentence", gen.cut("One. Two words here.", 10) == "One.")
+check("or at a whole word, marked", gen.cut("alpha beta gamma", 12) == "alpha beta\u2026")
+
 sys.exit(1 if FAILED else 0)

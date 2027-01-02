@@ -1,0 +1,1 @@
+- **New: the download pages on GitHub say which file to get, and list only what is new, fixed and known to be wrong (2027-01-02).** The same words show in Settings, Updates. The Android page is no longer marked Pre-release and its title gives the date it was built.

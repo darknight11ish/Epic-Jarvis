@@ -23,8 +23,20 @@ ROOT = Path(__file__).resolve().parents[1]
 NOTE = re.compile(r"^changelog\.d/\d{4}-\d{2}-\d{2}-[^/]+\.md$")
 BOLD = re.compile(r"^\*\*(.+?)\*\*\s*(.*)$")
 MAX_ENTRIES = 400
-MAX_TITLE = 160
+# The phone shows at most 200 characters of a line (UpdateCheck.MAX_CHANGE_CHARS).
+MAX_TITLE = 200
 MAX_DETAIL = 1500
+# Lines per group on a release page; the rest is counted, not cut.
+MAX_PER_GROUP = 12
+# Notes about the project's own plumbing, which mean nothing to someone using Atlas.
+INTERNAL = re.compile(r"\b(backend test|tests?\b.*\bcrash|roadmap|self-code|changelog|"
+                      r"CI\b|workflow|release page)", re.I)
+# A note is a fix when its title says something was wrong. A title that starts
+# "Fixed:" or "New:" decides for itself (changelog.d/README.md).
+FIXED = re.compile(
+    r"\b(fix(es|ed)?|faults?|no longer|not lost|nothing is lost|no second|stays?|"
+    r"never|again|straight answers|promises|damaged|locks? you out|survives?|"
+    r"crash(es|ed)?|broken|freez\w+|jams?|waiting|tighter|kept, not)\b", re.I)
 # The phone refuses anything larger (ReleaseNotes.MAX_BYTES).
 MAX_BYTES = 480 * 1024
 
@@ -42,7 +54,49 @@ def plain(text):
 
 
 def cut(text, limit):
-    return text if len(text) <= limit else text[:limit - 1].rstrip() + "\u2026"
+    """At most ``limit`` characters, ending at the end of a sentence where there
+    is one, and at the end of a word (marked) where there is not."""
+    if len(text) <= limit:
+        return text
+    head = text[:limit]
+    ends = [m.end() for m in re.finditer(r"[.!?](?=\s|$)", head)]
+    if ends:
+        return head[:ends[-1]]
+    return head[:limit - 1].rsplit(" ", 1)[0].rstrip(",;:- ") + "\u2026"
+
+
+def group(entries):
+    """{"new": [titles], "fixed": [titles]}, internal notes left out."""
+    out = {"new": [], "fixed": []}
+    for entry in entries:
+        title = entry["title"]
+        said = re.match(r"(new|fixed)\s*:\s*", title, re.I)
+        if said:
+            kind, title = said.group(1).lower(), title[said.end():]
+        elif INTERNAL.search(title):
+            continue
+        else:
+            kind = "fixed" if FIXED.search(title) else "new"
+        out[kind].append(title[:1].upper() + title[1:])
+    return out
+
+
+def markdown(entries):
+    """The "New" and "Fixed" lists for a release page. Bold words, never
+    headings: the phone reads every "- " line under one "What's changed"
+    heading, and another heading would end the list (UpdateCheck.changesIn)."""
+    blocks = []
+    grouped = group(entries)
+    for kind, name in (("new", "New"), ("fixed", "Fixed")):
+        titles = grouped[kind]
+        if not titles:
+            continue
+        lines = [f"- {t}" for t in titles[:MAX_PER_GROUP]]
+        more = len(titles) - MAX_PER_GROUP
+        if more > 0:
+            lines.append(f"- And {more} more.")
+        blocks.append("\n".join([f"**{name}**", "", *lines]))
+    return "\n\n".join(blocks) or "Small behind-the-scenes improvements only."
 
 
 def parse(note):
@@ -101,12 +155,17 @@ def as_json(entries, complete):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--rev", default="HEAD", help="a revision, or old..new")
+    ap.add_argument("--root", default=str(ROOT), help="the repository to read")
     ap.add_argument("--markdown", action="store_true")
+    ap.add_argument("--groups", action="store_true",
+                    help='JSON {"new": [...], "fixed": [...]} for the desktop notes')
     ap.add_argument("--out", help="write here instead of printing")
     args = ap.parse_args(argv)
-    entries = collect(ROOT, args.rev)
+    entries = collect(Path(args.root), args.rev)
     if args.markdown:
-        text = "\n".join(f"- {e['title']}" for e in entries)
+        text = markdown(entries)
+    elif args.groups:
+        text = json.dumps(group(entries), ensure_ascii=False)
     else:
         text = as_json(entries, complete=len(entries) < MAX_ENTRIES)
     if args.out:

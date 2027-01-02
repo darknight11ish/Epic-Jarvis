@@ -6,6 +6,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 
 - [A truer Liquid Glass theme](liquid-glass.md)
 - [Analytics: simple and detailed](analytics-pages.md)
+- [Clearer download pages on GitHub](release-pages.md)
 - [Close apps on your phone](close-phone-apps.md)
 - [Default animations and motion styles](motion-and-animations.md)
 - [Default apps, and directions with several stops](default-apps.md)

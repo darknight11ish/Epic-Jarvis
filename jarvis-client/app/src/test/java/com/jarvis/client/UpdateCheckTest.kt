@@ -522,4 +522,12 @@ class UpdateCheckTest {
         // The fresh answer says up to date: the card hides the button.
         assertEquals(UpdateCheck.Download.Idle, UpdateCheck.withoutFile(UpdateCheck.State()))
     }
+
+    @Test
+    fun `new and fixed are both listed, and the download words and known problems are not`() {
+        val body = "## Download for Android: [a.apk](https://example)\n\nOpen this page.\n\n" +
+            "## What's changed\n\n**New**\n\n- One new thing\n\n**Fixed**\n\n- One mended thing\n\n" +
+            "## Known problems\n\n- A snag\n"
+        assertEquals(listOf("One new thing", "One mended thing"), UpdateCheck.changesIn(body))
+    }
 }
