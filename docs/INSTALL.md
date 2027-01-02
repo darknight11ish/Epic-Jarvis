@@ -1659,6 +1659,10 @@ Then, on github.com:
    `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Secret: the password from step 1.
    **Add secret**.
 
+**Put these two in the `signing` environment, not in repository secrets**
+(Settings → Environments → `signing` → limit it to the `main` branch → add the
+secrets there). Repository secrets work too, but every branch can read them.
+
 Nobody can read a secret back after saving it - not even you; GitHub hands
 it to the build machine only while it builds.
 
@@ -1739,9 +1743,9 @@ Whoever has it unlocked can use Atlas. On the PC, in this order:
 
 1. **Cut it off.** Atlas desktop app, **Settings → Devices → Cut off a lost
    phone**. Every paired phone is removed at once, and the old shared key stops
-   working from other devices. Laptops and tablets stay paired. (For a lost
-   tablet or laptop, press **Remove** on its row, then **Retire** the old shared
-   key on the same page.)
+   working from other devices. Laptops and tablets stay paired: press
+   **Remove** on the row of a lost one, or of any browser that was signed in on
+   the lost phone.
 2. **Take it off your private network**: Tailscale's admin page, **Machines** →
    the phone → **Remove** (or remove it from your Meshnet in the NordVPN app).
 3. **If you saved a cloud AI key in the phone app**, delete that key on the

@@ -536,21 +536,16 @@ def t_which_removals_retire_the_shared_key():
         two, _k, _ = pair("Phone two", peer="100.64.0.8")
         lap, _k, _ = pair("Laptop", peer="100.64.0.7", kind="laptop")
     D.remove({"id": one}, you="pc")
-    check("not while another phone is paired", retired() is False)
-    D.remove({"id": two}, you="pc")
-    check("the last phone retires it, though a laptop is still paired",
-          retired() is True and D.is_live(lap))
+    check("removing any device retires it", retired() is True and D.is_live(two))
+    for kind in ("laptop", "tablet"):
+        fresh()
+        with Clock():
+            dev, _k, _ = pair("Only one", kind=kind)
+        D.remove({"id": dev}, you="pc")
+        check(f"even the only {kind}: a device names its own kind", retired() is True)
     fresh()
-    with Clock():
-        lap, _k, _ = pair("Laptop", peer="100.64.0.7", kind="laptop")
-    D.remove({"id": lap}, you="pc")
-    check("removing a laptop when no phone was ever paired leaves it as it was",
-          retired() is False)
-    fresh()
-    with Clock():
-        tab, _k, _ = pair("Tablet", kind="tablet")
-    D.remove({"id": tab}, you="pc")
-    check("a tablet counts as a phone", retired() is True)
+    D.remove({"id": "d00000000"}, you="pc")
+    check("a removal that removes nothing leaves it as it was", retired() is False)
 
 
 def t_the_stream_guard():

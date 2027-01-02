@@ -27,6 +27,7 @@ const add = (f) => { const n = path.basename(f);
 if (a[0] === "release") {
   const files = a.slice(3).filter((x, i, l) => x.includes("/") && !x.startsWith("--") && l[i - 1] !== "--repo");
   if (a[1] === "view") { if (!s.exists) die(); }
+  else if (a[1] === "download") { console.log(process.env.LIVE || ""); }
   else if (a[1] === "upload" || a[1] === "create") {
     for (const f of files) { if (fail("upload:" + path.basename(f))) { save(); die(); } add(f); }
     s.exists = true; save();
@@ -36,7 +37,9 @@ if (a[0] === "release") {
   const method = a.includes("-X") ? a[a.indexOf("-X") + 1] : "GET";
   const asset = /releases\\/assets\\/(\\d+)/.exec(url);
   if (method === "DELETE") { delete s.assets[asset[1]]; save(); }
-  else if (asset) { if (fail("rename")) die(); s.assets[asset[1]] = "latest.json"; save(); }
+  else if (asset) { const n = a[a.indexOf("-f") + 1].slice(5);
+    if (fail("rename") && n === "latest.json" && s.assets[asset[1]] === "latest.next.json") die();
+    s.assets[asset[1]] = n; save(); }
   else if (url.includes("/releases/tags/")) console.log("7");
   else if (url.includes("/assets?")) for (const [id, n] of Object.entries(s.assets)) console.log(id + "\\t" + n);
 }
@@ -45,7 +48,7 @@ if (a[0] === "release") {
 const OLD = ["latest.json", "jarvis-desktop_0.2.1_x64-setup.exe"];
 const NEW = ["latest.json", "jarvis-desktop_0.2.2_x64-setup.exe", "notes.txt"];
 
-function publish(fail = "") {
+function publish(fail = "", live = "") {
   const dir = mkdtempSync(join(tmpdir(), "publish-"));
   const dist = join(dir, "dist"), bin = join(dir, "bin"), state = join(dir, "state.json");
   mkdirSync(dist); mkdirSync(bin);
@@ -53,7 +56,7 @@ function publish(fail = "") {
   writeFileSync(join(bin, "gh"), FAKE_GH); chmodSync(join(bin, "gh"), 0o755);
   writeFileSync(state, JSON.stringify({ exists: true, next: 2, assets: { 1: OLD[0], 2: OLD[1] } }));
   const run = spawnSync("bash", [SCRIPT], { encoding: "utf8", env: { ...process.env,
-    PATH: `${bin}:${process.env.PATH}`, STATE: state, FAIL: fail, RETRY_SECONDS: "0",
+    PATH: `${bin}:${process.env.PATH}`, STATE: state, FAIL: fail, LIVE: live, RETRY_SECONDS: "0",
     TAG: "desktop-latest", TITLE: "t", NOTES: "n", DIST: dist,
     GITHUB_REPOSITORY: "o/r", GITHUB_SHA: "abc" } });
   return { code: run.status, err: run.stderr,
@@ -75,6 +78,12 @@ for (const fail of ["upload:jarvis-desktop_0.2.2_x64-setup.exe", "upload:latest.
 const noRename = publish("rename");
 assert.equal(noRename.code, 0, noRename.err);
 assert.ok(noRename.names.includes("latest.json"), "the feed is never left missing");
+const dead = publish("rename,upload:latest.json");
+assert.notEqual(dead.code, 0);
+assert.ok(dead.names.includes("latest.json"), "the old feed is put back");
+const again = publish("", `{"url": "https://x/${NEW[1]}"}`);
+assert.equal(again.code, 0, again.err);
+assert.deepEqual(again.names, [...OLD].sort(), "a re-run of the live build changes nothing");
 assert.match(WORKFLOW, /bash scripts\/publish-release\.sh/);
 assert.doesNotMatch(WORKFLOW, /gh release delete /, "nothing deletes the live release");
 console.log("a failed publish keeps the previous build");
