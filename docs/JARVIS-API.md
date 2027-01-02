@@ -41365,6 +41365,9 @@ and events are called by the phone lane and not yet by the desktop.
   new writer of a stamp is `jarvis_handsfree.approve_one`, and it is reachable
   only through the route above, only with the mode ON, and only after the voice
   print passed. `backend/test_handsfree.py` pins both halves.
+- **A voice check set to accept any voice approves nothing** (2027-01-01,
+  audit H-4). In `[voice] mode = "broad"` the answer is refused before any
+  words are made, and the card waits for a tap.
 - **No new setting, route or event changes the card, the queue or the gate.**
   `/api/pending`, the card's shape, its words, `expires_in`, Windows Hello, the
   deny rule and the two ceremonies of the 2026-10-23 ruling are all as they
