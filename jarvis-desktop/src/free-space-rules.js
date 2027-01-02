@@ -13,7 +13,7 @@ export const ROWS = Object.freeze([
   { key: "logs", safe: false, on: false, title: "Old logs",
     detail: "Moved aside, not deleted." },
   { key: "old_deploy_snapshots", safe: false, on: false, title: "Copies left by updates",
-    detail: "Moved aside, not deleted." },
+    detail: "Newest 3 are always kept. Moved aside, not deleted." },
   { key: "set_aside", safe: false, on: false, title: "Set-aside files",
     detail: "What earlier clean-ups moved aside. Deleted for good - cannot be put back." },
   { key: "old_update_backups", safe: false, on: false, title: "Old update backups",

@@ -226,7 +226,9 @@ CATEGORY_INFO = {
         "action": "quarantine",
         "default": False,
         "plain": "Copies an update left behind. They are moved into a quarantine "
-                 "folder, never deleted, so you can look at them first.",
+                 "folder, never deleted, so you can look at them first. The newest 3 "
+                 "update copies, and the ones \"undo the last update\" uses, are "
+                 "always kept.",
     },
     "temp_files": {
         "label": "Temporary files Atlas made in %TEMP%",
@@ -313,6 +315,11 @@ _LOG_SUFFIXES = (".log", ".txt")
 LOG_FOLDER = "_jarvis-logs"
 #: Directory names an update left behind.
 _SNAPSHOT_DIR = re.compile(r"^_jarvis-deploy-backup-")
+#: The folders "undo the last update" puts back (tools/update_rollback.py's
+#: BACKUP_PREFIX plus its date stamp), and the record naming the ones it needs.
+#: The newest KEEP_UPDATE_BACKUPS, and every one the record names, are kept.
+_UNDO_COPY_DIR = re.compile(r"^_jarvis-deploy-backup-tool-(\d{8}-\d{6})$")
+UPDATE_RECORD = "update-record.json"
 #: Prefixes of throw-away files and folders Atlas itself makes in %TEMP%.
 _TEMP_PREFIXES = ("jarvis-", "f6-", "openjarvis-")
 #: Build output. Reported as regenerable, never planned (rebuilding can take
@@ -678,7 +685,8 @@ def _shape_ok(category: str, path) -> bool:
                 and name.lower().endswith(_LOG_SUFFIXES))
     if category == "old_deploy_snapshots":
         if is_dir:
-            return bool(_SNAPSHOT_DIR.search(name))
+            kept = _kept_undo_copies(os.path.dirname(os.path.normpath(os.fspath(path))))
+            return bool(_SNAPSHOT_DIR.search(name)) and kept is not None and name not in kept
         return (not _is_reparse(path)) and bool(_SNAPSHOT_FILE.search(name))
     if category == "old_update_backups":
         return (is_dir and bool(_UPDATE_BACKUP_DIR.match(name))
@@ -899,19 +907,41 @@ def _find_pycache(root, out: list, unsafe: list, skip_names=()) -> None:
                 continue
 
 
+def _kept_undo_copies(live) -> Optional[set]:
+    """Names of the deploy backup folders a cleanup must never offer or move:
+    the newest KEEP_UPDATE_BACKUPS, and whatever the last update's record says
+    "undo the last update" would put back. None when it cannot be told."""
+    try:
+        names = [e.name for e in os.scandir(live)
+                 if _UNDO_COPY_DIR.match(e.name) and e.is_dir(follow_symlinks=False)]
+    except OSError:
+        return None
+    keep = set(sorted(names, reverse=True)[:KEEP_UPDATE_BACKUPS])
+    try:
+        record = json.loads((Path(live) / LOG_FOLDER / UPDATE_RECORD).read_text("utf-8"))
+        keep.update(str(name) for name in record.get("backups") or [])
+        keep.update(str(row.get("folder")) for row in record.get("extra") or [])
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass                                    # no record: the newest few still stay
+    return keep
+
+
 def _find_snapshot_items(live: Path, out: list) -> None:
     """Old deploy backups and .before-/.backup-/.old- copies at the top of the
-    live folder. Top level only: a file further down is the owner's business."""
+    live folder. Top level only: a file further down is the owner's business.
+    The copies an undo needs are left out (`_kept_undo_copies`)."""
     try:
         entries = list(os.scandir(live))
     except OSError:
         return
+    kept = _kept_undo_copies(live)
     for entry in entries:
         try:
             if _is_reparse(entry.path):
                 continue
             if entry.is_dir(follow_symlinks=False):
-                if _SNAPSHOT_DIR.search(entry.name):
+                if (_SNAPSHOT_DIR.search(entry.name) and kept is not None
+                        and entry.name not in kept):
                     out.append(entry.path)
             elif entry.is_file(follow_symlinks=False):
                 if _SNAPSHOT_FILE.search(entry.name):

@@ -39259,7 +39259,7 @@ The seven categories, and what each does when cleared:
 |---|---|---|---|
 | `pycache` | `__pycache__` folders and `.pyc`/`.pyo` files | **delete** (they rebuild themselves) | **yes** - the only default |
 | `logs` | the log files (`.log`, `.txt`) in Atlas's own `_jarvis-logs` folder, never the update switches and rollback record kept beside them | **move to quarantine** - never deleted | no; ask for it by name |
-| `old_deploy_snapshots` | `_jarvis-deploy-backup-*` folders and `.before-*`/`.backup-*`/`.old-*` copies an update left behind (a plain `.bak` is deliberately NOT on the list: it may be the only copy of something) | **move to quarantine** - never deleted | no; ask for it by name |
+| `old_deploy_snapshots` | `_jarvis-deploy-backup-*` folders and `.before-*`/`.backup-*`/`.old-*` copies an update left behind (a plain `.bak` is deliberately NOT on the list: it may be the only copy of something). The newest 3 `_jarvis-deploy-backup-tool-*` folders, and every folder the last update's record names, are never offered or moved (2027-01-01) | **move to quarantine** - never deleted | no; ask for it by name |
 | `temp_files` | scratch files with Atlas's own prefixes (`jarvis-`, `f6-`, `openjarvis-`) in `%TEMP%` | **delete** | no; ask for it by name |
 | `set_aside` | what earlier cleanups moved aside: the `jarvis-quarantine--<date>` folders in `storage-quarantine` (2026-12-22) | **delete** - this is what frees the space | no; ask for it by name |
 | `old_update_backups` | the `_jarvis-backup-<date>` folders `apply-patches.ps1` makes, except those of the newest 3 updates (2026-12-26; in chat: "clear old update backups") | **delete** | no; ask for it by name |

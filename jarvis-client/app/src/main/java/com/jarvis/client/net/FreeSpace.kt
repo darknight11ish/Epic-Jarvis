@@ -54,7 +54,7 @@ object FreeSpace {
         Item("pycache", true, true, "Rebuildable cache", "Comes back by itself. Deleted."),
         Item("logs", false, false, "Old logs", "Moved aside, not deleted."),
         Item("old_deploy_snapshots", false, false, "Copies left by updates",
-            "Moved aside, not deleted."),
+            "Newest 3 are always kept. Moved aside, not deleted."),
         Item("set_aside", false, false, "Set-aside files",
             "What earlier clean-ups moved aside. Deleted for good - cannot be put back."),
         Item("old_update_backups", false, false, "Old update backups",

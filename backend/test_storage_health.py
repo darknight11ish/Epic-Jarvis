@@ -205,9 +205,9 @@ def pycache_paths(world: dict) -> set:
 
 
 def snapshot_paths(world: dict) -> set:
-    """The four old-deploy-snapshot items the fake world is meant to offer."""
+    """The old-deploy-snapshot items the fake world is meant to offer. Not its
+    one deploy backup folder: that is the newest undo copy."""
     return {
-        expected_dir(world["live"] / "_jarvis-deploy-backup-tool-20261031-152759"),
         expected_dir(world["live"] / "jarvis_hud.py.before-repair-20261030-124403"),
         expected_dir(world["live"] / "jarvis-framework.toml.old"),
         expected_dir(world["live"] / "_jarvis-state.json.before-reseal-20261030-144905"),
@@ -314,10 +314,10 @@ def t_scan_finds_the_candidate_categories():
           logs["count"] == 2 and logs["bytes"] == len(LOG_ONE) + len(LOG_TWO),
           (logs["count"], logs["bytes"]))
     snaps = cands["old_deploy_snapshots"]
-    check("old deploy snapshots: the deploy folder and the three old copies",
-          snaps["count"] == 4, [i["name"] for i in snaps["items"]])
+    check("old deploy snapshots: the three old copies, not the newest undo copy",
+          snaps["count"] == 3, [i["name"] for i in snaps["items"]])
     check("old deploy snapshots: bytes are the sum of the old copies",
-          snaps["bytes"] == len(DEPLOY_FILE) + len(BEFORE_FILE) + len(OLD_FILE)
+          snaps["bytes"] == len(BEFORE_FILE) + len(OLD_FILE)
           + len(STATE_BEFORE), snaps["bytes"])
     temps = cands["temp_files"]
     check("%TEMP%: only Atlas's own prefixed entries (the folder and the file)",
@@ -1049,7 +1049,7 @@ def t_many_old_copies_are_cleared_oldest_first_one_full_card_at_a_time():
         code, preview = H.handle_get(H.PLAN_PATH, "categories=old_deploy_snapshots",
                                      roots=world["roots"], now=NOW)
         check("the preview lists every old copy, however many",
-              code == 200 and preview["count"] == 154 and preview["remaining_count"] == 0,
+              code == 200 and preview["count"] == 151 and preview["remaining_count"] == 0,
               (code, preview.get("count")))
         gate = Gate("approved", "ask")
         code, out = H.request_apply({"categories": ["old_deploy_snapshots"]}, gate=gate,
@@ -1060,7 +1060,7 @@ def t_many_old_copies_are_cleared_oldest_first_one_full_card_at_a_time():
         took = out.get("count") or 0
         check("more than one card's worth raises a card instead of refusing",
               code == 202 and 0 < took <= H.MAX_PLAN_ITEMS
-              and out["remaining_count"] == 154 - took, (code, out))
+              and out["remaining_count"] == 151 - took, (code, out))
         check("the card fits the gate's 4,000 characters, so none of it is cut",
               len(json.dumps(detail)) <= 4000, len(json.dumps(detail)))
         moved = H.status(now=NOW + 1)["last"]["quarantined"]
@@ -1068,14 +1068,51 @@ def t_many_old_copies_are_cleared_oldest_first_one_full_card_at_a_time():
               len(moved) == took and all(os.path.basename(q["path"]) in card for q in moved),
               len(moved))
         check("the card says how many are left and gives exact totals",
-              "oldest {0} of 154".format(took) in card
-              and "The other {0}".format(154 - took) in card, card[:300])
+              "oldest {0} of 151".format(took) in card
+              and "The other {0}".format(151 - took) in card, card[:300])
         left = sorted(n for n in names if (world["live"] / n).exists())
         gone = sorted(n for n in names if not (world["live"] / n).exists())
         check("the oldest went first; the newer ones are untouched",
               gone and left and max(gone) < min(left), (gone[-1:], left[:1]))
         check("... and the owner's data is untouched",
               user_before == [p.read_bytes() for p in owners])
+
+
+def t_the_newest_undo_copies_are_never_offered_or_moved():
+    # 2027-01-01: "clear old backups" listed the newest deploy backup too, the
+    # one "undo the last update" puts back.
+    def copy(world, stamp, kind="tool-"):
+        name = "_jarvis-deploy-backup-" + kind + stamp
+        write(world["live"] / name / "jarvis_hud.py.before", b"x" * 10)
+        return name
+
+    def offered(world):
+        plan = H.plan_cleanup(["old_deploy_snapshots"], world["roots"], now=NOW, store=False)
+        return {os.path.basename(i["path"]) for i in plan["items"]}
+
+    with tempfile.TemporaryDirectory() as raw:
+        world = build_world(Path(raw))
+        only = "_jarvis-deploy-backup-tool-20261031-152759"
+        check("the only undo copy is never offered", only not in offered(world), offered(world))
+        newer = [copy(world, "202611%02d-101010" % d) for d in (1, 2, 3)]
+        check("with three newer ones, the old one is offered", only in offered(world))
+        check("... and the newest three are not", not offered(world) & set(newer))
+        write(world["live"] / "_jarvis-logs" / "update-record.json",
+              json.dumps({"version": 1, "state": "applying", "backups": [only]}).encode())
+        check("an older one the undo record names is kept too", only not in offered(world))
+        write(world["live"] / "_jarvis-logs" / "update-record.json", b"{broken")
+        check("a damaged record still keeps the newest three",
+              only in offered(world) and not offered(world) & set(newer))
+
+        # An approved plan does not outrank it: it is asked again at the move.
+        plan = H.plan_cleanup(["old_deploy_snapshots"], world["roots"], now=NOW)
+        write(world["live"] / "_jarvis-logs" / "update-record.json",
+              json.dumps({"version": 1, "backups": [only]}).encode())
+        out = H.apply_cleanup(["old_deploy_snapshots"], plan["token"], now=NOW)
+        check("a copy the undo came to need after the card is not moved",
+              (world["live"] / only).is_dir() and out["ok"] is False, out)
+        check("every undo copy is still whole",
+              all((world["live"] / n / "jarvis_hud.py.before").is_file() for n in newer))
 
 
 def t_a_card_of_long_paths_is_never_cut():
@@ -1115,6 +1152,7 @@ def main():
                t_the_one_approval_card,
                t_a_no_and_a_non_ask_tier_do_nothing,
                t_an_empty_plan_raises_no_card,
+               t_the_newest_undo_copies_are_never_offered_or_moved,
                t_scan_never_touches_the_real_folders,
                t_the_wiring_exports_are_in_the_shape_expected,
                t_a_path_the_owner_should_hear_about_is_named_not_silently_dropped,
