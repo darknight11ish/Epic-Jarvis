@@ -118,15 +118,13 @@ class ConversationClearTest {
     }
 
     @Test
-    fun `ticked facts are honestly left alone while the card waits`() {
+    fun `ticked facts wait for the card, then go with the chat`() {
         val said = ChatLog.DELETE_WAITING_TICKED
-        assertTrue(said.contains("NOT been forgotten"))
-        assertTrue(said.contains("Memory"))
+        assertTrue(said.contains("Nothing is deleted or forgotten until you do"))
         assertTrue(said.contains(Approvals.WHERE))
-        // ...and after an approval the PC's card keeps them, so the phone says
-        // the same thing rather than claiming a Forget that never happened.
+        // ...and after an approval the PC has forgotten them itself.
         val gone = ChatLog.CARD_ANSWERED_GONE_TICKED
-        assertTrue(gone.contains("NOT forgotten"))
+        assertTrue(gone.contains("forgets the facts you ticked"))
         assertTrue(gone.contains("Memory"))
         assertTrue(gone.startsWith("Deleted from your PC."))
     }
@@ -236,6 +234,13 @@ class ConversationClearTest {
         assertEquals("abcd1234", body["id"].toString().trim('"'))
     }
 
+    @Test
+    fun `ticked facts go with the delete`() {
+        val body = obj(ChatLog.deleteBody("abcd1234", listOf(3L, 7L)))
+        assertEquals(setOf("id", "forget"), body.keys)
+        assertEquals("[3,7]", body["forget"].toString())
+    }
+
     /**
      * DEF-047: the phone must post the CARDED route, and the uncarded one must
      * not be reachable from the phone's own sources at all. Pinned as source
@@ -261,7 +266,7 @@ class ConversationClearTest {
         val call = api.substring(apiCall, apiCall + 700)
         assertTrue(
             "deleteHistory must post the carded route",
-            call.contains("historyWrite(ChatLog.CLEAR_PATH, ChatLog.deleteBody(id))"),
+            call.contains("historyWrite(ChatLog.CLEAR_PATH, ChatLog.deleteBody(id, forget))"),
         )
         assertFalse("deleteHistory still names the uncarded path constant", call.contains("DELETE_PATH"))
         assertFalse("deleteHistory still names the uncarded route", call.contains("/api/history/delete"))

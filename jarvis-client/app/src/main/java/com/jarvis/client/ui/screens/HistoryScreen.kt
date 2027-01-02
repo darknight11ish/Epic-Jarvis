@@ -2942,7 +2942,7 @@ private fun Conversation(
                                 scope.launch {
                                     try {
                                         val beforeCards = JarvisRuntime.pending.value.map { it.id }.toSet()
-                                        val reply = JarvisRuntime.deleteHistory(id)
+                                        val reply = JarvisRuntime.deleteHistory(id, forget)
                                         if (reply.gone) {
                                             // One Forget per ticked fact - never a list form.
                                             var forgot = 0
@@ -2953,11 +2953,10 @@ private fun Conversation(
                                             }
                                             onDeleted(id, ChatLog.deleteDoneWords(reply.said, forgot, failed))
                                         } else if (reply.waiting) {
-                                            // The PC asked first. The chat still
-                                            // exists, so the ticked facts are NOT
-                                            // forgotten now - saying so is the
-                                            // honest half; Memory is where they
-                                            // are forgotten once the card is in.
+                                            // The PC asked first. Nothing is
+                                            // deleted or forgotten yet: the ticked
+                                            // ids went with the request, and the PC
+                                            // does both after the yes.
                                             said = if (forget.isEmpty()) reply.said else ChatLog.DELETE_WAITING_TICKED
                                             onClearAsked(
                                                 JarvisRuntime.pending.value.map { it.id }.toSet() - beforeCards,

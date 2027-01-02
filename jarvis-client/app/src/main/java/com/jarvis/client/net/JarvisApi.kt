@@ -2970,8 +2970,8 @@ class JarvisApi(
      * that explains itself in `ok: false` is the route saying the conversation
      * is already gone.
      */
-    suspend fun deleteHistory(id: String): ApiResult<Pair<Int, JsonObject?>> =
-        historyWrite(ChatLog.CLEAR_PATH, ChatLog.deleteBody(id))
+    suspend fun deleteHistory(id: String, forget: List<Long> = emptyList()): ApiResult<Pair<Int, JsonObject?>> =
+        historyWrite(ChatLog.CLEAR_PATH, ChatLog.deleteBody(id, forget))
 
     /** The switch. ON answers 202 waiting while its approval card is up; OFF is immediate. */
     suspend fun setHistory(on: Boolean): ApiResult<DesktopWrite.Outcome> =

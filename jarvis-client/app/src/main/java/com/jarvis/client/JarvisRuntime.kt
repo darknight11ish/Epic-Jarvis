@@ -18666,12 +18666,12 @@ object JarvisRuntime {
      * @return whether it is gone now, whether the PC is asking first, and the
      *   sentence to show.
      */
-    suspend fun deleteHistory(id: String): com.jarvis.client.net.ChatLog.Delete {
+    suspend fun deleteHistory(id: String, forget: List<Long> = emptyList()): com.jarvis.client.net.ChatLog.Delete {
         val words = com.jarvis.client.net.ChatLog
         actionBlocker()?.let {
             return com.jarvis.client.net.ChatLog.Delete(gone = false, waiting = false, said = it)
         }
-        return when (val r = api.deleteHistory(id)) {
+        return when (val r = api.deleteHistory(id, forget)) {
             is ApiResult.Ok -> words.deleteReply(r.value.first, r.value.second).also { reply ->
                 // The chat Home is in, deleted: a new conversation, said on Home.
                 if (reply.gone) chatsGone(listOf(id))

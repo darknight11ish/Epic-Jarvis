@@ -198,7 +198,12 @@ object ChatLog {
             (kind?.takeIf { it in KINDS }?.let { "&kind=$it" } ?: "")
     }
 
-    fun deleteBody(id: String): String = buildJsonObject { put("id", id) }.toString()
+    fun deleteBody(id: String, forget: List<Long> = emptyList()): String = buildJsonObject {
+        put("id", id)
+        // The ticked facts go WITH the delete: the PC names them on its one card
+        // and forgets them after the same yes, not before.
+        if (forget.isNotEmpty()) put("forget", JsonArray(forget.map { JsonPrimitive(it) }))
+    }.toString()
 
     fun enabledBody(on: Boolean): String = "{\"enabled\":$on}"
 
@@ -1106,8 +1111,8 @@ object ChatLog {
      */
     const val DELETE_WAITING_TICKED =
         "Waiting for your approval to delete this conversation. ${Approvals.WHERE} " +
-            "Nothing is deleted until you do, so the facts you ticked have NOT been forgotten. " +
-            "Open Memory to forget them once the card is approved."
+            "Nothing is deleted or forgotten until you do. The facts you ticked are forgotten " +
+            "with the chat."
 
     /**
      * Said when the card about one conversation has left the queue and the
@@ -1131,8 +1136,8 @@ object ChatLog {
      * forgetting is done.
      */
     const val CARD_ANSWERED_GONE_TICKED =
-        "Deleted from your PC. The facts you ticked were NOT forgotten - open Memory to forget them. " +
-            DELETE_STAYS
+        "Deleted from your PC. Your PC forgets the facts you ticked with it; Memory shows what " +
+            "is left."
 
     /**
      * A 404 with no `ok` in the body: this PC's Atlas has no carded clear
