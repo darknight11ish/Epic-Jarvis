@@ -520,7 +520,8 @@ def load() -> dict:
     """The store as a dict. A missing file is empty. A damaged one is read from
     the last good copy; with no good copy it has no entries and `state()` is
     "damaged", which the checks below refuse on."""
-    return {"version": STORE_VERSION, "items": _read()[0]}
+    stored, how = _read()
+    return {"version": STORE_VERSION, "items": stored, "state": how}
 
 
 def _damaged_item(kind: str, target) -> dict:
@@ -565,7 +566,8 @@ def path_checker(*, write: bool = False):
     entries resolved, ONCE. Reading it again for every file made a photo search
     of 2,000 files take 40 seconds with 30 entries. Make a new one for every
     operation, never keep one: an entry added later is not in it."""
-    stored, how = _read()
+    got = load()
+    stored, how = got["items"], got["state"]
     if how == "damaged":
         return lambda path: DAMAGED.format(what="change it" if write else "read it")
     table = [(item, _path_forms(item["target"])) for item in stored]
@@ -610,7 +612,8 @@ def matching_path_item(path) -> dict:
     candidates = _path_forms(path)
     if not any(candidates):
         return {}
-    stored, how = _read()
+    got = load()
+    stored, how = got["items"], got["state"]
     if how == "damaged":
         return _damaged_item("file", path)
     return _covering(candidates, ((item, _path_forms(item["target"])) for item in stored))
@@ -621,7 +624,8 @@ def matching_program_item(name) -> dict:
     wanted = program_keys(name)
     if not wanted:
         return {}
-    stored, how = _read()
+    got = load()
+    stored, how = got["items"], got["state"]
     if how == "damaged":
         return _damaged_item("program", name)
     for item in stored:
