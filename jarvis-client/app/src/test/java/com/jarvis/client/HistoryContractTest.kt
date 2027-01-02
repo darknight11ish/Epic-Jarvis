@@ -453,7 +453,7 @@ class HistoryContractTest {
         assertTrue(send.contains("if (!live && ChatHistory.idleExpired("))
         val runtime = repoFile("$main/JarvisRuntime.kt").readText()
         // Deleting the chat Home is in starts a new one, from every path.
-        val delete = runtime.substring(runtime.indexOf("suspend fun deleteHistory(id: String)"))
+        val delete = runtime.substring(runtime.indexOf("suspend fun deleteHistory("))
         assertTrue(delete.substring(0, 1500).contains("chatsGone(listOf(id))"))
         val erase = runtime.substring(runtime.indexOf("suspend fun eraseAutoFact("))
         assertTrue(erase.substring(0, 1600).contains("chatsGone(listOf(chatId))"))

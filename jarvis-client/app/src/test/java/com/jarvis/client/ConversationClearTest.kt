@@ -196,7 +196,7 @@ class ConversationClearTest {
         val runtime = SourceFile.read(
             "jarvis-client/app/src/main/java/com/jarvis/client/JarvisRuntime.kt",
         )
-        val fn = runtime.indexOf("suspend fun deleteHistory(id: String)")
+        val fn = runtime.indexOf("suspend fun deleteHistory(")
         assertTrue("the runtime's delete is gone", fn > 0)
         val body = runtime.substring(fn, fn + 1500)
         assertTrue("a 404 with no route must be read as an older PC", body.contains("r.error == ApiError.NotFound"))
@@ -307,7 +307,7 @@ class ConversationClearTest {
         val runtime = SourceFile.read(
             "jarvis-client/app/src/main/java/com/jarvis/client/JarvisRuntime.kt",
         )
-        val fn = runtime.indexOf("suspend fun deleteHistory(id: String)")
+        val fn = runtime.indexOf("suspend fun deleteHistory(")
         assertTrue("the runtime's delete is gone", fn > 0)
         val body = runtime.substring(fn, fn + 1500)
         assertTrue("the runtime no longer reads the waiting half", body.contains("words.deleteReply("))
