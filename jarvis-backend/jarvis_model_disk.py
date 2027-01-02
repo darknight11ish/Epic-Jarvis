@@ -1405,7 +1405,10 @@ def install(handler_cls, *, origin_ok, token_ok, read_body,
             except Exception:                               # noqa: BLE001
                 ours = False
             if ours:
-                raw = read_body(self) or b""
+                try:
+                    raw = read_body(self) or b""
+                except ValueError as exc:       # the server's own answer to it
+                    return self._send(400, {"error": str(exc)})
                 try:
                     ref = str(json.loads(raw or b"{}").get("ref") or "").strip()
                 except Exception:                           # noqa: BLE001
