@@ -157,6 +157,18 @@ object CloudPrivacy {
     private val EMAIL_ADDRESS = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
     private val LONG_NUMBER = Regex("\\d[\\d -]{7,}\\d")
     private val NON_WORD = Regex("[^\\p{L}\\p{N}'@.-]+")
+    private val MARKS = Regex("[^\\p{L}\\p{N}]+")
+    private val ODD_HYPHENS = Regex("[\u2010\u2011]")
+
+    /**
+     * [text] as spaced words, two ways: marks dropped only at the edges of a
+     * word ("e-mail." is "e-mail"), and every mark dropped ("my-password").
+     */
+    private fun spaced(text: String): List<String> {
+        val t = text.lowercase().replace('\u2019', '\'').replace(ODD_HYPHENS, "-")
+        val edges = t.split(NON_WORD).map { it.trim('\'', '@', '.', '-') }.filter { it.isNotEmpty() }
+        return listOf(edges, t.split(MARKS)).map { it.joinToString(" ", " ", " ") }
+    }
 
     /** Why [question] stays on the phone ("email", "passwords" ...), or null when it may go. */
     fun reason(question: String): String? {
@@ -166,9 +178,9 @@ object CloudPrivacy {
         if (com.jarvis.client.offline.PhoneCrisis.crisis(question)) return "how you are feeling"
         if (EMAIL_ADDRESS.containsMatchIn(question)) return "an email address"
         if (LONG_NUMBER.containsMatchIn(question)) return "a long number"
-        val said = " " + question.lowercase().replace('\u2019', '\'').replace(NON_WORD, " ").trim() + " "
+        val said = spaced(question)
         for ((why, words) in TOPICS) {
-            if (words.any { said.contains(" $it ") }) return why
+            if (words.any { w -> said.any { it.contains(" $w ") } }) return why
         }
         return null
     }
