@@ -357,6 +357,31 @@ pub fn auto_update_card_value(item: &serde_json::Value) -> Option<bool> {
     detail.get("value")?.as_bool()
 }
 
+/// The `auto_update_switch` event (2027-01-01): a yes on the chat's card given
+/// away from this app (the phone's fingerprint or PIN), which only the backend
+/// heard. An old or replayed one changes nothing, as for `meeting_record`.
+pub fn on_switch_event(app: &AppHandle, data: &serde_json::Value) {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs_f64())
+        .unwrap_or(0.0);
+    let Some(enabled) = switch_event_value(data, now) else {
+        return;
+    };
+    if let Err(err) = write_auto_install(app, enabled) {
+        eprintln!("[jarvis] auto-update approved elsewhere but not saved: {err}");
+    }
+}
+
+/// The value a fresh `auto_update_switch` event asks for, else `None`.
+fn switch_event_value(data: &serde_json::Value, now: f64) -> Option<bool> {
+    let at = data["at"].as_f64()?;
+    if !crate::meeting::fresh(at, now) {
+        return None;
+    }
+    data["value"].as_bool()
+}
+
 fn version(app: &AppHandle) -> String {
     app.package_info().version.to_string()
 }
@@ -3322,6 +3347,17 @@ mod tests {
         DESKTOP_SKIPPED_DETAIL, DESKTOP_UNPROVEN_DETAIL, INSTALL_CLOSES_AND_RESTARTS, PAINT_FLUSH,
         PENDING_FILE, STEP_BACKEND, STEP_DESKTOP,
     };
+
+    #[test]
+    fn only_a_fresh_switch_event_changes_anything() {
+        use super::switch_event_value as v;
+        let now = 1_000_000.0;
+        let ev = |at: f64| serde_json::json!({"value": true, "at": at});
+        assert_eq!(v(&ev(now - 5.0), now), Some(true));
+        assert_eq!(v(&ev(now - 600.0), now), None);
+        assert_eq!(v(&serde_json::json!({"value": true}), now), None);
+        assert_eq!(v(&serde_json::json!({"value": "on", "at": now}), now), None);
+    }
 
     #[test]
     fn only_the_backends_own_auto_update_card_changes_the_switch() {

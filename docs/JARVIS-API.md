@@ -49042,3 +49042,10 @@ and pauses if the listed apps change or the switch is off.
 "close my phone apps every night at 11", "which apps can you close", "what did
 you close", "what is using my battery". "Close Spotify" with no phone in it is
 not taken.
+
+## Auto-update switched from chat, approved anywhere (2027-01-01)
+
+- **Card:** `change_own_config` with `detail.setting = "updates.auto_install_signed"` and `detail.value`. The PC app's own Approve sets the switch itself.
+- **Event `auto_update_switch`:** `{"value": bool, "at": <seconds>}`, published only after a yes given away from the PC app (a phone, the HUD page). The desktop ignores one more than 30 seconds old. If the desktop app is not connected at that moment, nothing changes.
+- **Signature:** turning it on from another device needs that device's own signed approval (`jarvis_owner_check.turns_on_auto_update`).
+- **Tests:** `backend/test_auto_update_chat.py`, and `update.rs` for the event's freshness.

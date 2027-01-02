@@ -907,6 +907,9 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
         // raises its record_call card before anything is kept.
         "meeting_record" => crate::meeting::on_event(app, &event.data),
 
+        // A yes from the phone on the chat's auto-update card (update.rs).
+        "auto_update_switch" => crate::update::on_switch_event(app, &event.data),
+
         // Facts saved without a card (JARVIS-API.md section 19): `{"ids":
         // [...]}` and never the words. The Brain shows "Atlas remembered 2
         // things" from it - but the Brain is destroyed when it is closed, so

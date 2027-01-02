@@ -95,10 +95,47 @@ def t_a_change_raises_one_card_with_the_apps_own_key():
     check("says Windows Hello asks", "Windows Hello" in prompt and "Windows Hello" in out.reply,
           out.reply)
     check("nothing changed yet", "Nothing has been changed yet" in out.reply, out.reply)
-    check("a phone yes is named as not enough", "phone does not change it" in out.reply, out.reply)
+    check("a phone yes is offered", "phone" in out.reply and "does not change" not in out.reply,
+          out.reply)
     out, cards, _ = run(False, facts(True))
     check("off is one card too", len(cards) == 1 and cards[0][1]["value"] is False, cards)
     check("off needs no Windows Hello", "Windows Hello" not in out.reply, out.reply)
+
+
+def t_a_yes_away_from_the_pc_app_is_sent_to_it():
+    class V:
+        tier, allowed, outcome, request_id = "ask", True, "approved", "abc"
+    sent = []
+
+    def after(by, verdict=V(), value=True):
+        sent.clear()
+        Q._auto_update_after_yes(verdict, {"value": value}, who=lambda rid: by,
+                                 publish=lambda name, data: sent.append((name, data)))
+        return list(sent)
+
+    got = after("phone")
+    check("a phone yes sends the event", len(got) == 1 and got[0][0] == "auto_update_switch"
+          and got[0][1]["value"] is True and got[0][1]["at"] > 0, got)
+    check("off is sent as off", after("phone", value=False)[0][1]["value"] is False)
+    check("the PC app's own Approve sends nothing", after("desktop_spotlight") == [])
+    check("an unreadable answerer sends nothing", after("") == [])
+
+    class No(V):
+        allowed, outcome = False, "denied"
+    check("a denial sends nothing", after("phone", No()) == [])
+    check("no verdict sends nothing", after("phone", None) == [])
+
+
+def t_only_turning_it_on_needs_the_phones_own_signature():
+    import jarvis_owner_check as O
+    row = {"action": "change_own_config",
+           "detail": '{"setting": "updates.auto_install_signed", "value": true}'}
+    check("turning on does", O.turns_on_auto_update(row))
+    check("turning off does not", not O.turns_on_auto_update(
+        {**row, "detail": {"setting": "updates.auto_install_signed", "value": False}}))
+    check("another setting does not", not O.turns_on_auto_update(
+        {**row, "detail": {"setting": "x", "value": True}}))
+    check("an unreadable detail does not", not O.turns_on_auto_update({**row, "detail": "{"}))
 
 
 def t_no_change_raises_nothing():
@@ -136,6 +173,8 @@ def t_the_whole_route_answers_without_the_model():
 if __name__ == "__main__":
     for fn in (t_the_sentences_reach_their_own_intent,
                t_a_change_raises_one_card_with_the_apps_own_key,
+               t_a_yes_away_from_the_pc_app_is_sent_to_it,
+               t_only_turning_it_on_needs_the_phones_own_signature,
                t_no_change_raises_nothing,
                t_no_app_facts_raises_nothing_and_says_where,
                t_a_looser_tier_raises_nothing,

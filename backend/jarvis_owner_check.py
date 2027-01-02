@@ -2007,6 +2007,23 @@ class _PromptWatch:
                 self.cancel()
 
 
+def turns_on_auto_update(row) -> bool:
+    """The chat's "turn auto-update on" card. From a phone it needs that phone's
+    own signed approval: the PC asks Windows Hello for the same switch, and the
+    yes now reaches the switch (2027-01-01). Turning it off is an ordinary card."""
+    if not isinstance(row, dict) or row.get("action") != "change_own_config":
+        return False
+    detail = row.get("detail")
+    if isinstance(detail, str):
+        try:
+            detail = json.loads(detail)
+        except ValueError:
+            return False
+    return (isinstance(detail, dict)
+            and detail.get("setting") == "updates.auto_install_signed"
+            and detail.get("value") is True)
+
+
 def _signed_check(body, row, device) -> Optional[tuple]:
     """Phase 2 (docs/PAIRING-DESIGN.md 11.4): a RISKY card approved from
     another device with a DEVICE key must carry a valid signature from that
@@ -2169,7 +2186,8 @@ def approve_check(body, *, peer, local=None, pending: Callable[[], list] = None,
     # stricter: from another device it needs that phone's own signed approval.
     # The voice check's loosening cards are the third kind (2026-12-13).
     must_sign = (action in PC_ONLY_ACTIONS or need_hello or need_twice
-                 or loosens_voice_trust(row) or stands_for == "desktop_update")
+                 or loosens_voice_trust(row) or stands_for == "desktop_update"
+                 or turns_on_auto_update(row))
     # THE SMALL-CARD EXEMPTION (2026-11-01) is decided once, on the row that is
     # waiting now, and read by both rules below: the phone's signature and this
     # PC's Windows Hello prompt. One answer, so the two cannot disagree about

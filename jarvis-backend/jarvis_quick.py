@@ -33861,15 +33861,45 @@ def _run_update_start_any(desktop, *, request=None) -> Result:
 AUTO_UPDATE_SETTING = "updates.auto_install_signed"
 #: The everyday "change one of its settings" card; its tier must be "ask".
 AUTO_UPDATE_ACTION = "change_own_config"
+#: The stream event that carries a yes given away from the PC app's own Approve
+#: (the phone, 2027-01-01, the owner: a phone yes must work) to the PC app,
+#: which holds the switch (update.rs `on_switch_event`): `{"value", "at"}`.
+AUTO_UPDATE_EVENT = "auto_update_switch"
+
+
+def _auto_update_after_yes(verdict, detail: dict, *, who=None, publish=None) -> bool:
+    """Tell the PC app to set the switch, when the shell will not do it itself.
+
+    The PC app's own Approve sets the switch itself (`commands.rs`
+    `answer_approval`); a yes from the phone or the HUD page reaches only this
+    backend, which cannot write the app's settings, so it sends the event. The
+    checks that yes had to pass (the phone's fingerprint or PIN, Windows Hello
+    for the page) ran before the gate saw it (jarvis_owner_check). A denial, a
+    timeout or an answerer that cannot be read sends nothing.
+    """
+    if not (getattr(verdict, "tier", None) == "ask"
+            and getattr(verdict, "allowed", False) is True
+            and getattr(verdict, "outcome", "approved") in (None, "approved")):
+        return False
+    import jarvis_update
+    by = (who or jarvis_update.decided_by)(getattr(verdict, "request_id", None))
+    if not by or by in jarvis_update.SHELL_DECIDERS:
+        return False
+    if publish is None:
+        import jarvis_events
+        publish = jarvis_events.BUS.publish
+    publish(AUTO_UPDATE_EVENT, {"value": detail.get("value") is True, "at": time.time()})
+    return True
 
 
 def _run_auto_update(f: dict, desktop, *, spawn=None, tier_of=None,
-                     gate=None) -> Result:
+                     gate=None, after=None) -> Result:
     """Say whether auto-update is on, or raise ONE card to turn it on or off.
 
-    The switch belongs to the PC app, so the app's own Approve is what changes
-    it (commands.rs `answer_approval`); this backend only raises the card. Turning
-    it on also asks Windows Hello at the PC, as the Settings switch does. Asked
+    The switch belongs to the PC app: its own Approve changes it (commands.rs
+    `answer_approval`), and a yes from the phone is sent on to it
+    (`_auto_update_after_yes`). Turning it on asks Windows Hello at the PC, or
+    the phone's fingerprint or PIN there. Asked
     with no app facts (the phone, an older app), nothing is raised and the reply
     says where to change it. Nothing is ever changed before a yes.
     """
@@ -33910,21 +33940,23 @@ def _run_auto_update(f: dict, desktop, *, spawn=None, tier_of=None,
         prompt = ("Atlas wants to turn on \"Check every few hours and tell me\" on "
                   "this PC. After this, Atlas looks for a new version every few hours "
                   "while it runs and tells you. It installs nothing: every update "
-                  "waits for your yes. Approve it in the Atlas app on this PC; "
-                  "Windows Hello asks too.")
+                  "waits for your yes. Approve it on this PC (Windows Hello asks "
+                  "too) or on your phone (your fingerprint or PIN). The Atlas app "
+                  "on this PC has to be open.")
     else:
         text = "Turn off the every-few-hours update check"
         prompt = ("Atlas wants to turn off \"Check every few hours and tell me\" on "
                   "this PC. Atlas still looks when it starts, if that is on, and "
-                  "still installs only when you say yes. Approve it in the Atlas app "
-                  "on this PC.")
+                  "still installs only when you say yes. Approve it on this PC or "
+                  "your phone; the Atlas app on this PC has to be open.")
     detail = {"text": text, "setting": AUTO_UPDATE_SETTING, "value": bool(want),
               "for": "auto-update"}
     gate = gate or _update_gate
+    after = after or _auto_update_after_yes
 
     def wait() -> None:
         try:
-            gate(AUTO_UPDATE_ACTION, detail, prompt)
+            after(gate(AUTO_UPDATE_ACTION, detail, prompt), detail)
         except Exception:                   # noqa: BLE001 - nothing to undo
             return
 
@@ -33935,12 +33967,12 @@ def _run_auto_update(f: dict, desktop, *, spawn=None, tier_of=None,
                       kind)
     return Result(
         "One card is waiting for your yes. "
-        + ("Approve it in the Atlas app on this PC, and Windows Hello asks too; then "
-           "Atlas checks every few hours and tells you. It installs nothing by "
-           "itself. " if want else
-           "Approve it in the Atlas app on this PC, and the every-few-hours check "
+        + ("Approve it on this PC (Windows Hello asks too) or on your phone (your "
+           "fingerprint or PIN); then Atlas checks every few hours and tells you. It "
+           "installs nothing by itself. " if want else
+           "Approve it on this PC or your phone, and the every-few-hours check "
            "turns off. ")
-        + "A yes from the phone does not change it. Nothing has been changed yet.",
+        + "The Atlas app on this PC has to be open. Nothing has been changed yet.",
         kind)
 
 

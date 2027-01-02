@@ -1,0 +1,1 @@
+- **A yes from the phone now turns auto-update on or off:** approving the "Check every few hours and tell me" card on the phone used to close the card and change nothing. It now sets the switch on the PC. Turning it on asks for the phone's fingerprint or PIN; the Atlas app has to be open on the PC.
