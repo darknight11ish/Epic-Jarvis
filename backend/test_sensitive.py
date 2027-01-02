@@ -617,11 +617,15 @@ class _FakeOllama(http.server.BaseHTTPRequestHandler):
             time.sleep(type(self).delay)
         out = json.dumps({"model": body.get("model"), "response": type(self).reply,
                           "done": True}).encode()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(out)))
-        self.end_headers()
-        self.wfile.write(out)
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+        except (BrokenPipeError, ConnectionError):
+            # The deadline check gives up before this answer and hangs up.
+            pass
 
     def log_message(self, *a):
         pass
@@ -629,6 +633,10 @@ class _FakeOllama(http.server.BaseHTTPRequestHandler):
 
 def _serve():
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _FakeOllama)
+    # server_close() then waits for a slow answer still in flight. Left running,
+    # it can write to stderr while Python shuts down and abort the whole suite
+    # (exit -6, after every check has passed).
+    srv.daemon_threads = False
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, f"http://127.0.0.1:{srv.server_address[1]}"
 
@@ -690,6 +698,7 @@ def t_the_real_caller_asks_this_pcs_ollama_only():
         _FakeOllama.delay = 0.0
     finally:
         srv.shutdown()
+        srv.server_close()
         for k, val in keep_env.items():
             if val is None:
                 os.environ.pop(k, None)
@@ -711,6 +720,7 @@ def t_the_real_caller_asks_this_pcs_ollama_only():
               v["sensitive"] and "not on it" in v["reason"] and _FakeOllama.seen == [], v)
     finally:
         srv.shutdown()
+        srv.server_close()
 
     keep = {k: os.environ.get(k) for k in ("JARVIS_LOCAL_MODEL",)}
     os.environ.pop("JARVIS_LOCAL_MODEL", None)
