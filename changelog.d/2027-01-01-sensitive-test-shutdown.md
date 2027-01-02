@@ -1,0 +1,1 @@
+- **A backend test no longer crashes after passing (2027-01-01).** `test_sensitive.py` could abort while Python shut down, because its practice model server was still answering in the background. It now waits for that answer to finish. Only the test changed; Atlas itself did not.
