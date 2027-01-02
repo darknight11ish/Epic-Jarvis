@@ -1,0 +1,1 @@
+- **A model too big for this PC now says so.** If you type the name of a model that will not fit in the graphics memory, Atlas tells you straight away, on the PC and the phone. Before, it said the download had started and then nothing happened.

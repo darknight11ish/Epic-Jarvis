@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib
+import io
 import json
 import os
 import re
@@ -79,6 +80,7 @@ class Deps:
     drives: Optional[Callable[[], list]] = None
     free: Optional[Callable[[Any], int]] = None
     can_link: Optional[Callable[..., bool]] = None
+    preflight: Optional[Callable[[str], dict]] = None
 
 
 # --------------------------------------------------------------------------
@@ -271,6 +273,57 @@ def free_space(store: Optional[Path]) -> Optional[int]:
         return int(shutil.disk_usage(store).free)
     except OSError:
         return None
+
+
+# --------------------------------------------------------------------------
+#   A typed download that cannot work (2027-01-02)
+# --------------------------------------------------------------------------
+#   `jarvis_models.install` already refuses a model too big for the graphics
+#   memory, BEFORE its card - but the download route runs it in the background
+#   and drops the answer, so the owner saw "started" and then nothing. The
+#   same question is asked here, while the app is still waiting, so both apps
+#   show the reason. It only ever refuses; it never starts or approves anything.
+#   Room on the DRIVE is `jarvis_download_retry`'s job, not repeated here.
+
+PATH_INSTALL = "/api/models/install"
+
+#: The whole answer is kept short: both apps cut a long error body off.
+_NAME_MAX = 40
+
+
+def download_problem(ref: Any, deps: Optional[Deps] = None) -> str:
+    """"" when the download may go on to its card, else one plain sentence.
+
+    Anything that cannot be worked out (an unreadable size, no model list)
+    is "", so the normal path and its own checks decide."""
+    deps = deps or Deps()
+    try:
+        if deps.preflight is not None:
+            pre = deps.preflight(str(ref))
+        else:
+            import jarvis_models
+            pre = jarvis_models.preflight(str(ref))
+        if pre.get("already_installed") or float(pre.get("size_gb") or 0) <= 0:
+            return ""
+        name = str(ref).strip()
+        if len(name) > _NAME_MAX:
+            name = name[:_NAME_MAX] + "..."
+        if not pre.get("fits"):
+            return (f"Not downloaded: {name} needs about {pre['vram_mb'] / 1024:.0f} GB of "
+                    f"graphics memory; this PC has {pre['budget_mb'] / 1024:.0f} GB. "
+                    f"Pick a smaller one.")
+    except Exception:                                       # noqa: BLE001
+        return ""
+    return ""
+
+
+def _put_back(handler, raw: bytes) -> None:
+    """The body was read once to look at it; give it to the server's own route
+    again, as an ordinary body of known length."""
+    handler.rfile = io.BytesIO(raw)
+    for name in ("Transfer-Encoding", "Content-Length"):
+        del handler.headers[name]
+    handler.headers["Content-Length"] = str(len(raw))
 
 
 # --------------------------------------------------------------------------
@@ -1344,6 +1397,24 @@ def install(handler_cls, *, origin_ok, token_ok, read_body,
         return self._send(code, out)
 
     def do_POST(self):
+        if _route(self) == PATH_INSTALL and post0 is not None:
+            # Only for a request the server's own checks would accept; any
+            # other goes straight to them, unread.
+            try:
+                ours = bool(origin_ok(self)) and bool(token_ok(self))
+            except Exception:                               # noqa: BLE001
+                ours = False
+            if ours:
+                raw = read_body(self) or b""
+                try:
+                    ref = str(json.loads(raw or b"{}").get("ref") or "").strip()
+                except Exception:                           # noqa: BLE001
+                    ref = ""
+                problem = download_problem(ref, deps) if ref else ""
+                if problem:
+                    return self._send(422, {"ok": False, "error": problem})
+                _put_back(self, raw)
+            return post0(self)
         if _route(self) != PATH_REMOVE:
             if post0 is None:
                 return self._send(404, {"error": "that address is not an Atlas route"})
