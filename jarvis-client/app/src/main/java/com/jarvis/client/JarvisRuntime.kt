@@ -15907,6 +15907,13 @@ object JarvisRuntime {
             if (picture == null && attachment == null &&
                 com.jarvis.client.localai.PhoneFallbackPolicy.pcUnreachable(chat.problem.value?.kind)
             ) {
+                // Not when the connection broke mid-send: the PC may have done it.
+                com.jarvis.client.offline.BrokenSend.instead(
+                    chat.problem.value?.kind, message, java.time.LocalDateTime.now(),
+                )?.let { line ->
+                    chat.showPhoneAnswer(message, line)
+                    return line
+                }
                 val own = provenance == com.jarvis.client.net.Provenance.TYPED ||
                     provenance == com.jarvis.client.net.Provenance.VOICE
                 phoneToolAnswer(message, own = own)?.let { line ->
