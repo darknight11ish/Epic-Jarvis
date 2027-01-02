@@ -503,12 +503,21 @@ const PRESET_NOTE = {
       "The simple mode: the conversation, the ask box, approvals and voice, "
       + "with the side panels, the memory map and the extra controls left out.",
   },
+  // "Calm" is the 2026-11-30 "One box" layout, renamed 2026-01-02; its id is
+  // unchanged, so every saved document still means it.
   onebox: {
-    label: "One box",
+    label: "Calm",
     glyph: "\u25ef",
     blurb:
-      "One question box and Atlas. What is waiting for you sits above them; "
-      + "everything else is behind one Everything button (Ctrl+K).",
+      "Atlas, the chat box and Stop. What is waiting for you sits above them; "
+      + "everything else is in one Menu (Ctrl+K).",
+  },
+  dashboard: {
+    label: "Tidy dashboard",
+    glyph: "\u25a5",
+    blurb:
+      "Chat beside three neat panels: waiting for you, calendar and coming up, "
+      + "under one slim top bar with one Menu.",
   },
   cockpit: {
     label: "Cockpit",
@@ -631,6 +640,24 @@ function cardsFor(presetId) {
       ["budget", {}],
       ["voice_stats", {}],
     ],
+    dashboard: [
+      ["emergency_stop", {}],
+      ["nav", {}],
+      ["lanes", {}],
+      ["systems", {}],
+      ["bar_launcher", {}],
+      ["approvals", {}],
+      ["voice_controls", {}],
+      ["conversation", {}],
+      ["composer", {}],
+      ["waiting", { order: 0 }],
+      ["calendar", { order: 1 }],
+      ["telemetry", { visible: false }],
+      ["tools", { visible: false }],
+      ["brain_stats", { visible: false }],
+      ["budget", { visible: false }],
+      ["voice_stats", { visible: false }],
+    ],
     cockpit: [
       ["emergency_stop", {}],
       ["nav", {}],
@@ -719,6 +746,7 @@ const PRESET_FACTS = {
   // stylesheet speak about one layout.
   onebox: { shell_template: "center-core", density: "spacious", default_stage_tab: "talk" },
   cockpit: { shell_template: "three-column", density: "comfortable", default_stage_tab: "talk" },
+  dashboard: { shell_template: "three-column", density: "comfortable", default_stage_tab: "talk" },
   studio: { shell_template: "split-stage", density: "comfortable", default_stage_tab: "talk" },
   ambient: { shell_template: "center-core", density: "spacious", default_stage_tab: "talk" },
 };
@@ -747,10 +775,11 @@ function sortCards(cards) {
     || a.order - b.order || a.id.localeCompare(b.id));
 }
 
-/** The five built-in presets, in the order the pickers draw them. */
+/** The built-in presets, in the order the pickers draw them. */
 export const PRESETS = Object.freeze([
   buildPreset("simple"),
   buildPreset("onebox"),
+  buildPreset("dashboard"),
   buildPreset("cockpit"),
   buildPreset("studio"),
   buildPreset("ambient"),

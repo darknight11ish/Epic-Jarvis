@@ -71,7 +71,7 @@ await check("Simple is the first built-in row, in every list that draws one", ()
     "the row's plain name is not the owner's word");
   // The other rows keep their own order after it.
   assert.deepEqual(L.PRESETS.slice(1).map((preset) => preset.id),
-    ["onebox", "cockpit", "studio", "ambient"]);
+    ["onebox", "dashboard", "cockpit", "studio", "ambient"]);
 });
 
 /* ── 2. Essentials only ───────────────────────────────────────────────────── */

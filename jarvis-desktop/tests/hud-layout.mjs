@@ -104,12 +104,12 @@ await check("no registry card is protected by accident", () => {
 
 /* ── 2. The five presets ────────────────────────────────────────────────── */
 
-await check("exactly five presets, Simple first and Cockpit still the default", () => {
-  assert.equal(L.PRESETS.length, 5);
+await check("exactly six presets, Simple first and Cockpit still the default", () => {
+  assert.equal(L.PRESETS.length, 6);
   // The owner's ask (2026-11-10): Simple is the FIRST row the presets list
   // draws. One box (2026-11-30) sits beside it.
   assert.deepEqual(L.PRESETS.map((preset) => preset.id), [
-    "simple", "onebox", "cockpit", "studio", "ambient",
+    "simple", "onebox", "dashboard", "cockpit", "studio", "ambient",
   ]);
   // The top row and the fallback default are deliberately different decisions
   // (see DEFAULT_PRESET_ID's own comment): an old or unreadable document still
