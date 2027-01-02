@@ -216,6 +216,53 @@ def t_off_means_final():
           and log.get("conv-b0004") is None, str(out))
 
 
+def t_a_deleted_chat_stays_deleted():
+    """A window (or a phone) that still has a deleted chat open sends the same
+    id with its next question. That must not make the chat again."""
+    if _no_crypto():
+        return
+    for minutes, how in ((10, "held"), (0, "final")):
+        log = new_log()
+        log.set_undo_minutes(minutes)
+        turn(log, "conv-gone01", "the boiler")
+        turn(log, "conv-kept01", "something else")
+        check(f"[{how}] before the delete it is not called deleted",
+              log.was_deleted("conv-gone01") is False)
+        log.hold_delete("conv-gone01")
+        check(f"[{how}] after it, it is", log.was_deleted("conv-gone01") is True)
+        out = turn(log, "conv-gone01", "one more question")
+        check(f"[{how}] a later message is not recorded, and says why",
+              out.get("recorded") is False and out.get("why") == H.DELETED_WHY, str(out))
+        check(f"[{how}] ... and the chat is not back in the list",
+              set(rows(log)) == {"conv-kept01"}, str(rows(log)))
+        again = H.ChatLog(log.db_path, log.db_path.with_suffix(".json"), lambda: KEY,
+                          clock=log._test_clock)
+        check(f"[{how}] a restart of Atlas remembers it", again.was_deleted("conv-gone01") is True)
+        check(f"[{how}] another chat is not affected",
+              log.was_deleted("conv-kept01") is False
+              and turn(log, "conv-kept01", "more").get("recorded") is True)
+    log = new_log()
+    turn(log, "conv-back01", "the boiler")
+    log.hold_delete("conv-back01")
+    turn(log, "conv-back01", "said while it was deleted")
+    code, _ = log.restore("conv-back01")
+    check("a chat brought back is an ordinary chat again",
+          code == 200 and log.was_deleted("conv-back01") is False
+          and turn(log, "conv-back01", "and on").get("recorded") is True)
+    log.delete("conv-back01")
+    check("... and deleting it once more counts again", log.was_deleted("conv-back01") is True)
+    # An app that sends no id shares one chat per day: deleting today's must
+    # not stop the rest of the day from being kept.
+    log = new_log()
+    turn(log, None, "no id at all")
+    cid = next(iter(rows(log)))
+    log.hold_delete(cid)
+    check("an app that sends no chat id is still recorded after a delete",
+          turn(log, None, "later that day").get("recorded") is True)
+    check("nonsense is never called deleted",
+          log.was_deleted("x") is False and log.was_deleted(None) is False)
+
+
 def t_the_setting_route():
     if _no_crypto():
         return

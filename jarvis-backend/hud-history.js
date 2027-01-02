@@ -664,14 +664,57 @@ import {
    * CHAT_GONE_KEY). The Atlas bar already listened; this window did not, so a
    * deleted chat's words stayed on screen (found live, 2026-12-05). The bar
    * removes the key after reading it, so read the event's own value. */
+  var CHAT_GONE_KEY = "jarvis.chat.gone";
   function chatWasDeleted(key, value, current) {
-    if (key !== "jarvis.chat.gone" || !value || !current) return false;
+    if (key !== CHAT_GONE_KEY || !value || !current) return false;
     try {
       var ids = JSON.parse(value).ids;
       return Array.isArray(ids) && ids.indexOf(current) !== -1;
     } catch (e) {
       return false;
     }
+  }
+
+  /* A deleted chat stays deleted (bug audit, 2026-12-31). A delete waits for
+   * its approval card, so the chat goes minutes after this window asked, or
+   * while it was asked for somewhere else. Nothing told this window, so it
+   * carried the chat on: its old words were sent again with the next question.
+   * So the window asks the PC, about ONE chat: `GET
+   * /api/conversations/clear?id=` answers deleted or not, waiting or not.
+   *
+   * `read(path)` resolves to the PC's JSON, or rejects; `wait(ms)` resolves
+   * later. Both are handed in so a test can run this as it is. */
+  var DELETE_ASK_MS = 3000;     // chat-history.js DELETE_ASK_MS
+  var DELETE_ASK_MOST = 320;    // a card stops waiting after 15 minutes
+  function createDeleteAsk(read, wait) {
+    function ask(id) {
+      return read("/api/conversations/clear?id=" + encodeURIComponent(id)).then(function (out) {
+        return out && typeof out === "object" ? out : {};
+      });
+    }
+    /** true only when the PC says so. An older PC, no answer, or a slow one
+     *  (a question must not wait for it) is "not known to be deleted". */
+    function wasDeleted(id) {
+      if (!id) return Promise.resolve(false);
+      return Promise.race([
+        ask(id).then(function (out) { return out.deleted === true; }, function () { return false; }),
+        wait(1500).then(function () { return false; }),
+      ]);
+    }
+    /** Ask until the card is answered: true deleted, false not deleted, null
+     *  when the PC cannot say. A failed read is only asked again. */
+    function follow(id, left) {
+      var more = left === undefined ? DELETE_ASK_MOST : left;
+      if (more <= 0) return Promise.resolve(null);
+      return wait(DELETE_ASK_MS).then(function () { return ask(id); }).then(function (out) {
+        if (typeof out.deleted !== "boolean") return null;
+        return out.waiting === true ? follow(id, more - 1) : out.deleted;
+      }, function (error) {
+        // 400 and 404 are an older PC without this question, not a busy one.
+        return error && (error.status === 404 || error.status === 405) ? null : follow(id, more - 1);
+      });
+    }
+    return { wasDeleted: wasDeleted, follow: follow };
   }
 
   /* ------------------------------------------------------------------ *
@@ -1469,6 +1512,7 @@ import {
           // say so, keep the row, and never start a new chat for it.
           announce("Waiting for your OK on the approval card. The chat stays until you approve it.");
           refresh();
+          followDelete(id);
           return false;
         }
         var said = action === "pin" ? (value ? "Pinned." : "Unpinned.")
@@ -1507,6 +1551,53 @@ import {
       }, function (error) {
         announce(String((error && error.message) || error));
         return false;
+      });
+    }
+
+    var deleteAsk = createDeleteAsk(readJson, function (ms) {
+      return new Promise(function (done) { root.setTimeout(done, ms); });
+    });
+
+    /** The chat this window is really in: the page's own answer, because a new
+     *  chat started there does not pass through this panel. */
+    function inChat() {
+      var page = root.hudHistoryHost || null;
+      return typeof talk.current === "function" ? talk.current()
+        : page && typeof page.current === "function" ? page.current() : "";
+    }
+
+    /** The chat on screen was deleted: a fresh one, and it is said. */
+    function leaveDeleted() {
+      newChat();
+      var page = root.hudHistoryHost || null;
+      if (page && typeof page.sayDeleted === "function") page.sayDeleted();
+      announce("That chat was deleted, so this is a new one.");
+      refresh();
+    }
+
+    /** A delete asked for here, followed until its card is answered. Then the
+     *  other windows are told (the Brain leaves the same note), and this one
+     *  moves on if it is in that chat. */
+    function followDelete(id) {
+      deleteAsk.follow(id).then(function (gone) {
+        if (gone === null) return;
+        if (!gone) {
+          announce("That chat was not deleted.");
+          refresh();
+          return;
+        }
+        lsSet(CHAT_GONE_KEY, JSON.stringify({ ids: [id], at: Date.now() }));
+        if (inChat() === id) { leaveDeleted(); return; }
+        announce("Deleted from this PC.");
+        refresh();
+      });
+    }
+
+    /** Deleted in the Brain or on the phone while this window was away? */
+    function checkOnScreen() {
+      var id = inChat();
+      deleteAsk.wasDeleted(id).then(function (gone) {
+        if (gone && inChat() === id) leaveDeleted();
       });
     }
 
@@ -2090,14 +2181,9 @@ import {
     });
     if (root.addEventListener) {
       root.addEventListener("storage", function (event) {
-        var page = root.hudHistoryHost || null;
-        var current = typeof talk.current === "function" ? talk.current()
-          : page && typeof page.current === "function" ? page.current() : "";
-        if (!chatWasDeleted(event.key, event.newValue, current)) return;
-        newChat();
-        announce("That chat was deleted, so this is a new one.");
-        refresh();
+        if (chatWasDeleted(event.key, event.newValue, inChat())) leaveDeleted();
       });
+      root.addEventListener("focus", checkOnScreen);
     }
     // The lock's own events (the Brain, Reminders, Calendar and Galaxy panels
     // listen for the same two): a title on screen or in this panel's memory
@@ -2248,6 +2334,9 @@ import {
       carryOn: function (id) {
         openChat({ id: id, archived: false });
       },
+      /** Did the PC delete this chat? The page's send() asks before it carries
+       *  a chat on. Never rejects, and never waits long. */
+      wasDeleted: deleteAsk.wasDeleted,
       /** Re-read the PC's list. Called when the window opens and after a
        *  write; also on the page's own beat if it asks. */
       refresh: refresh,
@@ -2323,6 +2412,7 @@ import {
     glyphPath: glyphPath,
     tagDots: tagDots,
     chatWasDeleted: chatWasDeleted,
+    createDeleteAsk: createDeleteAsk,
     // "Offer to pick up where we left off" (2026-12-12), pure.
     touchOn: touchOn,
     pickUpRow: pickUpRow,

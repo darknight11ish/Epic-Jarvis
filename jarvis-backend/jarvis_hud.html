@@ -9383,6 +9383,9 @@ function paintAnswerSteps(node, data){
   node.parentElement.appendChild(ul);
 }
 
+/** The Atlas bar's words (chat-history.js CHAT_GONE). */
+const CHAT_GONE_LINE = "That chat was deleted, so this is a new conversation. Nothing from it is sent to Atlas again.";
+
 /** This window moves to another chat. Call it BEFORE `S.messages` is replaced.
  *  An answer still on its way is not thrown away: the PC finishes it and files
  *  it in its own chat. But it is no longer this window's answer, so nothing of
@@ -9472,6 +9475,24 @@ async function send(){
   $("input").value = "";
   S.inputTag = "typed";
   $("input").style.height = "auto";
+  // A chat deleted since (in the Brain, on the phone, in the sidebar) is not
+  // carried on: its words would be sent again. This question starts a new one.
+  if(S.messages.length && window.hudHistory && typeof window.hudHistory.wasDeleted === "function"){
+    const asked = S.messages;
+    const gone = await window.hudHistory.wasDeleted(S.conversationId);
+    if(S.messages !== asked){
+      // The owner moved on in that moment: nothing is sent, and the words go back.
+      clearTimeout(watchdog);
+      if(!$("input").value){ $("input").value = text; S.inputTag = provenance; }
+      return "left";
+    }
+    if(gone){
+      window.hudHistoryHost.newChat();
+      SEND_INFLIGHT = ctrl;              // newChat let go of it; it is this question's
+      fqPaint();
+      window.hudHistoryHost.sayDeleted();
+    }
+  }
   const userNode = addMessage("user", text);
   S.messages.push({role:"user", content:text, provenance});
   // The chat this answer belongs to. Moving to another chat always makes a new
@@ -18147,6 +18168,10 @@ mountOneBoxMenu();
 window.hudHistoryHost = {
   current: function () {
     return S.conversationId;
+  },
+  /** Why the chat on screen has just gone, in the new one. */
+  sayDeleted: function () {
+    addMessage("system", CHAT_GONE_LINE);
   },
   open: function (conv) {
     const c = conv && typeof conv === "object" ? conv : {};

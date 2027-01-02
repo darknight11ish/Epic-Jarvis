@@ -220,6 +220,7 @@ import {
   pairsAboveReadLine,
   saveIdleNewChoice,
   sentProvenance,
+  readDeleteState,
   takeChatsGone,
   addToThread,
   settleAnswer,
@@ -1874,6 +1875,9 @@ function hideChatNote() {
 /** A new conversation without clearing what is on screen - after 30 quiet
  *  minutes, or when the chat this bar was in was deleted. */
 function startFreshQuietly(line, { carryOn = null } = {}) {
+  // An answer still running belongs to the chat that ends here: it stays on
+  // screen, and does not join the new one.
+  state.turnQuestion = null;
   state.conversation = [];
   state.thread = [];
   state.conversationId = newConversationId();
@@ -5081,6 +5085,10 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
     startFreshQuietly(kept ? IDLE_NEW_LINE
       : privateChat.on ? IDLE_NEW_LINE_INCOGNITO : IDLE_NEW_LINE_TEMPORARY,
       { carryOn: kept ? ended : null });
+  } else if (!liveOnHere() && await thisChatWasDeleted()) {
+    // Deleted in the Brain, in the main window or on the phone: its words are
+    // not sent again, and this question starts a new chat.
+    startFreshQuietly(CHAT_GONE);
   }
   // Atlas Live: a spoken turn is marked, and its tap buttons go.
   liveBeforeSend(isLive, provenance);
@@ -5970,6 +5978,19 @@ listen("share-attach", (event) => {
   focusInput({ selectAll: false });
 });
 
+/** Does the PC say this bar's chat was deleted? Only a plain yes counts: an
+ *  older PC, a failed read or a slow one (a question must not wait for it) is
+ *  no. A chat that was never kept (Incognito) was never deleted either. */
+async function thisChatWasDeleted() {
+  const id = state.conversationId;
+  if (!IS_TAURI || !state.conversation.length) return false;
+  const got = await Promise.race([
+    invokeStrict("chat_delete_state", { id }).catch(() => null),
+    new Promise((done) => setTimeout(done, 1500, null)),
+  ]);
+  return readDeleteState(got).deleted && id === state.conversationId;
+}
+
 function chatsGoneElsewhere() {
   const gone = takeChatsGone();
   if (gone.includes(state.conversationId) && state.conversation.length) {
@@ -5979,7 +6000,14 @@ function chatsGoneElsewhere() {
 window.addEventListener("storage", (e) => {
   if (e.key === CHAT_GONE_KEY && e.newValue) chatsGoneElsewhere();
 });
-window.addEventListener("focus", chatsGoneElsewhere);
+window.addEventListener("focus", async () => {
+  chatsGoneElsewhere();
+  // The note above is left by a window that was open when the card was
+  // answered, and only for a minute. The PC itself always knows.
+  if (!state.inFlight && !liveOnHere() && await thisChatWasDeleted() && !state.inFlight) {
+    startFreshQuietly(CHAT_GONE);
+  }
+});
 
 /* ==========================================================================
    Voice: push-to-talk in, a spoken reply out

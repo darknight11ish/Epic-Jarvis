@@ -51,11 +51,12 @@ async function bar({ incognito, minutes, wait = "30m" }) {
   const env = {
     ...CH, state, privateChat, temporaryChat: quiet, projectChat: quiet, projectOffer: quiet,
     promiseOffer: quiet, offers: quiet, newConversationId: () => "chat-0002",
-    storedIdleNewMs: () => CH.idleNewMsFor(wait), liveOnHere: () => false,
+    thisChatWasDeleted: async () => false, storedIdleNewMs: () => CH.idleNewMsFor(wait), liveOnHere: () => false,
     renderPreviousAnswer() {}, syncNewConversation() {}, hideCarryOn() {},
     showChatNote: (line) => said.push(line), showCarryOn: (id) => said.push(`carry ${id}`),
   };
-  new Function(...Object.keys(env), `"use strict";\n${FRESH}\n${IDLE}`)(...Object.values(env));
+  const AsyncFunction = (async () => {}).constructor;
+  await new AsyncFunction(...Object.keys(env), `"use strict";\n${FRESH}\n${IDLE}`)(...Object.values(env));
   return { state, privateChat, said, strip };
 }
 

@@ -35,6 +35,7 @@ const CODE = [
   cut("async function sendOrQueue(){", "\n}\n"),
   cut("async function send(){", "\n}\n"),
   PAGE.includes("function leaveAnswer(") ? cut("function leaveAnswer(", "\n}\n") : "",
+  PAGE.includes("const CHAT_GONE_LINE") ? cut("const CHAT_GONE_LINE", ";\n") : "",
   cut("window.hudHistoryHost = {", "\n};\n"),
   `const resetProject = (function(){ ${cut("  function reset(){\n", "\n  }\n")} return reset; })();`,
   "return { host: window.hudHistoryHost, resetProject, sendOrQueue, FQ, stopAnswer, inflight: () => SEND_INFLIGHT };",
@@ -95,7 +96,7 @@ function world({ wasDeleted = null, reopen = null } = {}) {
   const page = new Function(...Object.keys(env), code)(...Object.values(env));
   const type = (text) => { el("input").value = text; return page.sendOrQueue(); };
   const finish = async (req, text) => { req.held.answer(); await tick(); req.push(sse(text)); req.push(DONE); req.close(); await tick(); };
-  return { ...page, S, log, requests, type, finish, words: () => S.messages.map((m) => m.content), shown: () => log.map((b) => b.textContent) };
+  return { ...page, box: () => el("input").value, S, log, requests, type, finish, words: () => S.messages.map((m) => m.content), shown: () => log.map((b) => b.textContent) };
 }
 const CHAT_B = { id: "chat-B", turns: [{ role: "user", text: "b-q" }, { role: "assistant", text: "b-a" }] };
 const WAYS = {
@@ -223,6 +224,41 @@ await check("leaving while the waiting list is being handed over stops that list
   await w.finish(w.requests[2], "rb1");
   await tick();
   assert.deepEqual(w.requests[3].body.messages.map((m) => m.content), ["b1", "rb1", "b2"]);
+});
+
+await check("a chat that was deleted is not carried on: the question starts a new one, and it says so", async () => {
+  const asked = [];
+  const w = world({ wasDeleted: async (id) => { asked.push(id); return id === "chat-A" && asked.length > 1; } });
+  void w.type("q1");
+  await tick();
+  assert.deepEqual(asked, [], "an empty chat cannot have been deleted");
+  await w.finish(w.requests[0], "a1");
+  void w.type("q2");                 // the PC says: still there
+  await tick();
+  assert.equal(w.requests[1].body.conversation_id, "chat-A");
+  await w.finish(w.requests[1], "a2");
+  void w.type("q3");                 // ... and now it is not
+  await tick();
+  assert.deepEqual(w.requests[2].body.messages.map((m) => m.content), ["q3"], "the deleted chat's words were sent again");
+  assert.notEqual(w.requests[2].body.conversation_id, "chat-A");
+  assert.match(w.shown()[0], /^That chat was deleted, so this is a new conversation\./);
+  assert.ok(w.inflight(), "Stop has nothing to stop");
+  await w.finish(w.requests[2], "a3");
+  assert.deepEqual(w.words(), ["q3", "a3"]);
+});
+
+await check("moving to another chat while the PC is being asked sends nothing, and gives the words back", async () => {
+  let answer;
+  const w = world({ wasDeleted: () => new Promise((r) => { answer = r; }) });
+  w.S.messages.push({ role: "user", content: "old" }, { role: "assistant", content: "old answer" });
+  void w.type("private to A");
+  await tick();
+  w.host.open(CHAT_B);
+  answer(false);
+  await tick();
+  assert.equal(w.requests.length, 0);
+  assert.equal(w.box(), "private to A");
+  assert.deepEqual(w.words(), ["b-q", "b-a"]);
 });
 
 await check("staying in the chat is as before: kept, drawn, and waiting messages follow", async () => {
