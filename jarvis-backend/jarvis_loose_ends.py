@@ -42,6 +42,12 @@ WHAT IS KEPT: loose_ends.json in the Atlas settings folder
 key with its flags (kept, dropped, deleted) and the day it was first seen.
 Never a title or a word of any chat. A damaged file shows nothing and says
 why, and is left alone.
+
+OLD APPROVAL CARDS (2027-01-01). Once a day the event pump calls
+clear_old_cards(): approval cards answered or timed out longer ago than "Delete
+after" leave the gate's own record too. A card kept here stays, "Keep until I
+clear them" deletes none, a waiting card is never touched, and an unreadable
+settings file means nothing is deleted. Jobs, goals and chats are never touched.
 """
 from __future__ import annotations
 
@@ -424,7 +430,7 @@ def _collect(st: dict, now: float) -> tuple:
 
 def _sweep(st: dict, rows: list, now: float) -> list:
     """The rows still on the list. Marks what has aged out as deleted for good
-    (only its key: the record behind it is never touched)."""
+    (only its key: the record behind it is not touched here)."""
     out = []
     for row in rows:
         rec = st["items"].setdefault(row["key"], {"seen": int(now)})
@@ -564,9 +570,14 @@ def set_settings(changes: dict, *, confirm: bool = False, now: Optional[float] =
                 at = row["at"] or _num(rec.get("seen")) or now
                 if not (rec.get("gone") or rec.get("dropped") or rec.get("keep")) and now - at > days * DAY:
                     lost += 1
-            if lost and not confirm:
+            try:
+                cards = _old_cards(new, now, False)
+            except Exception:  # noqa: BLE001 - not readable now: the line below still says it
+                cards = 0
+            if (lost or cards) and not confirm:
                 said = (f"That would remove {_plural(lost)} from Loose ends for good. "
-                        "The chats, goals and cards behind them stay. Are you sure?")
+                        "The chats and goals behind them stay. Approval cards answered more than "
+                        f"{_words(days, DELETE)} ago are deleted too ({cards} now). Are you sure?")
                 return 409, {"ok": False, "needs_confirm": True, "count": lost,
                              "error": said, "message": said}
         _write(new)
@@ -589,6 +600,27 @@ def set_settings(changes: dict, *, confirm: bool = False, now: Optional[float] =
                      "These may be wrong." if on else
                      "Loose ends no longer looks through your chats for things to do.")
     return _done("Saved.")
+
+
+def _old_cards(st: dict, now: float, really: bool) -> int:
+    """Answered cards past "Delete after", kept ones left out: counted, or
+    deleted. An older gate without clear_answered() has none."""
+    import jarvis_gate
+    days, clear = st["delete_days"], getattr(jarvis_gate, "clear_answered", None)
+    if not days or clear is None:
+        return 0
+    keep = [k[len("cards:"):] for k, rec in st["items"].items()
+            if k.startswith("cards:") and rec.get("keep")]
+    return clear(now - days * DAY, keep, really=really)
+
+
+def clear_old_cards(now: Optional[float] = None) -> int:
+    """The daily clean-up of answered approval cards. Returns how many went.
+    Raises when the settings or the gate cannot be read or are busy: the pump
+    swallows it and the next day tries again."""
+    with _LOCK:
+        st = _read()
+    return _old_cards(st, time.time() if now is None else now, True)
 
 
 ACTS = ("done", "drop", "not_unfinished", "keep", "unkeep")

@@ -874,7 +874,8 @@ _RETENTION_SEEN: dict = {}
 
 
 def _poll_log_retention(bus: Bus) -> None:
-    """Once a day, delete audit log files past the retention window.
+    """Once a day, delete audit log files past the retention window, and
+    approval cards answered longer ago than Loose ends' "Delete after".
 
     Why the pump, of the two periodic things this backend runs. The scheduler
     (jarvis_schedule.py) is for jobs the owner asked for, and its list is the
@@ -906,6 +907,14 @@ def _poll_log_retention(bus: Bus) -> None:
         _RETENTION_SEEN["removed"] = fw.prune_logs()
     except Exception:
         _RETENTION_SEEN["removed"] = None
+    try:
+        # Answered approval cards past Loose ends' "Delete after" (2027-01-01).
+        # The setting and the "keep" marks are that module's; the gate does the
+        # delete, in small writes, and waits at most a second for a busy file.
+        import jarvis_loose_ends
+        _RETENTION_SEEN["cards"] = jarvis_loose_ends.clear_old_cards()
+    except Exception:
+        _RETENTION_SEEN["cards"] = None
 
 
 #: VERBATIM from extraction-wiring.patch @ 385, which is where _poll_proposals

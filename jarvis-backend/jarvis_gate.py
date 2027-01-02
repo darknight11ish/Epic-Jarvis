@@ -3257,6 +3257,42 @@ def history(limit: int = 50) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+#: The states a card has once it no longer waits. Named one by one: a state this
+#: build does not know is kept, and 'pending' can never match.
+ANSWERED_STATES = ("approved", "denied", "expired")
+
+
+def clear_answered(before: float, keep=(), *, really: bool = True, batch: int = 100) -> int:
+    """Delete cards answered (or lapsed) before the moment `before`, except the
+    ids in `keep`. Returns how many; with `really=False` it only counts.
+
+    Called once a day by jarvis_loose_ends.clear_old_cards(), never by a read.
+    The old rows are found with a read, then deleted in small separate writes
+    that wait at most a second for the file, so a card being raised or answered
+    is never held up. A busy file raises; the next day's run carries on.
+    """
+    if not isinstance(before, (int, float)) or not 0 < before < time.time():
+        return 0
+    _init()
+    keep = {str(k) for k in keep}
+    states = ",".join("?" * len(ANSWERED_STATES))
+    old = f"state IN ({states}) AND COALESCE(NULLIF(decided, 0), created) < ?"
+    args = (*ANSWERED_STATES, float(before))
+    with closing(_connect()) as c:
+        ids = [r["id"] for r in c.execute(f"SELECT id FROM approvals WHERE {old}", args)
+               if r["id"] not in keep]
+        if not really:
+            return len(ids)
+        c.execute("PRAGMA busy_timeout=1000")
+        gone = 0
+        for i in range(0, len(ids), batch):
+            some = ids[i:i + batch]
+            marks = ",".join("?" * len(some))
+            gone += c.execute(f"DELETE FROM approvals WHERE id IN ({marks}) AND {old}",
+                              (*some, *args)).rowcount
+    return gone
+
+
 # --------------------------------------------------------------------------
 #   Push (optional)
 # --------------------------------------------------------------------------

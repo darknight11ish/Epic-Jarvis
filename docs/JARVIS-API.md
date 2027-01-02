@@ -47984,7 +47984,7 @@ changes it, at once, with no card. It is one change per request.
 
 **Types:** `cards` (timed-out approval cards: title and time only), `jobs` (failed jobs), `setups` (setup questions started, not finished), `goals` (no movement, the briefing's own rule), and the guess `asked` (a saved chat that stops on a question from Atlas; only with `show: "guesses"`; chats the sensitive-topic rules match are left out). Not yet: project steps, cut-off replies, promises, quiet email threads, offers, a briefing line.
 
-**`set`:** `on`, `show` (`sure` default), `fade_days` (7, 14 default, 30, 0 = never), `delete_days` (30, 90 default, 365, 0 = keep until cleared), `types: {"<id>": bool}`. A shorter `delete_days` that would remove lines answers 409 until `confirm` is true. Deleting removes the list line only.
+**`set`:** `on`, `show` (`sure` default), `fade_days` (7, 14 default, 30, 0 = never), `delete_days` (30, 90 default, 365, 0 = keep until cleared), `types: {"<id>": bool}`. A shorter `delete_days` that would remove lines or old approval cards answers 409 until `confirm` is true. Deleting removes the list line, and the jobs, goals and chats behind it stay. **Approval cards (2027-01-01):** once a day the PC also deletes, from the gate's own record, cards answered or timed out longer ago than `delete_days` (`jarvis_gate.clear_answered`, called by the event pump). A card marked `keep` here stays, 0 deletes none, and a waiting card is never touched. So the `history` list in `GET /api/pending` goes back at most that far.
 
 **`do`:** `done`, `drop`, `not_unfinished` (all remove the line for good), `keep`, `unkeep` (a kept line never fades or is deleted), `clear`. Two drops in a row of one type answer `ask_off: {"type", "question"}`.
 
