@@ -1,0 +1,1 @@
+- **2027-01-02 — Memory is not wiped at beta:** asked about the README's plan to wipe all of Atlas's memory when it leaves alpha, the owner chose to drop the wipe, so memory carries over and nothing gets lost. This replaces that part of the 2026-12-22 and 2026-12-25 entries; Atlas is still called an alpha. Rules: none.

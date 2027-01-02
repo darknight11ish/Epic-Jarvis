@@ -62,7 +62,9 @@ function node(tag, cls, text) {
 
 function para(into, label, text) {
   if (!text) return;
-  into.append(node("p", "sc-line", `${label}: ${text}`));
+  const line = node("p", "sc-line", `${label}: ${text}`);
+  line.style.whiteSpace = "pre-line"; // keep the idea file's line breaks
+  into.append(line);
 }
 
 async function showFile(slug, name, into) {

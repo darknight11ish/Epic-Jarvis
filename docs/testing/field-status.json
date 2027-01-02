@@ -205,6 +205,9 @@
   ]
  },
  "features": {
+  "crisis-help": {"phone": {"result": "passed", "date": "2027-01-02", "source": "docs/FIELD-TEST-2027-01-02-PHONE.md", "note": "With the PC off, words about self-harm got a short, kind answer with 988 and 911."}},
+  "decks": {"pc": {"result": "failed", "date": "2027-01-02", "source": "docs/FIELD-TEST-2027-01-02-PHONE.md", "note": "Flashcards were promised but never made."}},
+  "picture-cards": {"pc": {"result": "failed", "date": "2027-01-02", "source": "docs/FIELD-TEST-2027-01-02-PHONE.md", "note": "Asked for a bar chart, it drew none."}},
   "typing": {
    "pc": {
     "result": "passed",
