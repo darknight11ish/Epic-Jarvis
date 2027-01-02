@@ -905,6 +905,15 @@ private fun ChatLineView(line: ChatLine) {
         style = MaterialTheme.typography.bodyMedium,
         color = chrome.textHi,
     )
+    if (line.warning.isNotEmpty()) {
+        Gap(6)
+        Text(
+            line.warning,
+            style = MaterialTheme.typography.bodyMedium,
+            color = chrome.textHi,
+        )
+        Gap(6)
+    }
     if (fromPhone) {
         Text(
             LocalAiWords.speedLine(line.tokensPerSecond),

@@ -177,6 +177,30 @@ class LocalAiControllerTest {
     }
 
     @Test
+    fun aRiskyQuestionGetsTheSameWarningAsTheChat() = runBlocking {
+        val engine = FakeLocalEngine()
+        val controller = controller(engine = engine)
+        try {
+            controller.setSwitch(true)
+            controller.load("small.gguf")
+            val risky = "Is it safe to take ibuprofen with warfarin?"
+            controller.send(risky)
+            val answer = controller.state.value.lines.last()
+            assertEquals("Hello from the phone.", answer.text)
+            assertEquals(com.jarvis.client.offline.PhoneSure.warning(risky), answer.warning)
+            assertTrue(answer.warning, answer.warning.contains("pharmacist"))
+
+            controller.send("how do I fold a fitted sheet?")
+            assertEquals("", controller.state.value.lines.last().warning)
+            assertFalse("the warning is for the owner, not the model", engine.lastPrompt!!.contains("pharmacist"))
+        } finally {
+            controller.close()
+        }
+        val screen = File("src/main/java/com/jarvis/client/localai/LocalAiScreen.kt").readText()
+        assertTrue("the screen must draw it", screen.contains("line.warning,"))
+    }
+
+    @Test
     fun aReplyWithNoNativeNumbersSaysNotMeasuredInsteadOfGuessing() = runBlocking {
         val engine = FakeLocalEngine(stats = null)
         val controller = controller(engine = engine)

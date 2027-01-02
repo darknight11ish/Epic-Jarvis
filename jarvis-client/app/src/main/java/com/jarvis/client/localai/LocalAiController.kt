@@ -36,6 +36,8 @@ data class ChatLine(
     val tokensPerSecond: Double? = null,
     /** True when the 180-second cap ended this reply. */
     val stoppedAtTimeLimit: Boolean = false,
+    /** The fixed warning under an answer to a risky question (offline/PhoneSure.kt), or "". Never sent to the model. */
+    val warning: String = "",
 ) {
     enum class From { YOU, PHONE }
 }
@@ -628,6 +630,7 @@ class LocalAiController(
                                 text = answer,
                                 tokensPerSecond = result.stats?.tokensPerSecond,
                                 stoppedAtTimeLimit = stopped,
+                                warning = com.jarvis.client.offline.PhoneSure.warning(prompt),
                             ),
                             notice = if (stopped) LocalAiWords.HARD_CAP_NOTE else cutNotice,
                             noticeIsProblem = stopped,
