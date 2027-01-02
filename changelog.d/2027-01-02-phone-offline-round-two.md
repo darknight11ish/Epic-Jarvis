@@ -1,0 +1,1 @@
+- **Phone with the PC out of reach:** Start Atlas Live now says why it cannot start; the Brain screen no longer says to restart Atlas when the PC simply cannot be reached; Jobs no longer repeats the same long message; removing a waiting question also removes its "Kept for your PC" line.
