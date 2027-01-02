@@ -164,6 +164,15 @@ identifier = "hud-approvals"
 description = "Answer ONE waiting approval card from the HUD, through the same decide_approval the Atlas bar and the widget use. Deny works on any card; Approve is held by Windows Hello where the settings ask for it, refused while the link is stale, and refused while App lock covers this window."
 permissions = ["allow-decide-approval"]
 
+# The note box and the form picture on the HUD's card (2027-01-01, the owner:
+# show the same on every card view). The note is `amend_approval`, which
+# answers nothing and is refused to a window App lock covers; the picture is
+# the Atlas bar's own `form-review` set.
+[[set]]
+identifier = "hud-card-notes"
+description = "Keep a note with ONE waiting approval card from the HUD. Answers nothing."
+permissions = ["allow-amend-approval"]
+
 # Keeping ONE plain new fact from the HUD's Memory tab (the owner's ruling of
 # 2026-11-09: "Keep on plain facts only" - asked for as "an accept button here
 # too"). This is the Brain's OWN one-fact command, `brain_memory_decide`, the

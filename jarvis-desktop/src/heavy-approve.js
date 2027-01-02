@@ -36,6 +36,19 @@ import { isReplaceCard } from "./replace-confirm.js";
 /** How long Approve stays disabled at minimum, whatever else is true. */
 export const MIN_DELAY_MS = 2000;
 
+/** `lock/rules.rs` ALWAYS_CHECKED_ACTIONS: payments, mail, screen history and
+ * the like. Local and easy to undo by their risk row, and still too much to
+ * approve from two clipped lines. tests/heavy-approve.mjs holds the two lists
+ * together. */
+export const ALWAYS_FULL_ACTIONS = Object.freeze([
+  "pr_worker_enable",
+  "payments_enable",
+  "connect_mail",
+  "modify_own_code",
+  "screen_history_on",
+  "learning_sensitive_enable",
+]);
+
 /** Is this a card `notice.weight` calls heavy? Missing `notice` (an older
  * backend, or a row this app's normaliser could not build one for) is
  * treated as `"normal"` - see the module doc comment's "stricter only". */
@@ -89,6 +102,9 @@ export function needsFullCard(approval) {
   // and is built for one tap, so it must not decide one of these; Approve
   // there opens the bar instead, exactly as `locked` and email already do.
   if (isReplaceCard(approval)) return true;
+  if (ALWAYS_FULL_ACTIONS.includes(approval.action)) return true;
+  // The widget draws no hidden-character pills; the bar does.
+  if (Array.isArray(approval.hiddenBytes) && approval.hiddenBytes.length) return true;
   const risk = approval.risk;
   if (!risk || typeof risk !== "object") return true;
   return risk.reach !== "local" || risk.reversible !== "yes";

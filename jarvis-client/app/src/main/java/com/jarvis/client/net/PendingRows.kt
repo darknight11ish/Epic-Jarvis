@@ -204,6 +204,13 @@ internal fun normalisePendingRow(row: JsonElement, nowMs: Long): JsonObject? {
 
     // --- detail and summary
     val rawDetail = obj["detail"]
+    // Cut at the gate's 4000 characters, so no one has seen all of what would
+    // run. Always set or removed here, so a row cannot bring its own.
+    if (CardDetail.cutOff((rawDetail as? JsonPrimitive)?.takeIf { it.isString }?.content)) {
+        out["cut_off"] = JsonPrimitive(true)
+    } else {
+        out.remove("cut_off")
+    }
     // The words a signed approval is made over (SignedApproval): from the raw
     // wire detail, before it is rewritten below. Always set here, so a row
     // that carries a "sign_text" of its own is overwritten.

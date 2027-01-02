@@ -11763,6 +11763,9 @@ async function apprPoll(){
     // (the module seeds from this and the page repaints it after mounting).
     window.__hudSafetyPending = list;
   }
+  // Warnings, cost, form picture, note and the heavy-card wait.
+  window.__hudCardRows = list;
+  if (window.__hudCardExtras) window.__hudCardExtras.paint(box, list);
   apprTick();
 }
 

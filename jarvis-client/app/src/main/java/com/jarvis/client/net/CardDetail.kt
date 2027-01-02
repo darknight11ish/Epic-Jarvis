@@ -58,6 +58,20 @@ object CardDetail {
      * sentence word for word; a JSON object said in plain words; machine text
      * with nothing sayable in it as "". Never raw JSON.
      */
+    /** `jarvis_gate.py` keeps `json.dumps(detail)[:4000]`. */
+    private const val DETAIL_LIMIT = 4000
+
+    /** The PC's own words (`jarvis_owner_check.CUT_CARD`). */
+    const val CUT_OFF_LINE: String =
+        "This card is too long to show whole, so it cannot be approved: part of what " +
+            "you would be saying yes to is missing. Nothing was changed. Say no, then ask " +
+            "for it in smaller parts (a quiz: fewer answers at a time)."
+
+    /** Was this wire `detail` text truncated? As long as the cut, and no longer JSON. */
+    fun cutOff(detail: String?): Boolean =
+        detail != null && detail.length >= DETAIL_LIMIT &&
+            runCatching { JarvisJson.parseToJsonElement(detail) }.isFailure
+
     fun words(detail: String?): String = CardBodyWords.words(detail)
 
     /** True when this card really says what it would change. */

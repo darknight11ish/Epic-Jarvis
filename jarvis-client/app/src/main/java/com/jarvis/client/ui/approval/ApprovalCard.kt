@@ -368,7 +368,7 @@ fun ApprovalCard(
     // The swipe below reads this same fact, so the gesture cannot approve what
     // the button refuses.
     val canApprove = canDecide && !item.needsChoice &&
-        heavyGateOk && detailOffers.approve
+        heavyGateOk && detailOffers.approve && !item.cutOff
 
     // WHAT PRESSING APPROVE WILL ASK FOR (the owner's ruling of 2026-10-30,
     // corrected for DEF-022 on 2026-10-31). Null when Approve asks for nothing,
@@ -930,6 +930,15 @@ fun ApprovalCard(
                 style = MaterialTheme.typography.labelMedium,
                 color = chrome.badInk,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+
+        if (!expired && item.cutOff) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = CardDetail.CUT_OFF_LINE,
+                style = MaterialTheme.typography.labelMedium,
+                color = chrome.badInk,
             )
         }
 
