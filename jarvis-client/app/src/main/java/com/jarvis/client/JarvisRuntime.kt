@@ -1966,6 +1966,9 @@ object JarvisRuntime {
         if (!com.jarvis.client.offline.PcWaitRules.surelyNotArrived(chat.problem.value?.kind)) return null
         if (!com.jarvis.client.offline.PcWaitRules.keeps(provenance, hasPicture, hasFile, hasShared)) return null
         if (incognito) return com.jarvis.client.offline.PcWaitWords.INCOGNITO
+        // `settings` here is the kept list's own switches, so name the runtime's.
+        // Mid-pairing the saved address may not stand, so it is not recorded.
+        if (!pairingNow) pcWait.bind(JarvisRuntime.settings.host.value)
         return when (pcWait.add(message, provenance)) {
             com.jarvis.client.offline.PcWaitList.Add.ADDED -> com.jarvis.client.offline.PcWaitWords.saved(settings.auto)
             com.jarvis.client.offline.PcWaitList.Add.FULL -> com.jarvis.client.offline.PcWaitWords.FULL
@@ -1983,7 +1986,7 @@ object JarvisRuntime {
     fun kickPcWait(id: Long? = null) {
         if (!::chat.isInitialized) return
         if (_link.value != LinkState.CONNECTED || _stale.value) return
-        if (chat.streaming.value || followUps.state.value.running) return
+        if (chat.streaming.value || followUps.state.value.running || pairingNow) return
         // A kept message never joins an Incognito chat.
         if (chat.temporary.value) {
             if (id != null) setNotice(com.jarvis.client.offline.PcWaitWords.INCOGNITO_WAIT)
@@ -2011,25 +2014,41 @@ object JarvisRuntime {
         var pick = firstId
         while (true) {
             if (_link.value != LinkState.CONNECTED || _stale.value || chat.streaming.value || chat.temporary.value) return
+            // Never mid-pairing, and the address is looked at before every send:
+            // the owner may have changed PC while the last one was being answered.
+            if (pairingNow) return
+            pcWait.bind(settings.host.value)
             val item = (pick?.let { pcWait.takeById(it) } ?: pcWait.takeNextAuto(pcWaitSettings(app).auto)) ?: return
             pick = null
-            val answer = sendTypedChatNow(
-                item.text,
-                provenance = item.provenance,
-                shared = item.phoneAnswer?.let { com.jarvis.client.offline.PcWaitWords.check(it) },
-                fromPcWait = true,
-            )
-            if (answer.isNullOrBlank()) {
-                val kind = chat.problem.value?.kind
-                if (com.jarvis.client.offline.PcWaitRules.surelyNotArrived(kind)) {
-                    pcWait.putBack(item)
-                } else {
-                    pcWait.hold(
-                        if (kind == "connection_dropped") com.jarvis.client.offline.PcWaitList.Hold.UNSURE
-                        else com.jarvis.client.offline.PcWaitList.Hold.FAILED,
-                    )
+            var settled = false
+            try {
+                val answer = sendTypedChatNow(
+                    item.text,
+                    provenance = item.provenance,
+                    shared = item.phoneAnswer?.let { com.jarvis.client.offline.PcWaitWords.check(it) },
+                    fromPcWait = true,
+                )
+                settled = true
+                if (answer.isNullOrBlank()) {
+                    val kind = chat.problem.value?.kind
+                    if (com.jarvis.client.offline.PcWaitRules.surelyNotArrived(kind)) {
+                        pcWait.putBack(item)
+                    } else {
+                        pcWait.keepUnsent(
+                            item,
+                            if (kind == null || kind == "connection_dropped") {
+                                com.jarvis.client.offline.PcWaitList.Hold.UNSURE
+                            } else {
+                                com.jarvis.client.offline.PcWaitList.Hold.FAILED
+                            },
+                        )
+                    }
+                    return
                 }
-                return
+                pcWait.sent(item)
+            } finally {
+                // Cancelled or thrown mid-send: the PC may have it.
+                if (!settled) pcWait.keepUnsent(item, com.jarvis.client.offline.PcWaitList.Hold.UNSURE)
             }
         }
     }
@@ -3292,7 +3311,11 @@ object JarvisRuntime {
             // runtime's own scope below, so leaving Home does not lose it.
             onNoteWaiting = { job, question, waiting -> followNoteAnswer(job, question, waiting) },
             // A new or different chat: the old "heard" line goes with the old one.
-            onOtherChat = { if (::voice.isInitialized) voice.clearTranscript() },
+            // So does what the phone's own model remembers of it.
+            onOtherChat = {
+                if (::voice.isInitialized) voice.clearTranscript()
+                phoneFallbackHolder?.forget()
+            },
         )
         // The link check is a lambda, not a value: it is read at the moment
         // "hey Atlas" ON is asked for, and `actionBlocker` reads the flows.
@@ -15128,6 +15151,7 @@ object JarvisRuntime {
                 )
             },
             scope = scope,
+            chat = { chat.conversationIdNow() },
             chosen = { purpose -> com.jarvis.client.phonemodel.PhoneModelChoices(app).get(purpose) },
         ).also { phoneFallbackHolder = it }
 
@@ -15177,6 +15201,7 @@ object JarvisRuntime {
                 }
             }.getOrNull()
         } else {
+            if (!pairingNow) pcWait.bind(settings.host.value)
             when (pcWait.add(offer.question, offer.provenance)) {
                 com.jarvis.client.offline.PcWaitList.Add.ADDED ->
                     com.jarvis.client.offline.PcWaitWords.saved(pcWaitSettings(app).auto)
@@ -15887,6 +15912,13 @@ object JarvisRuntime {
             if (picture == null && attachment == null &&
                 com.jarvis.client.localai.PhoneFallbackPolicy.pcUnreachable(chat.problem.value?.kind)
             ) {
+                // Not when the connection broke mid-send: the PC may have done it.
+                com.jarvis.client.offline.BrokenSend.instead(
+                    chat.problem.value?.kind, message, java.time.LocalDateTime.now(),
+                )?.let { line ->
+                    chat.showPhoneAnswer(message, line)
+                    return line
+                }
                 val own = provenance == com.jarvis.client.net.Provenance.TYPED ||
                     provenance == com.jarvis.client.net.Provenance.VOICE
                 phoneToolAnswer(message, own = own)?.let { line ->

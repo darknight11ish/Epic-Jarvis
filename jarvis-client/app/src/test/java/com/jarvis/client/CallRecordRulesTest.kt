@@ -348,6 +348,21 @@ class CallRecordRulesTest {
         assertEquals(CallRecordRules.Hush.CARRY, quiet.push(talk))
         assertEquals(0, quiet.seconds)
     }
+
+    /** Bug audit 16: with the phone full, pieces were dropped and the recording was still "sent". */
+    @Test
+    fun `a recording with a hole in it is never said to be sent in full`() {
+        assertEquals(CallRecordRules.SENT_TEXT, CallRecordRules.ended(sent = true, lostBytes = 0, keptBytes = 64_000))
+        assertEquals(CallRecordRules.WAITING_TEXT, CallRecordRules.ended(sent = false, lostBytes = 0, keptBytes = 64_000))
+        val minute = 60L * CallRecordRules.SAMPLE_RATE * CallRecordRules.BYTES_PER_SAMPLE
+        val some = CallRecordRules.ended(sent = true, lostBytes = minute, keptBytes = minute)
+        assertTrue(some, some.startsWith("About 60 seconds of this call could not be saved"))
+        assertTrue(some, some.endsWith(CallRecordRules.SENT_TEXT))
+        val long = CallRecordRules.ended(sent = false, lostBytes = 10 * minute, keptBytes = minute)
+        assertTrue(long, long.startsWith("About 10 minutes") && long.endsWith(CallRecordRules.WAITING_TEXT))
+        val none = CallRecordRules.ended(sent = true, lostBytes = minute, keptBytes = 0)
+        assertTrue(none, none.startsWith("Nothing of this call could be saved") && "Sent" !in none)
+    }
 }
 
 /** A recording in progress with [bytes] already cut, for the endings above. */

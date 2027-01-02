@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.IOException
 
 /**
  * Notes the owner asked for while the PC could not be reached, kept on this
@@ -16,7 +17,8 @@ import java.io.File
  *
  * At most [MAX_NOTES] are kept; when full, a new note is refused in words
  * rather than an old one being dropped without asking. The file is written to
- * a `.part` file and renamed, so a killed app never leaves half a list.
+ * a `.part` file and renamed, so a killed app never leaves half a list. A file
+ * that is damaged anyway is set aside ([SetAside]), never written over.
  *
  * Pure JVM ([File] only): `PhoneNotesTest` runs it on a temporary folder.
  */
@@ -26,7 +28,7 @@ class PhoneNotes(private val file: File) {
     data class Note(val text: String, val savedAtMillis: Long)
 
     @Synchronized
-    fun all(): List<Note> = read()
+    fun all(): List<Note> = runCatching { read() }.getOrDefault(emptyList())
 
     /** Adds one note; returns how many are kept afterwards, or null when the list is full. */
     @Synchronized
@@ -51,9 +53,13 @@ class PhoneNotes(private val file: File) {
         return notes.size - keep.size
     }
 
+    /** Throws when the notes are there but cannot be read, so nothing is written over them. */
     private fun read(): List<Note> {
         if (!file.isFile) return emptyList()
-        return runCatching { JSON.decodeFromString(LIST, file.readText()) }.getOrDefault(emptyList())
+        val text = file.readText()
+        runCatching { JSON.decodeFromString(LIST, text) }.onSuccess { return it }
+        if (!SetAside.move(file, text)) throw IOException("the notes file could not be set aside")
+        return emptyList()
     }
 
     private fun write(notes: List<Note>) {

@@ -126,7 +126,7 @@ object PhoneModelWords {
 
     fun noRoom(entry: RecommendedModels.Entry, freeBytes: Long): String =
         "${entry.title} needs ${size(entry.bytes)}, and this phone has ${size(freeBytes)} free. " +
-            "Nothing was downloaded."
+            "${ModelStore.RESERVE_WORDS} Nothing was downloaded."
 
     fun downloadStarted(entry: RecommendedModels.Entry): String =
         "Downloading ${entry.title}. Progress shows below the chat."

@@ -69,9 +69,9 @@ fun KeptForPcList(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        if (isStale(item)) {
+                        if (item.otherPc || isStale(item)) {
                             Text(
-                                PcWaitWords.STALE,
+                                if (item.otherPc) PcWaitWords.OTHER_PC else PcWaitWords.STALE,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = chrome.textLo,
                             )

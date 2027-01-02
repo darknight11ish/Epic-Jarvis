@@ -50,6 +50,11 @@ fun MyDayScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val today = now.toLocalDate()
     // Deleting asks first, like the PC's reminders: it cannot be undone.
     var confirm by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+    // A damaged file that cannot be set aside makes update throw: say so.
+    val change: ((MyDay.Data) -> MyDay.Data) -> Unit = { edit ->
+        runCatching { book.update(edit) }
+            .onFailure { answer = "That could not be saved, so nothing changed." }
+    }
     confirm?.let { (question, yes) -> StoryConfirm(question, "Delete", yes) { confirm = null } }
 
     Column(modifier.fillMaxSize().imePadding()) {
@@ -102,7 +107,7 @@ fun MyDayScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     Text(MyDay.reminderLine(r, now), style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
                     Quiet("Delete") {
                         confirm = "Delete the reminder \"${r.text}\"? This cannot be undone." to {
-                            book.update { d -> d.copy(reminders = d.reminders.filterNot { it.id == r.id }) }
+                            change { d -> d.copy(reminders = d.reminders.filterNot { it.id == r.id }) }
                         }
                     }
                 }
@@ -136,7 +141,7 @@ fun MyDayScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             if (e.remind == null && remind == null) {
                                 answer = "That has already started, so there is nothing to remind you of."
                             } else {
-                                book.update { d ->
+                                change { d ->
                                     d.copy(events = d.events.map {
                                         if (it.id == e.id) it.copy(remind = remind) else it
                                     })
@@ -147,7 +152,7 @@ fun MyDayScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     Quiet("Delete") {
                         val every = if (e.repeat != MyDay.Repeat.NONE) " Every time it repeats goes." else ""
                         confirm = "Delete \"${e.title}\" from your calendar?$every This cannot be undone." to {
-                            book.update { d -> d.copy(events = d.events.filterNot { it.id == e.id }) }
+                            change { d -> d.copy(events = d.events.filterNot { it.id == e.id }) }
                         }
                     }
                 }
@@ -167,7 +172,7 @@ fun MyDayScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             color = if (item.done) chrome.textLo else chrome.textHi,
                         )
                         Quiet(if (item.done) "Not done" else "Done") {
-                            book.update { d ->
+                            change { d ->
                                 d.copy(items = d.items.map {
                                     if (it.id == item.id) it.copy(done = !it.done) else it
                                 })
@@ -178,7 +183,7 @@ fun MyDayScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         Gap(4)
                         Quiet("Clear the done ones") {
                             confirm = "Delete the done items on your $list list? This cannot be undone." to {
-                                book.update { d -> d.copy(items = d.items.filterNot { it.list == list && it.done }) }
+                                change { d -> d.copy(items = d.items.filterNot { it.list == list && it.done }) }
                             }
                         }
                     }

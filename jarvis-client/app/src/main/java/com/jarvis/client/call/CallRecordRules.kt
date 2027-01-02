@@ -454,6 +454,23 @@ object CallRecordRules {
     /** Said when the recorder stopped. */
     const val STOPPED_TEXT = "Call recording stopped."
 
+    /** Said the moment a piece of the call cannot be written to this phone. */
+    const val NOT_SAVED_TEXT = "This phone could not save part of the call. It may be full."
+
+    /**
+     * How a finished call recording is described. [lostBytes] is sound that could
+     * not be written to this phone (storage full): a recording with a hole in it is
+     * never called sent in full, and one with nothing in it is never called sent.
+     */
+    fun ended(sent: Boolean, lostBytes: Long, keptBytes: Long): String {
+        val words = if (sent) SENT_TEXT else WAITING_TEXT
+        if (lostBytes <= 0) return words
+        if (keptBytes <= 0) return "Nothing of this call could be saved. This phone may be full."
+        val seconds = durationSec(lostBytes).coerceAtLeast(1)
+        return "About ${if (seconds < 120) "$seconds seconds" else "${(seconds + 30) / 60} minutes"} of this call " +
+            "could not be saved, because this phone may be full. The rest: $words"
+    }
+
     /** The plate's Delete: what it asks before anything is removed, in the app's own asking style. */
     const val DELETE_ASK_TITLE = "Delete this recording?"
 

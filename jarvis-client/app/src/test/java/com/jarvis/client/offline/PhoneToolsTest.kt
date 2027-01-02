@@ -183,6 +183,38 @@ class PhoneToolsTest {
     }
 
     @Test
+    fun aDamagedNotesFileIsSetAsideNeverWrittenOver() {
+        val dir = java.nio.file.Files.createTempDirectory("phone-notes").toFile()
+        try {
+            val file = File(dir, PhoneNotes.FILE_NAME)
+            file.writeText("[{\"text\":\"the door")
+            val store = PhoneNotes(file)
+            assertEquals(1, store.add("new", 1L))
+            assertEquals(listOf("new"), store.all().map { it.text })
+            assertEquals("[{\"text\":\"the door", File(dir, "${PhoneNotes.FILE_NAME}.unreadable").readText())
+            // A second damaged file never replaces the first.
+            file.writeText("also broken")
+            assertTrue(store.all().isEmpty())
+            assertEquals("also broken", File(dir, "${PhoneNotes.FILE_NAME}.unreadable-2").readText())
+            assertEquals("[{\"text\":\"the door", File(dir, "${PhoneNotes.FILE_NAME}.unreadable").readText())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aGoodFileWrittenMeanwhileIsNotSetAside() {
+        val dir = java.nio.file.Files.createTempDirectory("set-aside").toFile()
+        try {
+            val file = File(dir, "x.json").apply { writeText("good now") }
+            assertTrue(SetAside.move(file, "was broken"))
+            assertEquals("good now", file.readText())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun nothingInPhoneToolsCanReachTheNetwork() {
         var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
         val path = "jarvis-client/app/src/main/java/com/jarvis/client/offline"

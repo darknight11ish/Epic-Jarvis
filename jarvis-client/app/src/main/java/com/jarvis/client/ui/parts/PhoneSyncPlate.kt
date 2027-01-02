@@ -62,6 +62,17 @@ fun PhoneSyncPlate(canSend: Boolean) {
             }
         }
         val held = state.items.filter { it.held != null }
+        if (held.any { it.held == PhoneSyncList.OTHER_PC }) {
+            Quiet(
+                PhoneSyncWords.SEND_HERE,
+                enabled = canSend,
+                color = chrome.textMid,
+                onClick = {
+                    JarvisRuntime.phoneSync.sendHeldHere()
+                    JarvisRuntime.kickPhoneSync(byTap = true)
+                },
+            )
+        }
         if (held.isNotEmpty()) HeldItems(held)
     }
 }
