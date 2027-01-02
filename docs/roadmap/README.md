@@ -70,6 +70,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 - [Tap around on the phone from one plan card](phone-tap-plan.md)
 - [The Android app as a full replacement](android-full-replacement.md)
 - [Workout coach upgrades](workout-coach-upgrades.md)
+- [Less annoying to use](annoyance-review.md)
 
 ## Done
 
