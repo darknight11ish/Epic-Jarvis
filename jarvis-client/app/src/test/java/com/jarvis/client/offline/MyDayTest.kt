@@ -174,6 +174,31 @@ class MyDayTest {
     }
 
     @Test
+    fun `a damaged file is set aside before anything is written`() {
+        val dir = java.nio.file.Files.createTempDirectory("my-day").toFile()
+        try {
+            val kept = java.io.File(dir, "my_day.json").apply { writeText("{\"reminders\":[{\"id\"") }
+            val onDisk = MyDayBook(
+                { if (kept.isFile) kept.readText() else null },
+                { kept.writeText(it) },
+                setAside = { SetAside.move(kept, it) },
+            )
+            onDisk.update { it.copy(items = listOf(MyDay.Item("1", "shopping", "milk"))) }
+            assertEquals(listOf("milk"), onDisk.data().items.map { it.text })
+            assertEquals("{\"reminders\":[{\"id\"", java.io.File(dir, "my_day.json.unreadable").readText())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `a damaged file that cannot be moved is never written over`() {
+        file = "not json"
+        assertTrue(runCatching { book.update { it.copy(items = emptyList()) } }.isFailure)
+        assertEquals("not json", file)
+    }
+
+    @Test
     fun `12 at night and the small hours after tonight are refused, not read as noon`() {
         for (unclear in listOf(
             "remind me tonight at 12 to lock up",

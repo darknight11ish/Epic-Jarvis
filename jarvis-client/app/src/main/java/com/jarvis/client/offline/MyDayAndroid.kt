@@ -37,6 +37,7 @@ object MyDayAndroid {
                 writes.value = writes.value + 1
                 resync(app)
             },
+            setAside = { bad -> SetAside.move(file, bad) },
         )
     }
 
