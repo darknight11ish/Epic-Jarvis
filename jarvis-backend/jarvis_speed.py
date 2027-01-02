@@ -225,7 +225,7 @@ ACTION_ON = "usage_history_on"
 EXPLAIN = ("Atlas keeps no usage history unless you turn this on. If you do, it keeps "
            "numbers only: when each answer or voice turn happened, which AI model "
            "answered, how long each step took, how much text it handled, and how often "
-           "speech was missed. Never your words or audio, and nothing from private or "
+           "speech was missed, and how sure Atlas was of each answer. Never your words or audio, and nothing from private or "
            "Incognito chats. It stays on your PC. You can turn it off or delete it at "
            "any time. While it is on, this PC's own log also keeps technical lines, such as "
            "which model started; those are deleted after 90 days.")

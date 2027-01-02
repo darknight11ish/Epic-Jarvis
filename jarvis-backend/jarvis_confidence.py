@@ -328,7 +328,28 @@ def _fresh() -> dict:
             "wording": "short", "second_opinion": "off", "lessons": [], "records": [], "next_id": 1}
 
 
+#: Ratings made while "usage history" is off: kept in this process only, per
+#: file path, and gone at restart. Nothing new reaches disk without that yes.
+_SESSION: dict = {}
+
+
+def _may_save() -> bool:
+    """The owner's "usage history" switch (off until they turn it on). Any
+    trouble reading it means no."""
+    try:
+        import jarvis_speed
+        return bool(jarvis_speed.recording_on())
+    except Exception:                               # noqa: BLE001
+        return False
+
+
 def _load() -> dict:
+    out = _stored()
+    out["records"] = out["records"] + [dict(r) for r in _SESSION.get(str(path()), [])]
+    return out
+
+
+def _stored() -> dict:
     try:
         doc = json.loads(path().read_text(encoding="utf-8"))
         if not isinstance(doc, dict):
@@ -360,6 +381,10 @@ def _save(doc: dict) -> None:
     doc["lessons"] = doc["lessons"][-MAX_LESSONS:]
     doc["records"] = doc["records"][-MAX_RECORDS:]
     p = path()
+    # Records marked "mem" were made with the switch off: they stay out of the
+    # file even if it is turned on later. Ratings saved before are kept.
+    _SESSION[str(p)] = [r for r in doc["records"] if r.get("mem")]
+    doc = dict(doc, records=[r for r in doc["records"] if not r.get("mem")])
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(doc), encoding="utf-8")
@@ -656,6 +681,8 @@ def assess(question: str, answer: str, steps=(), facts=(), verdict=None,
                # a strong warning (a failed tool, a claim nothing backs, a
                # saved-memory conflict): "Tell me less" never hides it
                "warn": any(p <= -30 for p, _c, _r in sig)}
+        if not _may_save():
+            rec["mem"] = True
         d["records"].append(rec)
         _save(d)
     return dict(rec, wording=d["wording"], show=d["show"])

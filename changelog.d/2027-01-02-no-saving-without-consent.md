@@ -1,0 +1,1 @@
+- **Atlas no longer saves how sure it was of each answer** unless you turn on usage history. Ratings already saved are kept.

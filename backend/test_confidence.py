@@ -2,6 +2,7 @@
 
     python3 test_confidence.py
 """
+import json
 import os
 import sys
 import tempfile
@@ -111,7 +112,23 @@ ds = C.compare(dict(band="fairly sure", reason="x"), "It is 7", "It is 9", cost=
 check("disagreement lowers one step and keeps the cloud answer", ds["band"] == "unsure" and "9" in ds["cloud_answer"])
 ln = C.second_opinion_line(ds, "It is 7")
 check("both answers are shown, and the label says cloud", "checked with a cloud model" in ln and "It is 7" in ln and "It is 9" in ln)
-check("cost is recorded", C.calibration() is not None and Path(os.environ["JARVIS_CONFIDENCE_FILE"]).read_text().count("cloud_cost") >= 1)
+_disk = Path(os.environ["JARVIS_CONFIDENCE_FILE"])
+# "usage history" is off until the owner turns it on: ratings stay in memory
+check("switch off: the cost is kept in memory", C._load()["records"][-1].get("cloud_cost") == 0.01)
+check("switch off: no rating reaches disk", json.loads(_disk.read_text())["records"] == [])
+
+import jarvis_speed as S
+_log = Path(os.environ["JARVIS_CONFIDENCE_FILE"]).parent / "speed.jsonl"
+_real_on = S.recording_on
+S.recording_on = lambda log_path=None: True
+C.assess(fact_q, "5m")
+check("switch on: a new rating is saved", len(json.loads(_disk.read_text())["records"]) == 1)
+S.recording_on = lambda log_path=None: False
+C.assess(fact_q, "5m")
+check("switched off again: saved ratings are kept, no new one is added",
+      len(json.loads(_disk.read_text())["records"]) == 1)
+S.recording_on = _real_on
+C._SESSION.clear()
 
 # a broken file is fresh state, never a crash
 Path(os.environ["JARVIS_CONFIDENCE_FILE"]).write_text("{nope")

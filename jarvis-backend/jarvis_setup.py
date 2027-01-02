@@ -752,7 +752,8 @@ QUESTIONS: tuple = (
         "help": ("Nothing is recorded unless you turn this on. It would keep numbers "
                  "only, never your words or audio: when each answer or voice turn "
                  "happened, which AI model answered, how long each step took, how much "
-                 "text it handled and how often speech was missed. Nothing from private "
+                 "text it handled, how often speech was missed and how sure Atlas was of each "
+                 "answer. Nothing from private "
                  "or Incognito chats, and it stays on your PC. Turn it off or delete it "
                  "at any time under \"How Atlas is doing\" in the Brain window."),
         "multi": False,

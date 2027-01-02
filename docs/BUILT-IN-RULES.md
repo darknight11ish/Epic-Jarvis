@@ -131,6 +131,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## What changed, newest first
 
+- 2 January 2027, Nothing about how you use Atlas is recorded unless you turn it on: Atlas's ratings of its own answers follow the switch too. Useful logging is offered and asked for, never switched on for you.
 - 1 January 2027, Nothing about how you use Atlas is recorded unless you turn it on: The technical usage lines in this PC's own log follow the same switch. Approvals, refusals and security lines do not.
 - 1 January 2027, I never change or merge my own safety files: Only a short list of harmless files merges by itself.
 - 31 December 2026, Nothing about how you use Atlas is recorded unless you turn it on: You ruled that all analytics logging is opt-in: nothing is recorded until you turn it on.

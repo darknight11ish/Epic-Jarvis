@@ -260,7 +260,9 @@ RULES = (
        changed=(("2026-12-31", "You ruled that all analytics logging is opt-in: nothing is "
                                "recorded until you turn it on."),
                 ("2027-01-01", "The technical usage lines in this PC's own log follow the "
-                               "same switch. Approvals, refusals and security lines do not."))),
+                               "same switch. Approvals, refusals and security lines do not."),
+                ("2027-01-02", "Atlas's ratings of its own answers follow the switch too. Useful "
+                               "logging is offered and asked for, never switched on for you."))),
     _r("temporary", "memory", "Temporary chats are not kept in history or learned from",
        "A temporary chat uses none of your saved memory, is not kept in chat history, and "
        "is never learned from. Other local records may still note that a turn happened.",
