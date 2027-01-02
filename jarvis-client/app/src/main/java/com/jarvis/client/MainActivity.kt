@@ -4212,6 +4212,7 @@ class MainActivity : FragmentActivity() {
             // The live activity panel (ui/ActivityPanelView.kt): a small pill in
             // its own row above the screen while Atlas works, and the panel it
             // opens. Opening a card from it is the same path as the waiting line.
+            com.jarvis.client.ui.PcDownFrame(paired && !phoneOnlyMode, this@MainActivity) {
             com.jarvis.client.ui.ActivityPanelHost(
                 pending = pending,
                 onOpenCard = { id ->
@@ -6800,6 +6801,34 @@ class MainActivity : FragmentActivity() {
                 still = stillAnimal,
                 reduced = calmMotion,
             )
+            }
+            }
+            val pcDown by com.jarvis.client.offline.PcDown.now.collectAsState()
+            if (pcDown.card && paired && !phoneOnlyMode) {
+                com.jarvis.client.ui.PcDownCard(
+                    reason = com.jarvis.client.offline.PcDownWords.why(linkDetail, LinkWords.statusLine(linkDetail)),
+                    vpnLine = vpnLine,
+                    keepOn = run {
+                        com.jarvis.client.offline.PcWaitSettings.changes.collectAsState().value
+                        JarvisRuntime.pcWaitSettings(this@MainActivity).keep
+                    },
+                    phoneModelOn = run {
+                        com.jarvis.client.localai.LocalAiSettings.changes.collectAsState().value
+                        com.jarvis.client.localai.LocalAiSettings(
+                            com.jarvis.client.localai.SharedPrefsLocalAiFlags(this@MainActivity),
+                        ).enabled
+                    },
+                    onKeep = { JarvisRuntime.pcWaitSettings(this@MainActivity).keep = true },
+                    onSetUpPhone = {
+                        com.jarvis.client.offline.PcDown.closeCard()
+                        nav.go(Screen.LOCAL_AI)
+                    },
+                    onRetry = {
+                        EventService.start(this@MainActivity)
+                        JarvisRuntime.startStream(force = true)
+                        scope.launch { JarvisRuntime.refreshAll() }
+                    },
+                )
             }
             // "Connect my Gmail": the PC's card, typed here (2026-12-23).
             com.jarvis.client.ui.screens.ConnectAccountHost(

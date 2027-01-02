@@ -3675,6 +3675,26 @@ object JarvisRuntime {
             }
         }
 
+        // The "PC disconnected" warning (offline/PcDown.kt): up after a short
+        // wait, and kept up until the link is connected and trusted again.
+        scope.launch {
+            combine(_link, _stale) { link, stale ->
+                isPaired() && !phoneOnlyNow() &&
+                    com.jarvis.client.offline.PcDown.isDown(
+                        com.jarvis.client.offline.PcDown.now.value.shown, link, stale,
+                    )
+            }.distinctUntilChanged().collectLatest { down ->
+                if (!down) {
+                    com.jarvis.client.offline.PcDown.back()
+                } else {
+                    com.jarvis.client.offline.PcDown.began(System.currentTimeMillis())
+                    delay(com.jarvis.client.offline.PcDown.WAIT_MS)
+                    com.jarvis.client.offline.PcDown.announce()
+                    appContext?.let { com.jarvis.client.ui.PcDownLook.buzz(it) }
+                }
+            }
+        }
+
         // "Follow the day and weather" while the PC cannot be reached: by this
         // phone's own clock, not by the weather it last heard of.
         scope.launch {
