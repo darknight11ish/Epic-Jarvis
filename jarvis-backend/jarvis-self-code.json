@@ -2,8 +2,8 @@
  "schema": 1,
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
- "ref": "b1f37cdd74e34732cdff913c8d82d9311bd9fbde",
- "built_at": "2027-01-01T08:31:54-08:00",
+ "ref": "951ab85c8bb27accbd10f7c6b04606f7b791becd",
+ "built_at": "2027-01-02T07:00:38-08:00",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Atlas's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
@@ -1214,6 +1214,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/audio/Recorder.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/audio/Speaker.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/audio/SpeechClock.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/audio/SpokenLineWait.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/audio/Wav.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/call/CallRecordChunks.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/call/CallRecordNow.kt",
@@ -1374,6 +1375,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/localai/PhoneEngine.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/localai/PhoneFallback.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/localai/PhonePhotos.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/localai/ThinkText.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/modeldl/DownloadService.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/modeldl/DownloadStatus.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/modeldl/ModelDownload.kt",
@@ -1664,6 +1666,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/net/Workout.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/WriteLikeMe.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/Youtube.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/offline/BrokenSend.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/offline/HowYouLike.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/offline/MyDay.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/offline/MyDayAndroid.kt",
@@ -1689,6 +1692,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/offline/PhoneTools.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/offline/PhoneToolsAndroid.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/offline/PhoneToolsSettings.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/offline/SetAside.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/offline/speech/AndroidOfflineSpeech.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/offline/speech/MoonshinePhone.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/offline/speech/MoonshineSpeech.kt",
@@ -1777,6 +1781,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/service/WatchClock.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/service/WatchSteps.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/story/StoryController.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/story/StoryFiles.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/story/StoryPlayer.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/story/StoryReader.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/story/StoryRecorder.kt",
@@ -2283,6 +2288,7 @@
     "jarvis-client/app/src/test/java/com/jarvis/client/CarMediaRulesTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/CarReaderTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/CardBodyWordsTest.kt",
+    "jarvis-client/app/src/test/java/com/jarvis/client/CardCutOffTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/CardDetailTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/CardMoveGuardTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/CardRiskTest.kt",
@@ -2554,6 +2560,7 @@
     "jarvis-client/app/src/test/java/com/jarvis/client/PresetSpeedTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/PresetWindowSliderTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/PresetsLandingTest.kt",
+    "jarvis-client/app/src/test/java/com/jarvis/client/PrivacyLinesTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/PrivacyPageTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/PrivateAloudContractTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/PrivateAloudTest.kt",
@@ -2673,6 +2680,7 @@
     "jarvis-client/app/src/test/java/com/jarvis/client/TasksTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/TestDraftTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/TestRepoFiles.kt",
+    "jarvis-client/app/src/test/java/com/jarvis/client/ThinkTextTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/ThinkingChoiceTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/ThinkingTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/TidyTextTest.kt",
@@ -2726,6 +2734,7 @@
     "jarvis-client/app/src/test/java/com/jarvis/client/WrongFeedbackSheetTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/WrongFeedbackTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/YoutubeTest.kt",
+    "jarvis-client/app/src/test/java/com/jarvis/client/audio/SpokenLineWaitTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/cloud/PhoneCloudTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/cloud/PhoneOnlyCloudTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/data/BaseUrlTest.kt",
@@ -2780,6 +2789,7 @@
     "jarvis-client/app/src/test/java/com/jarvis/client/net/ToolHistoryTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/net/UpdateAtlasMeaningTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/net/WriteLikeMeTest.kt",
+    "jarvis-client/app/src/test/java/com/jarvis/client/offline/BrokenSendTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/offline/HowYouLikeTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/offline/MyDayTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/offline/PcWaitTest.kt",
@@ -2802,6 +2812,7 @@
     "jarvis-client/app/src/test/java/com/jarvis/client/screenshots/ScreenshotRulesTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/screenshots/ScreenshotsStayHereTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/service/ReadAloudContinuityTest.kt",
+    "jarvis-client/app/src/test/java/com/jarvis/client/story/StoryFilesTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/ui/approval/CardBannerTapTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/ui/parts/ScrollToKeyTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/ui/parts/VoicePressTest.kt",
@@ -2937,7 +2948,7 @@
     "server/jarvis_mobile_ws.py",
     "server/test_jarvis_mobile_ws.py"
    ],
-   "file_count": 1856,
+   "file_count": 1867,
    "key_modules": [
     {
      "path": "backend/jarvis_android_control.py",
@@ -3109,6 +3120,7 @@
     "jarvis-desktop/scripts/check-tokens.py",
     "jarvis-desktop/scripts/make-pwa-icons.py",
     "jarvis-desktop/scripts/markdown-test.mjs",
+    "jarvis-desktop/scripts/publish-release.sh",
     "jarvis-desktop/scripts/release-notes.mjs",
     "jarvis-desktop/scripts/updater-manifest.mjs",
     "jarvis-desktop/scripts/verify-windows.ps1",
@@ -3134,6 +3146,7 @@
     "jarvis-desktop/src-tauri/capabilities/widget.json",
     "jarvis-desktop/src-tauri/deny.toml",
     "jarvis-desktop/src-tauri/installer/installer.nsi",
+    "jarvis-desktop/src-tauri/permissions/autogenerated/accept_backup_loss.toml",
     "jarvis-desktop/src-tauri/permissions/autogenerated/accept_backup_shrink.toml",
     "jarvis-desktop/src-tauri/permissions/autogenerated/add_folder.toml",
     "jarvis-desktop/src-tauri/permissions/autogenerated/add_protection.toml",
@@ -3305,6 +3318,7 @@
     "jarvis-desktop/src-tauri/permissions/autogenerated/change_default_apps.toml",
     "jarvis-desktop/src-tauri/permissions/autogenerated/change_loose_ends.toml",
     "jarvis-desktop/src-tauri/permissions/autogenerated/chat_continue_open.toml",
+    "jarvis-desktop/src-tauri/permissions/autogenerated/chat_delete_state.toml",
     "jarvis-desktop/src-tauri/permissions/autogenerated/chat_sources.toml",
     "jarvis-desktop/src-tauri/permissions/autogenerated/chat_table.toml",
     "jarvis-desktop/src-tauri/permissions/autogenerated/chat_thread_hidden.toml",
@@ -4146,6 +4160,8 @@
     "jarvis-desktop/src/history-view.js",
     "jarvis-desktop/src/hotkeys-bindings.js",
     "jarvis-desktop/src/hud-actions.js",
+    "jarvis-desktop/src/hud-card-extras.css",
+    "jarvis-desktop/src/hud-card-extras.js",
     "jarvis-desktop/src/hud-chat-layout.js",
     "jarvis-desktop/src/hud-edit.js",
     "jarvis-desktop/src/hud-history.js",
@@ -4439,6 +4455,7 @@
     "jarvis-desktop/tests/approval-reachable.mjs",
     "jarvis-desktop/tests/approval-target.mjs",
     "jarvis-desktop/tests/approvals-contract.mjs",
+    "jarvis-desktop/tests/arc-smooth.mjs",
     "jarvis-desktop/tests/ask-choices.mjs",
     "jarvis-desktop/tests/asks-first.mjs",
     "jarvis-desktop/tests/asleep-card.mjs",
@@ -4474,11 +4491,13 @@
     "jarvis-desktop/tests/card-risk.mjs",
     "jarvis-desktop/tests/card-words.mjs",
     "jarvis-desktop/tests/chat-delete-card.mjs",
+    "jarvis-desktop/tests/chat-delete-facts.mjs",
     "jarvis-desktop/tests/chat-fullness.mjs",
     "jarvis-desktop/tests/chat-history-settings.mjs",
     "jarvis-desktop/tests/chat-history.mjs",
     "jarvis-desktop/tests/chat-info.mjs",
     "jarvis-desktop/tests/chat-project.mjs",
+    "jarvis-desktop/tests/chat-stays-deleted.mjs",
     "jarvis-desktop/tests/chat-stream.mjs",
     "jarvis-desktop/tests/chat-thread.mjs",
     "jarvis-desktop/tests/chat-tools.mjs",
@@ -4642,6 +4661,7 @@
     "jarvis-desktop/tests/hud-answer-route.mjs",
     "jarvis-desktop/tests/hud-brain-doors.mjs",
     "jarvis-desktop/tests/hud-calendar.mjs",
+    "jarvis-desktop/tests/hud-card-extras.mjs",
     "jarvis-desktop/tests/hud-chat-layout.mjs",
     "jarvis-desktop/tests/hud-connect.mjs",
     "jarvis-desktop/tests/hud-current-models.mjs",
@@ -4681,6 +4701,7 @@
     "jarvis-desktop/tests/hud-simple-layout.mjs",
     "jarvis-desktop/tests/hud-stage-opaque.mjs",
     "jarvis-desktop/tests/hud-studio-layout.mjs",
+    "jarvis-desktop/tests/hud-switch-chat.mjs",
     "jarvis-desktop/tests/hud-text-size.mjs",
     "jarvis-desktop/tests/hud-web-bridge.mjs",
     "jarvis-desktop/tests/hud-window-slider.mjs",
@@ -4689,6 +4710,8 @@
     "jarvis-desktop/tests/hud.mjs",
     "jarvis-desktop/tests/ia.mjs",
     "jarvis-desktop/tests/inbox-tidy.mjs",
+    "jarvis-desktop/tests/incognito-by-words.mjs",
+    "jarvis-desktop/tests/incognito-idle.mjs",
     "jarvis-desktop/tests/initiative-one-card.mjs",
     "jarvis-desktop/tests/invoke-budget.mjs",
     "jarvis-desktop/tests/ipc-args.mjs",
@@ -4780,6 +4803,7 @@
     "jarvis-desktop/tests/prompt-coach.mjs",
     "jarvis-desktop/tests/protected-items.mjs",
     "jarvis-desktop/tests/provenance.mjs",
+    "jarvis-desktop/tests/publish-release.mjs",
     "jarvis-desktop/tests/pwa-manifest.mjs",
     "jarvis-desktop/tests/quickbar-attach.mjs",
     "jarvis-desktop/tests/quickbar-autonomy.mjs",
@@ -4831,6 +4855,7 @@
     "jarvis-desktop/tests/sheet.mjs",
     "jarvis-desktop/tests/shots.mjs",
     "jarvis-desktop/tests/show-where.mjs",
+    "jarvis-desktop/tests/signing-environment.mjs",
     "jarvis-desktop/tests/skills-menu.mjs",
     "jarvis-desktop/tests/skills-words.mjs",
     "jarvis-desktop/tests/sky.mjs",
@@ -4845,6 +4870,7 @@
     "jarvis-desktop/tests/stories-write.mjs",
     "jarvis-desktop/tests/story-tree.mjs",
     "jarvis-desktop/tests/support.mjs",
+    "jarvis-desktop/tests/swarm-calm.mjs",
     "jarvis-desktop/tests/switch-style.mjs",
     "jarvis-desktop/tests/tag-suggest.mjs",
     "jarvis-desktop/tests/tags.mjs",
@@ -4913,7 +4939,7 @@
     "jarvis-desktop/tsconfig.bindings.json",
     "tokens/themes.tokens.json"
    ],
-   "file_count": 1930,
+   "file_count": 1945,
    "key_modules": [
     {
      "path": "backend/jarvis_update.py",
@@ -5436,12 +5462,13 @@
     "backend/jarvis_child_env.py",
     "backend/jarvis_local_http.py",
     "backend/jarvis_owned_tables.py",
+    "backend/jarvis_safe_file.py",
     "backend/jarvis_sqlite.py",
     "backend/rebuilt/jarvis-framework.toml",
     "backend/rebuilt/jarvis_events.py",
     "backend/rebuilt/jarvis_framework.py"
    ],
-   "file_count": 7,
+   "file_count": 8,
    "key_modules": [
     {
      "path": "backend/jarvis_sqlite.py",
@@ -5465,7 +5492,8 @@
     "backend/test_local_http.py",
     "backend/test_local_calls_no_proxy.py",
     "backend/test_events_pump.py",
-    "backend/test_rebuilt.py"
+    "backend/test_rebuilt.py",
+    "backend/test_safe_file.py"
    ],
    "docs": [
     "docs/ARCHITECTURE.md",
@@ -5510,6 +5538,7 @@
     "backend/eval_tidy.py",
     "backend/eval_topics.py",
     "backend/fake_mcp_server.py",
+    "backend/fixtures/audit_events.json",
     "backend/fixtures/def-021-gate-39a0c407.txt.gz",
     "backend/fixtures/hardware_cases.json",
     "backend/fixtures/locomo_multihop.json",
@@ -5607,6 +5636,7 @@
     "backend/test_attention_route.py",
     "backend/test_attention_settings_route.py",
     "backend/test_audio_episode.py",
+    "backend/test_audit_usage_lines.py",
     "backend/test_auto_learn.py",
     "backend/test_auto_router.py",
     "backend/test_auto_update_chat.py",
@@ -5619,6 +5649,10 @@
     "backend/test_barge_in.py",
     "backend/test_base_matches_repo.py",
     "backend/test_base_regeneration.py",
+    "backend/test_batch1_coding_card.py",
+    "backend/test_batch1_cut_cards.py",
+    "backend/test_batch1_pay_and_passwords.py",
+    "backend/test_batch1_review_and_paths.py",
     "backend/test_bedtime.py",
     "backend/test_bench.py",
     "backend/test_bench_chat.py",
@@ -5693,6 +5727,7 @@
     "backend/test_chat_marks.py",
     "backend/test_chat_merge.py",
     "backend/test_chat_new_features.py",
+    "backend/test_chat_not_saved.py",
     "backend/test_chat_notes.py",
     "backend/test_chat_picture.py",
     "backend/test_chat_picture_save.py",
@@ -5727,6 +5762,7 @@
     "backend/test_ci_emulator_install.py",
     "backend/test_ci_suite_runners.py",
     "backend/test_claims.py",
+    "backend/test_clear_answered_cards.py",
     "backend/test_client_changes.py",
     "backend/test_clipboard.py",
     "backend/test_close_apps.py",
@@ -6156,6 +6192,7 @@
     "backend/test_obsidian_notes.py",
     "backend/test_ocr_words.py",
     "backend/test_off_raises_no_card.py",
+    "backend/test_off_tools_known.py",
     "backend/test_offers.py",
     "backend/test_office.py",
     "backend/test_offline_behaviour.py",
@@ -6307,6 +6344,7 @@
     "backend/test_quick_history.py",
     "backend/test_quick_in_minutes_and_task_rename.py",
     "backend/test_quick_mic.py",
+    "backend/test_quick_plain_questions.py",
     "backend/test_quick_wins.py",
     "backend/test_quiet_cloud_offer.py",
     "backend/test_quiz.py",
@@ -6376,6 +6414,7 @@
     "backend/test_rules.py",
     "backend/test_rules_first_relay.py",
     "backend/test_runtime_identity.py",
+    "backend/test_safe_file.py",
     "backend/test_safety_journey.py",
     "backend/test_sandbox_exec.py",
     "backend/test_save_this.py",
@@ -6541,6 +6580,7 @@
     "backend/test_test_with_me.py",
     "backend/test_text_tool_calls.py",
     "backend/test_texts.py",
+    "backend/test_theme_font_ask.py",
     "backend/test_thinking.py",
     "backend/test_thinking_when.py",
     "backend/test_tidy.py",
@@ -6646,10 +6686,12 @@
     "backend/test_voiceprint.py",
     "backend/test_voices.py",
     "backend/test_voicestudio.py",
+    "backend/test_waiting_card.py",
     "backend/test_wake_follow_up_timing.py",
     "backend/test_wake_pc.py",
     "backend/test_wake_sensitivity.py",
     "backend/test_wakeword.py",
+    "backend/test_warm_at_start.py",
     "backend/test_warm_prefix.py",
     "backend/test_watch_along.py",
     "backend/test_watch_along_turn.py",
@@ -6689,7 +6731,7 @@
     "contract/play-queue-cases.json",
     "contract/schedule-cases.json"
    ],
-   "file_count": 1207,
+   "file_count": 1221,
    "key_modules": [
     {
      "path": "backend/_where.py",
@@ -7016,6 +7058,7 @@
     "changelog.d/2026-12-31-hidden-chat-titles.md",
     "changelog.d/2026-12-31-history-menu-steps.md",
     "changelog.d/2026-12-31-live-field-faults.md",
+    "changelog.d/2026-12-31-manual-update-source-signature.md",
     "changelog.d/2026-12-31-note-field-faults.md",
     "changelog.d/2026-12-31-phone-approval-faults.md",
     "changelog.d/2026-12-31-phone-download-status.md",
@@ -7034,9 +7077,28 @@
     "changelog.d/2026-12-31-tell-me-less.md",
     "changelog.d/2026-12-31-update-keeps-pc-settings.md",
     "changelog.d/2026-12-31-voice-stats-page.md",
-    "changelog.d/2027-01-01-mic-only-under-chat-box.md",
-    "changelog.d/2027-01-01-roadmap-topics.md",
-    "changelog.d/2027-01-01-startup-holds-until-ready.md",
+    "changelog.d/2027-01-01-auto-update-phone-yes.md",
+    "changelog.d/2027-01-01-batch1-atlas-asks-first.md",
+    "changelog.d/2027-01-01-damaged-phone-notes-kept.md",
+    "changelog.d/2027-01-01-half-phone-models-removed.md",
+    "changelog.d/2027-01-01-lock-down-updates-and-access.md",
+    "changelog.d/2027-01-01-lose-nothing-on-the-pc.md",
+    "changelog.d/2027-01-01-no-second-timer-after-broken-send.md",
+    "changelog.d/2027-01-01-phone-answers-faults.md",
+    "changelog.d/2027-01-01-phone-kept-messages.md",
+    "changelog.d/2027-01-01-phone-restore-keeps-lock.md",
+    "changelog.d/2027-01-01-phone-voice-stop.md",
+    "changelog.d/2027-01-01-recordings-survive.md",
+    "changelog.d/2027-01-01-sensitive-test-shutdown.md",
+    "changelog.d/2027-01-01-tool-switch-rating.md",
+    "changelog.d/2027-01-02-approval-card-parity.md",
+    "changelog.d/2027-01-02-calm-faces.md",
+    "changelog.d/2027-01-02-chats-keep-their-promises.md",
+    "changelog.d/2027-01-02-honest-theme-think-tools.md",
+    "changelog.d/2027-01-02-keep-promises.md",
+    "changelog.d/2027-01-02-no-freeze-waiting-card.md",
+    "changelog.d/2027-01-02-phone-offline-five.md",
+    "changelog.d/2027-01-02-warm-start-plain-questions.md",
     "changelog.d/README.md",
     "decisions.d/2026-12-16-roadmap-in-atlas.md",
     "decisions.d/2026-12-20-hey-atlas-only-and-one-wake-detector.md",
@@ -7215,6 +7277,7 @@
     "decisions.d/2026-12-31-fast-rate-while-moving.md",
     "decisions.d/2026-12-31-glass-on-the-phone.md",
     "decisions.d/2026-12-31-hidden-chat-titles.md",
+    "decisions.d/2026-12-31-manual-updater-source-signature.md",
     "decisions.d/2026-12-31-nothing-on-the-face.md",
     "decisions.d/2026-12-31-open-privacy.md",
     "decisions.d/2026-12-31-phone-download-status.md",
@@ -7223,8 +7286,25 @@
     "decisions.d/2026-12-31-tell-me-less.md",
     "decisions.d/2026-12-31-update-environment.md",
     "decisions.d/2026-12-31-voice-stats-page.md",
+    "decisions.d/2027-01-01-auto-update-phone-yes.md",
+    "decisions.d/2027-01-01-backups-say-what-is-missing.md",
+    "decisions.d/2027-01-01-batch1-atlas-asks-first.md",
+    "decisions.d/2027-01-01-chat-not-saved-is-said.md",
+    "decisions.d/2027-01-01-clear-answered-cards.md",
+    "decisions.d/2027-01-01-damaged-settings-are-kept.md",
+    "decisions.d/2027-01-01-keep-newest-undo-copies.md",
+    "decisions.d/2027-01-01-let-a-lost-key-go.md",
+    "decisions.d/2027-01-01-lock-after-a-backup.md",
+    "decisions.d/2027-01-01-lock-down-updates-and-access.md",
     "decisions.d/2027-01-01-mic-only-under-chat-box.md",
+    "decisions.d/2027-01-01-remove-moved-model-files.md",
+    "decisions.d/2027-01-01-room-before-model-download.md",
+    "decisions.d/2027-01-01-sensitive-test-shutdown.md",
     "decisions.d/2027-01-01-startup-waits-until-ready.md",
+    "decisions.d/2027-01-01-technical-lines-follow-usage-history.md",
+    "decisions.d/2027-01-02-chats-keep-their-promises.md",
+    "decisions.d/2027-01-02-tap-every-cloud-send.md",
+    "decisions.d/2027-01-02-two-yes-cards-need-taps.md",
     "decisions.d/README.md",
     "docs/ABOUT-JARVIS.md",
     "docs/ACCOUNT-KEYS-DESIGN.md",
@@ -7916,7 +7996,7 @@
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/ROLLBACK-WAVE17.md",
     "field-test-archive/side-by-side-2026-12-27/atlas-run-list.md"
    ],
-   "file_count": 1186,
+   "file_count": 1224,
    "key_modules": [],
    "tests": [
     "backend/test_docs_map_generator.py",
@@ -8503,6 +8583,7 @@
     "tools/hud-deltas/jobs-routes-h3-old.txt",
     "tools/hud-deltas/local-model-guard-new.txt",
     "tools/hud-deltas/local-model-guard-old.txt",
+    "tools/hud-deltas/no-key-refuse.txt",
     "tools/hud-deltas/phone-listener-atexit-new.txt",
     "tools/hud-deltas/phone-listener-atexit-old.txt",
     "tools/hud-deltas/phone-listener-helpers.txt",
@@ -8517,6 +8598,7 @@
     "tools/hud-deltas/reasoning-new.txt",
     "tools/hud-deltas/reasoning-old.txt",
     "tools/hud-deltas/repair-about-card.txt",
+    "tools/hud-deltas/repair-clear-answered-cards.txt",
     "tools/hud-deltas/repair-cloud-refusal-words.txt",
     "tools/hud-deltas/repair-cloud-request-body.txt",
     "tools/hud-deltas/repair-facts-not-proof.txt",
@@ -8622,7 +8704,7 @@
     "tools/voicestudio_sidecar.ps1",
     "tools/zero-jargon-allow.txt"
    ],
-   "file_count": 682,
+   "file_count": 684,
    "key_modules": [
     {
      "path": "tools/gen_self_code_map.py",
@@ -9185,6 +9267,7 @@
     "jarvis-backend/jarvis_router.py",
     "jarvis-backend/jarvis_routines.py",
     "jarvis-backend/jarvis_rules.py",
+    "jarvis-backend/jarvis_safe_file.py",
     "jarvis-backend/jarvis_sandbox_exec.py",
     "jarvis-backend/jarvis_sayable.py",
     "jarvis-backend/jarvis_schedule.py",
@@ -9345,7 +9428,7 @@
     "jarvis-backend/sw.js",
     "jarvis-backend/theme.css"
    ],
-   "file_count": 540,
+   "file_count": 541,
    "key_modules": [
     {
      "path": "jarvis-backend/jarvis_self_code.py",
@@ -9375,121 +9458,121 @@
  ],
  "recent_commits": [
   {
-   "sha": "b1f37cdd74e34732cdff913c8d82d9311bd9fbde",
-   "date": "2027-01-01",
-   "subject": "Merge pull request #2782 from darknight11ish/batch/2027-01-01-three"
+   "sha": "951ab85c8bb27accbd10f7c6b04606f7b791becd",
+   "date": "2027-01-02",
+   "subject": "Merge pull request #2797 from darknight11ish/batch8/combined"
   },
   {
-   "sha": "41c7f1dcae2a4abcfbd6b3f426ee66d3043721aa",
-   "date": "2027-01-01",
-   "subject": "Merge remote-tracking branch 'origin/claude/roadmap-topics' into batch/2027-01-01-three"
+   "sha": "1643ccf36ce9a09e9cca8c0894a93f5305b90ab4",
+   "date": "2027-01-02",
+   "subject": "Merge remote-tracking branch 'origin/main' into batch8/combined"
   },
   {
-   "sha": "fcab56affbd8742b52ba63d67b1806d14d72befe",
-   "date": "2027-01-01",
-   "subject": "Merge remote-tracking branch 'origin/claude/startup-holds-until-ready' into batch/2027-01-01-three"
+   "sha": "6266b71d21106e3dc048c03406f11be349bd786c",
+   "date": "2027-01-02",
+   "subject": "Merge pull request #2790 from darknight11ish/fix/approval-card-parity"
   },
   {
-   "sha": "aadf48d740f8bae1a590f9fce208e320ad627323",
-   "date": "2027-01-01",
-   "subject": "Decision note: add the Rules line"
+   "sha": "d564d34bab9a490d02607f509f25fd1f702f0189",
+   "date": "2027-01-02",
+   "subject": "Bring the two copies of the faces page up to date"
   },
   {
-   "sha": "0ef281f5ccb70ba095b907a5ea35064f97dde10d",
-   "date": "2027-01-01",
-   "subject": "Roadmap: topic buttons on PC and phone; this week's PC and phone test results"
+   "sha": "442e89a32f2c55f91aae8ad7f501569c495c2efc",
+   "date": "2027-01-02",
+   "subject": "Merge pull request #2796 from darknight11ish/fix/phone-offline-five"
   },
   {
-   "sha": "f8eaa65e4c05f1e7dfd7b3156635b8551f926819",
-   "date": "2027-01-01",
-   "subject": "Fix loop test: drop a delete the safety check cannot prove is inside the temp folder"
+   "sha": "f76382ecd482d24ed7802544eaf63bfe33ebe6a9",
+   "date": "2027-01-02",
+   "subject": "Merge remote-tracking branch 'origin/pr2790' into batch8/combined"
   },
   {
-   "sha": "2bf9ad0f11f552e0ee08eafe83e6a9f852f977cc",
-   "date": "2027-01-01",
-   "subject": "Merge remote-tracking branch 'origin/main' into claude/atlas-fix-loop"
+   "sha": "2778ba4cac890757dff35c4887e1137ef599523f",
+   "date": "2027-01-02",
+   "subject": "Merge remote-tracking branch 'origin/b84' into batch8/combined"
   },
   {
-   "sha": "26211957fbc4f8207510d1737a0b272c3b31acc1",
-   "date": "2027-01-01",
-   "subject": "Merge pull request #2777 from darknight11ish/claude/mic-more-buttons"
+   "sha": "34c1759f6c057e37dcb9d4296fc92ddb81a85837",
+   "date": "2027-01-02",
+   "subject": "Merge remote-tracking branch 'origin/b83' into batch8/combined"
   },
   {
-   "sha": "c87e4172af66c349c18c8e367df1fdf193d33da8",
-   "date": "2027-01-01",
-   "subject": "Merge main: keep main's document count"
+   "sha": "8aaccd1b2273299be28502edd6f9f16dc980c1e3",
+   "date": "2027-01-02",
+   "subject": "Merge remote-tracking branch 'origin/b82' into batch8/combined"
   },
   {
-   "sha": "3a1a9bc0ca358458b4339e19a9ffc2b0dafdca35",
-   "date": "2027-01-01",
-   "subject": "Merge pull request #2779 from darknight11ish/claude/close-phone-apps"
+   "sha": "76226f7ebf76e5d9d62a311552ae870cbef8903b",
+   "date": "2027-01-02",
+   "subject": "Merge remote-tracking branch 'origin/b81' into batch8/combined"
   },
   {
-   "sha": "40ed45d50967f3090c1e9371f8faa3cc5b171013",
-   "date": "2027-01-01",
-   "subject": "docs map: count one document main already added"
+   "sha": "6f55ffe97aa184f0e76be14c4587a4434d1d63fb",
+   "date": "2027-01-02",
+   "subject": "Decision note: add the Rules line so test_rules passes"
   },
   {
-   "sha": "5e6a3ed22c1b66dd9d34120a23ca11b50b3701a2",
-   "date": "2027-01-01",
-   "subject": "Start-up animation holds on the finished picture until Atlas is ready"
+   "sha": "69222f22e7e02f519cd0cf8b8feb326a8c64d1fc",
+   "date": "2027-01-02",
+   "subject": "Fix five things on the phone while the PC is off"
   },
   {
-   "sha": "3a3e1ae92d22019a7b3e9d2f0e29cbb95b75132d",
-   "date": "2027-01-01",
-   "subject": "Fix CI: leave 'the talk button' to its own row; give the palette a place for Dictate and Tidy up"
+   "sha": "f57800feab22f9b91c31e1925b93eb4eef346c6d",
+   "date": "2027-01-02",
+   "subject": "Merge pull request #2789 from darknight11ish/fix/tool-switch-rating"
   },
   {
-   "sha": "791cc6fd399cd3f5ca05f4accc7faac666cd7365",
-   "date": "2027-01-01",
-   "subject": "Merge remote-tracking branch 'origin/main' into claude/atlas-fix-loop"
+   "sha": "39ca9c7cd03d2b5e7d3b6637d327600301135fa4",
+   "date": "2027-01-02",
+   "subject": "Merge pull request #2791 from darknight11ish/claude/keep-atlas-promises"
   },
   {
-   "sha": "39a15ca8f675af42b4caebfba2d8a9a7f8b26b64",
-   "date": "2027-01-01",
-   "subject": "Batch test: run the checks through a stand-in box, and quote the path for git"
+   "sha": "32aa1a557698e17d640c748666d0bcec9b44fdcf",
+   "date": "2027-01-02",
+   "subject": "Fix what the second reviewer found in the card and freeze fixes"
   },
   {
-   "sha": "1a4393c26d2fb48afb53d407a36f63ee9343334c",
-   "date": "2027-01-01",
-   "subject": "Merge origin/main"
+   "sha": "2e61e4bb1192af78bdfe1b780246049c55443f82",
+   "date": "2027-01-02",
+   "subject": "Ease Arc into each state and calm Swarm on the PC"
   },
   {
-   "sha": "3881025efb37ef9f4958093c7d44ec905a9740e6",
-   "date": "2027-01-01",
-   "subject": "Closing apps: the card's title says so; one helper at a time; uninstalled apps are reported"
+   "sha": "087578e90c0f44943f470c2836e11e78785e556b",
+   "date": "2027-01-02",
+   "subject": "Fix what the second reviewer found in the start load and instant answers"
   },
   {
-   "sha": "d53fe21b97db6419653521247d51079ee7604bee",
-   "date": "2027-01-01",
-   "subject": "Keep the new module in the same place in both file lists; fix the parity entry; regenerate the Lab list"
+   "sha": "de6dc86556797d6f2f52c48311aa4e8706633fa5",
+   "date": "2027-01-02",
+   "subject": "Fix what the second reviewer found in the honest answers"
   },
   {
-   "sha": "a0635f3d58e8bb3614771aab7e98da18b524ed8b",
-   "date": "2027-01-01",
-   "subject": "Merge remote-tracking branch 'origin/main' into claude/close-phone-apps"
+   "sha": "914733883dcc75e7283ddf01ff30f088a7a699e9",
+   "date": "2027-01-02",
+   "subject": "Phone tests: find the delete call by name, now that it also takes the ticked facts"
   },
   {
-   "sha": "d9481d7c48be68a7a94458d4e92775f55333797b",
-   "date": "2027-01-01",
-   "subject": "Merge pull request #2776 from darknight11ish/claude/phone-download-status"
+   "sha": "ab8937cee7f1fd85081bb1d9d0f9ea5c3eb334cc",
+   "date": "2027-01-02",
+   "subject": "Unfreeze Settings and say when an approval card is waiting"
   }
  ],
  "top_level": [
   {
    "path": "backend/",
    "line": "the Python modules, patches and tests this repository installs on the PC",
-   "files": 2188
+   "files": 2203
   },
   {
    "path": "jarvis-desktop/",
    "line": "the Tauri 2 desktop shell (Rust) and the HUD page (JavaScript)",
-   "files": 1921
+   "files": 1936
   },
   {
    "path": "jarvis-client/",
    "line": "the Android app that talks to the backend, in Kotlin",
-   "files": 1830
+   "files": 1841
   },
   {
    "path": "docs/",
@@ -9499,17 +9582,17 @@
   {
    "path": "jarvis-backend/",
    "line": "the published base: a complete runnable copy of the backend",
-   "files": 553
+   "files": 554
   },
   {
    "path": "tools/",
    "line": "the generators and checkers that keep the records true",
-   "files": 423
+   "files": 425
   },
   {
    "path": "changelog.d/",
    "line": "one bullet per pull request, rolled into CHANGELOG.md",
-   "files": 302
+   "files": 322
   },
   {
    "path": "videos/",
@@ -9519,7 +9602,7 @@
   {
    "path": "decisions.d/",
    "line": "one dated decision per pull request, rolled into DECISIONS.md",
-   "files": 188
+   "files": 206
   },
   {
    "path": "plugins/",
@@ -9598,8 +9681,8 @@
   }
  ],
  "coverage": {
-  "tracked_files": 8700,
-  "covered": 8168,
+  "tracked_files": 8782,
+  "covered": 8250,
   "excluded": 532,
   "subsystems": 27
  },
