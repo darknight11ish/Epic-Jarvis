@@ -6891,6 +6891,30 @@ def _request_shutdown() -> dict:
             "reason": "model unloaded, server stopping"}
 
 
+def _refuse_without_a_key() -> None:
+    """Never start unlocked because a file is missing: with no
+    jarvis_token_store.py and no HUD_TOKEN there is no key to ask for, and
+    anything on this PC (or a web page that reaches it) could drive Atlas."""
+    if HUD_TOKEN:
+        return
+    try:
+        import jarvis_token_store  # noqa: F401
+        return
+    except ImportError:
+        pass
+    print()
+    print("  REFUSING TO START")
+    print("  jarvis_token_store.py is missing from this folder, so Atlas has no")
+    print("  key and would run unlocked. Update Atlas again to copy the file back,")
+    print("  or set HUD_TOKEN yourself.")
+    print()
+    raise SystemExit(2)
+
+
+if __name__ == "__main__":
+    _refuse_without_a_key()
+
+
 def main() -> None:
     print("\n  ATLAS HUD")
     print(f"  settings   {CONFIG_DIR}")
