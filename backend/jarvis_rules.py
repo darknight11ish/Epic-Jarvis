@@ -249,7 +249,8 @@ RULES = (
        now=("Chat history", _history)),
     _r("usage_history", "memory", "Nothing about how you use Atlas is recorded unless you turn it on",
        "Timing and usage history is off until you turn it on. When on, it holds numbers only, "
-       "never your words or audio, and stays on your PC.",
+       "never your words or audio, and stays on your PC. The technical lines in this PC's own log "
+       "follow the same switch; the safety lines (approvals, refusals, security) are always kept.",
        "So keeping a record of your use is your choice, not a default.",
        "you", "You decided it on 31 December 2026.",
        "Turn it on, off or delete it under \"How Atlas is doing\". Turning it on takes an "
@@ -257,7 +258,9 @@ RULES = (
        ("decisions.d/2026-12-31-voice-stats-page.md", "all analytics logging is opt-in"),
        r"usage history|analytics|usage (?:stats|logging)|timing history",
        changed=(("2026-12-31", "You ruled that all analytics logging is opt-in: nothing is "
-                               "recorded until you turn it on."),)),
+                               "recorded until you turn it on."),
+                ("2027-01-01", "The technical usage lines in this PC's own log follow the "
+                               "same switch. Approvals, refusals and security lines do not."))),
     _r("temporary", "memory", "Temporary chats are not kept in history or learned from",
        "A temporary chat uses none of your saved memory, is not kept in chat history, and "
        "is never learned from. Other local records may still note that a turn happened.",
