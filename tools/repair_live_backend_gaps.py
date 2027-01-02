@@ -3872,6 +3872,21 @@ CLEAR_ANSWERED = Repair(
 )
 
 
+#: Field test 2027-01-01: the tool-switch card's rating is the first version
+#: of tools-enable.patch's ("yes", it can be undone) on an install where the
+#: patcher could not swap the newer patch on. The phone then approved it with
+#: no fingerprint or PIN, and this PC asked no Windows Hello. Today's rating
+#: is "no": whatever the model did while the tool was on cannot be taken back.
+TOOL_SWITCH_RISK = Repair(
+    name="tool-switch-risk",
+    filename="jarvis_gate.py",
+    probes=('"enable_reading_tool": ("no", "local",',),
+    anchor='    "enable_reading_tool": ("yes", "local", "offers one reading tool - your calendar, email, notes or home status - to the AI model at all, by changing one line of your settings file on this PC ([tools].enabled); this is separate from whether it asks you first, and turning it back off is instant"),\n',
+    replace_with='    "enable_reading_tool": ("no", "local", "offers ONE ability to the AI model at all - the tool named on its own card - by writing that one line into [tools].enabled in your settings file on this PC; it sends nothing, it is separate from whether that ability asks you first, and the switch can be turned back off at once - but while it was on the model may already have used that ability, and that use cannot be taken back"),\n',
+    why="the tool-switch card is rated as one that can be undone, so it is approved "
+        "with no fingerprint, PIN or Windows Hello",
+)
+
 TODAYS_PIECES = (
     CLOUD_REQUEST_BODY, CLOUD_REFUSAL_WORDS,
     SKILL_FILE_KINDS, SKILL_INSTALL_GUARD,
@@ -3881,7 +3896,7 @@ TODAYS_PIECES = (
     ABOUT_YOU_CHAT, FACTS_NOT_PROOF, LOCKDOWN_PUSH, VOICE_CARD_TITLE,
     TOOL_CARD_NAME, FALLBACK_CARD_NAME, TOOL_UNDO_WARNING, LIVE_CLOUD_VOICE_RISK,
     LIVE_CLOUD_VOICE_NO_RULE, LIVE_CLOUD_TOOL_RESULT_RISK, LIVE_CLOUD_TOOL_RESULT_NO_RULE, CLOUD_REVIEW_RISK,
-    CLOUD_REVIEW_NO_RULE, CLEAR_APPROVAL_PROMPTS, CLEAR_ANSWERED,
+    CLOUD_REVIEW_NO_RULE, CLEAR_APPROVAL_PROMPTS, TOOL_SWITCH_RISK, CLEAR_ANSWERED,
     *(_page_file(name) for name in PAGE_FILES),
 )
 

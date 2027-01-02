@@ -235,9 +235,29 @@ def t_page_files():
     check("every page file has a carrier", not lost, f"add these to PAGE_FILES: {lost}")
 
 
+def t_old_tool_switch_rating():
+    """An install still rating the tool-switch card as undoable is corrected."""
+    repair = GAPS.REPAIRS["tool-switch-risk"]
+    with tempfile.TemporaryDirectory() as tmp:
+        live = Path(tmp)
+        gate = N.build(ROOT)["jarvis_gate.py"]
+        check("today's gate needs no tool-switch repair",
+              gate.count(repair.replace_with) == 1)
+        (live / "jarvis_gate.py").write_text(
+            gate.replace(repair.replace_with, repair.anchor), encoding="utf-8", newline="")
+        check("the old rating is reported missing", GAPS.check_one(live, repair) == "missing")
+        GAPS.apply_one(live, repair, stamp="test")
+        got = tables(live / "jarvis_gate.py")
+        check("the repaired row says it cannot be undone",
+              got.get("levels", {}).get("enable_reading_tool") == ["no", "local"],
+              str(got.get("error") or got.get("levels", {}).get("enable_reading_tool")))
+        check("a second run changes nothing", GAPS.apply_one(live, repair, stamp="test") == "already")
+
+
 def main():
     t_new_rows_loosen_nothing()
     t_page_files()
+    t_old_tool_switch_rating()
     t_old_copies()
     print(f"\n{len(PASSED)} passed, {len(SKIPPED)} skipped, {len(FAILED)} failed")
     if FAILED:
