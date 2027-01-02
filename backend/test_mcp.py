@@ -791,6 +791,33 @@ def t_an_idle_server_is_stopped():
     b.shutdown()
 
 
+def t_the_size_of_each_plugin_is_counted_and_kept():
+    """2027-01-02: "What Atlas can reach" says how much of the model's memory
+    each plug-in's tools take. Kept after it stops, with its approval."""
+    store = M.ApprovalStore(os.path.join(TMP, "sizes-approvals.json"))
+    b = bridge(tools=tools("echo"), approvals=store)
+    b.start("fake")
+    size = b.sizes().get("fake") or {}
+    check("the tool count and its size are counted",
+          size.get("tools") == 1 and size.get("tokens", 0) > 10, size)
+    kept = store.get("fake") or {}
+    check("... and kept with the approval",
+          (kept.get("tools"), kept.get("tokens")) == (size.get("tools"), size.get("tokens")), kept)
+    b.shutdown()
+
+    import jarvis_reach as R
+    st = {"servers": ["fake", "later"], "running": [], "problem": "",
+          "sizes": {"fake": {"tools": 2, "tokens": 2000}}}
+    words = R._plugin_sizes(R.Ctx(plugins=st, model_window=16000), st["servers"], st["sizes"])
+    check("the share of the model's memory is said, and that it is large",
+          "fake about 12%, which is large (2 tools)" in words, words)
+    words = R._plugin_sizes(R.Ctx(plugins=st, model_window=0), st["servers"], st["sizes"])
+    check("with no window known, the size is said in tokens",
+          "fake about 2,000 tokens (2 tools)" in words and "%" not in words, words)
+    words = R._plugin_sizes(R.Ctx(plugins=st), st["servers"], {})
+    check("a plug-in never started says so", "after it has started once" in words, words)
+
+
 def t_the_shared_bridge_reads_the_settings():
     real_load, real_dir = M._load_section, M._config_dir
     M._config_dir = lambda: TMP
@@ -1228,7 +1255,8 @@ if __name__ == "__main__":
                t_no_config_means_no_servers_and_no_spawn,
                t_an_outside_tool_rides_the_same_top_k_diet,
                t_late_words_and_short_names_are_not_dropped,
-               t_there_is_no_approve_all_and_run_has_no_default):
+               t_there_is_no_approve_all_and_run_has_no_default,
+               t_the_size_of_each_plugin_is_counted_and_kept):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

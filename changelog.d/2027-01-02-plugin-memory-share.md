@@ -1,0 +1,1 @@
+- **See what each plug-in costs.** "What Atlas can reach" now says about how much of the model's memory each plug-in's tools take while a question uses them, on the PC and the phone, and says when one is large.

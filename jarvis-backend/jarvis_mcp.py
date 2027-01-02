@@ -1453,7 +1453,15 @@ class Bridge:
         must not start the same program twice (the first copy would be left
         running with nothing to stop it)."""
         with self._start_lock:
-            return self._start(name, gate_check)
+            got = self._start(name, gate_check)
+            if got.get("ok") and self._approvals is not None:
+                size = self.sizes().get(name)
+                if size:
+                    try:
+                        self._approvals.note_size(name, size["tools"], size["tokens"])
+                    except OSError:
+                        pass        # only a figure on a screen
+            return got
 
     def _start(self, name: str, gate_check: Optional[Callable]) -> dict:
         check = gate_check or self._check
@@ -1637,6 +1645,21 @@ class Bridge:
                 offered.append(model_name)
             self._hidden.update({(name, k): v for k, v in hidden.items()})
         return {"offered": offered, "hidden": hidden}
+
+    def sizes(self) -> dict:
+        """{server: {"tools": how many, "tokens": about how much of the model's
+        memory their descriptions take}}, from the tools offered now. The same
+        3-characters-a-token count jarvis_agent.estimate_tokens uses."""
+        out: dict = {}
+        for spec in self.offered():
+            server = spec["description"].split("]", 1)[0].split(", ", 1)[-1]
+            sent = json.dumps({"type": "function", "function": {
+                "name": spec["model_name"], "description": spec["description"],
+                "parameters": spec["parameters"]}}, ensure_ascii=False)
+            got = out.setdefault(server, {"tools": 0, "tokens": 0})
+            got["tools"] += 1
+            got["tokens"] += len(sent) // 3
+        return out
 
     def offered(self) -> list:
         """Model-facing tool specs, OpenAI/Ollama shape."""
@@ -1899,6 +1922,16 @@ class ApprovalStore:
                          "approved_at": time.strftime("%Y-%m-%dT%H:%M:%S")}
             self._write(doc)
 
+    def note_size(self, name: str, tools: int, tokens: int) -> None:
+        """How big this server's tool list is, kept with its approval so it can
+        be shown while the server is stopped. Numbers only."""
+        with self._lock:
+            doc = self._read()
+            if isinstance(doc.get(name), dict):
+                doc[name]["tools"] = int(tools)
+                doc[name]["tokens"] = int(tokens)
+                self._write(doc)
+
     def drop(self, name: str) -> None:
         with self._lock:
             doc = self._read()
@@ -2033,7 +2066,9 @@ def turn_tools(tool_cls, *, start: bool, gate_check: Optional[Callable] = None) 
 def reach_status() -> dict:
     """For "What Atlas can reach" (jarvis_reach.py): names and counts only,
     never anything a server wrote. {"servers": [...], "running": [...],
-    "problem": str, "card_every_start": bool}."""
+    "problem": str, "card_every_start": bool,
+    "sizes": {server: {"tools": int, "tokens": int}}} - sizes as last seen, so
+    a server never started has none."""
     servers, problem = servers_now()
     with _SHARED_LOCK:
         b = _SHARED["bridge"]
@@ -2043,8 +2078,19 @@ def reach_status() -> dict:
             running = b.running()
         except Exception:           # noqa: BLE001
             running = []
+    sizes: dict = {}
+    try:
+        store = ApprovalStore(os.path.join(_config_dir(), APPROVALS_FILE))
+        for name in servers:
+            known = store.get(name) or {}
+            if isinstance(known.get("tokens"), int) and isinstance(known.get("tools"), int):
+                sizes[name] = {"tools": known["tools"], "tokens": known["tokens"]}
+        if b is not None:
+            sizes.update({n: v for n, v in b.sizes().items() if n in servers})
+    except Exception:               # noqa: BLE001
+        pass
     return {"servers": sorted(servers), "running": running, "problem": problem,
-            "card_every_start": bool(CARD_EVERY_START)}
+            "card_every_start": bool(CARD_EVERY_START), "sizes": sizes}
 
 
 @atexit.register
