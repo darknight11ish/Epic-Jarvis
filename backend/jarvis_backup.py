@@ -866,7 +866,7 @@ NOT_BACKED_UP_PATHS = {
     "update-in-progress.lock": "a lock while an update runs",
     "vault-organizer-backups/": "older copies of notes kept for undo; the vault is the owner's own folder",
     "voice/": "the voice-print, locked to this PC (see VOICE_REENROL_NOTE); enrolled again on a new one",
-    "bench-scores.jsonl": "the benchmark scorecards (model/quant/ctx/date and measured numbers) written by jarvis_bench; re-measurable on this PC and never owner content",
+    "bench-scores.jsonl": "the benchmark scorecards (model/quant/ctx/date and measured numbers) written by the benchmark runner; re-measurable on this PC and never owner content",
 }
 
 #: The settings files the `*.json` glob cannot reach, because their extension is
