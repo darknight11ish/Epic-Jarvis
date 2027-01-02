@@ -62,6 +62,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 - [Gemini-style tools hub with a clean look](gemini-style-tools.md)
 - [One plug-in that works in Atlas and DeepSeek Harness](dsh-plugin-bridge.md)
 - [Price finder](price-finder.md)
+- [The phone away from the PC, and coming back](phone-away-and-back.md)
 - [Raise the limit on tools carried between messages](tool-picker-cap.md)
 - [Redundancy check before building a feature](redundancy-check.md)
 - [Reflection page](reflection-page.md)
