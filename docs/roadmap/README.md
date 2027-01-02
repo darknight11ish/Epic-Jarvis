@@ -59,6 +59,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 - [Checklists you can export](exportable-checklists.md)
 - [Crash alerts](crash-alerts.md)
 - [Gemini-style tools hub with a clean look](gemini-style-tools.md)
+- [Make Atlas's modes clear and honest](modes-review.md)
 - [One plug-in that works in Atlas and DeepSeek Harness](dsh-plugin-bridge.md)
 - [Price finder](price-finder.md)
 - [Raise the limit on tools carried between messages](tool-picker-cap.md)
