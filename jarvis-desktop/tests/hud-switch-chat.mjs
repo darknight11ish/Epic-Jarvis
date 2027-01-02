@@ -64,7 +64,7 @@ function world({ wasDeleted = null, reopen = null } = {}) {
     S, $: el, performance: { now: () => 0 },
     document: { getElementById: el, querySelectorAll: () => [], querySelector: () => null },
     window: { ...(wasDeleted ? { hudHistory: { wasDeleted } } : {}), ...(reopen ? { __jarvisArchivedContinue: "chat-A" } : {}) },
-    answerMarkAsk: () => false, fqPaint() {}, traceFor: async () => null, attachRecall() {}, showTrace() {},
+    answerMarkAsk: () => false, fqPaint() {}, renderLanes() {}, paintCloud() {}, traceFor: async () => null, attachRecall() {}, showTrace() {},
     reactor: { set(s) { S.state = s; } }, sampleReply: () => "sample",
     windowForPrompt: (m) => ({ window: m.slice() }), promptWindow: () => ({ window: S.messages.slice() }), attachClear() {},
     newConversationId: () => `new-${n++}`, projectChat: { leaveQuietly() {}, resetOffer() {} },
@@ -286,6 +286,22 @@ await check("Stop still stops the answer on screen and holds the list", async ()
   assert.equal(w.requests[0].signal.aborted, true);
   assert.equal(w.FQ.pause, "stopped");
   assert.deepEqual(w.words(), []);
+});
+
+// The Cloud button is one tap for one message (batch 2): it used to stay on,
+// and every later message went out without being shown.
+await check("the Cloud button covers the next message only", async () => {
+  const w = world();
+  w.S.lane = "jarvis-escalate";
+  void w.type("first");
+  await tick();
+  await w.finish(w.requests[0], "from the cloud");
+  await tick();
+  void w.type("second");
+  await tick();
+  assert.equal(w.requests[0].body.auto, false, "the tapped message did not go to the cloud");
+  assert.equal(w.requests[1].body.auto, true, "the next message went to the cloud with no tap");
+  assert.equal(w.requests[1].body.lane, null);
 });
 
 // The process would otherwise wait two minutes for a watchdog of a turn a test left open.

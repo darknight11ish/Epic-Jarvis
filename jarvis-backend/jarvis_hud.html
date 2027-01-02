@@ -9568,6 +9568,9 @@ async function send(){
     // Modelfile's num_predict). This page used to ask for 2,048 while the
     // quickbar and the phone got 1,024.
   };
+  // The Cloud button is one tap for one message: the next one is routed by the
+  // PC again, and asks before it goes to the cloud.
+  if(body.auto === false && S.lane !== "local"){ S.lane = "auto"; renderLanes(); paintCloud(); }
   // Left before the question went out (the reopen above waits for the PC). It
   // was asked in the other chat, so it still goes there, with that chat's words.
   if(!here()) body.messages = windowForPrompt(home, 0).window;
