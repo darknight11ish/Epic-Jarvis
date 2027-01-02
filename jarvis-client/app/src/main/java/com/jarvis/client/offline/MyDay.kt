@@ -90,9 +90,12 @@ object MyDay {
     fun encode(data: Data): String = JSON.encodeToString(Data.serializer(), data)
 
     /** A damaged or missing file reads as empty. */
-    fun decode(text: String?): Data =
+    fun decode(text: String?): Data = decodeOrNull(text) ?: Data()
+
+    /** [decode], but null when there is something and it is damaged. */
+    fun decodeOrNull(text: String?): Data? =
         if (text.isNullOrBlank()) Data()
-        else runCatching { JSON.decodeFromString(Data.serializer(), text) }.getOrDefault(Data())
+        else runCatching { JSON.decodeFromString(Data.serializer(), text) }.getOrNull()
 
     // ------------------------------------------------------------- when ----
 

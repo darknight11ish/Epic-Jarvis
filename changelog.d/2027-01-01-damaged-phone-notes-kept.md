@@ -1,0 +1,1 @@
+- **A damaged notes or My day file on the phone is kept, not written over (2027-01-01).** It was read as empty, and the next note or reminder replaced it. Now the damaged file is set aside under its own name with `.unreadable` added, as saved chats already were, and a new one is started. The app does not show the set-aside file yet.

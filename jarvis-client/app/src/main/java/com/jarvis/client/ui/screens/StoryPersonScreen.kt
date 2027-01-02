@@ -348,7 +348,7 @@ private fun WaitingRecordings(story: StoryController, p: StoryDesk.Person) {
                 Text(w.title.ifEmpty { "A recording" }, style = MaterialTheme.typography.titleSmall)
                 Text(
                     storyClock(w.seconds) + " - still on this phone only" +
-                        if (w.unfinished) ". It was cut off, so it may not play." else "",
+                        if (w.unfinished) ". ${w.cutWords}" else "",
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textMid,
                 )

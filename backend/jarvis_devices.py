@@ -72,6 +72,8 @@ So it is kept for exactly that, and for nothing else:
 
   * It works from another device only while NO device holds a key of its own
     (`_first_pairing`). That is the first pairing.
+  * Removing any device retires it (2027-01-01), so removing a phone never
+    lets that phone back in on the old key.
   * Once a device has its own key, pairing by device key has been PROVEN to
     work on this PC - the very thing that was in doubt - and the shared key
     stops being accepted from other devices, with a sentence telling the owner
@@ -2944,6 +2946,15 @@ def remove(body, *, you: str) -> tuple:
         # was removed" is the answer he is expecting.
         holder["name"] = row_shown(row)
         _take_away(row)
+        # A REMOVED DEVICE TAKES THE OLD SHARED KEY WITH IT (audit, 2027-01-01).
+        # Otherwise, once no device key was left, the first-pairing window
+        # opened again and the device just removed - which may still hold that
+        # key - could walk back in. Whatever its kind: a device names its own
+        # kind, and while any other key exists the shared key is refused anyway.
+        # Bringing it back is the usual card on this PC.
+        if not doc["shared"]["retired"]:
+            doc["shared"]["retired"] = True
+            doc["shared"]["retired_at"] = int(_wall())
 
     try:
         _mutate(change)

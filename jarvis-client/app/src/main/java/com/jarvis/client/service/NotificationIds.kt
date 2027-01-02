@@ -42,6 +42,9 @@ object NotificationIds {
     // The Story desk is recording (story/StoryRecorder.kt): one ongoing line with Stop.
     const val STORY_RECORD = 0x4A61
 
+    /** That recording can no longer be saved. Its own number: the line above must stay up. */
+    const val STORY_TROUBLE = 0x32F2
+
     // APPLE-WATCH-BRIDGE: the receiver's foreground-service notice.
     const val APPLE_WATCH = 0x4A5B
 
@@ -140,6 +143,7 @@ object NotificationIds {
         "CAR_MEDIA" to CAR_MEDIA,
         "CALL_RECORD" to CALL_RECORD,
         "STORY_RECORD" to STORY_RECORD,
+        "STORY_TROUBLE" to STORY_TROUBLE,
         "HANDSFREE" to HANDSFREE,
         "HANDSFREE_CARD" to HANDSFREE_CARD,
         "HANDSFREE_SMS" to HANDSFREE_SMS,

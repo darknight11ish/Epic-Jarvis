@@ -66,7 +66,7 @@
     },
     {
      "title": "I never change or merge my own safety files",
-     "what": "In my own project I never change the approval gate, the rules, the locked box, the cloud review, the instructions file, the test setup or the automatic checks on GitHub. A pull request that changes one is never merged by itself: you merge it."
+     "what": "In my own project I never change the approval gate, the rules, the locked box, the cloud review, the instructions file, the test setup or the automatic checks on GitHub. A pull request that changes one is never merged by itself: you merge it. In fact only release notes, roadmap pages and pictures in the docs ever merge by themselves there."
     },
     {
      "title": "Live before your voice is trained is limited",

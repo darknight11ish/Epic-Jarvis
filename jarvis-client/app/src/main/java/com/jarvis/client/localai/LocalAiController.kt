@@ -1,5 +1,6 @@
 package com.jarvis.client.localai
 
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.InputStream
@@ -35,6 +37,8 @@ data class ChatLine(
     val tokensPerSecond: Double? = null,
     /** True when the 180-second cap ended this reply. */
     val stoppedAtTimeLimit: Boolean = false,
+    /** The fixed warning under an answer to a risky question (offline/PhoneSure.kt), or "". Never sent to the model. */
+    val warning: String = "",
 ) {
     enum class From { YOU, PHONE }
 }
@@ -241,12 +245,20 @@ class LocalAiController(
                 importTotal = declaredBytes,
             )
         }
-        val result = withContext(dispatcher) {
-            store.import(displayName, declaredBytes, input) { copied, total ->
-                _state.update { state ->
-                    state.copy(importCopied = copied, importTotal = total ?: state.importTotal)
+        val result = try {
+            withContext(dispatcher) {
+                store.import(displayName, declaredBytes, input) { copied, total ->
+                    _state.update { state ->
+                        state.copy(importCopied = copied, importTotal = total ?: state.importTotal)
+                    }
                 }
             }
+        } catch (cancelled: CancellationException) {
+            // The screen was left during the copy: a loaded model is freed here,
+            // because close() saw "busy" and left that to this method.
+            _state.update { it.copy(busy = false, importName = null, importCopied = 0L, importTotal = null) }
+            if (closed || closeDeferred) shutdownEngine()
+            throw cancelled
         }
 
         if (closed || closeDeferred) {
@@ -353,21 +365,30 @@ class LocalAiController(
             )
         }
 
-        val memoryBefore = withContext(dispatcher) { memory.residentBytes() }
-        val startedAt = stopwatchMillis()
-        val result = withContext(dispatcher) {
-            when (val made = ensureEngine()) {
-                is EngineResult.Failed -> made
-                EngineResult.Ok -> engine!!.load(
-                    modelPath = model.file.absolutePath,
-                    plan = LoadPlan(
-                        threads = tier.safeThreads,
-                        contextTokens = contextTokens,
-                        maxTokens = replyBudget,
-                        pictures = pictures && PhonePhotos.takesPictures(name),
-                    ),
-                )
+        var memoryBefore = 0L
+        var startedAt = 0L
+        val result = try {
+            memoryBefore = withContext(dispatcher) { memory.residentBytes() }
+            startedAt = stopwatchMillis()
+            withContext(dispatcher) {
+                when (val made = ensureEngine()) {
+                    is EngineResult.Failed -> made
+                    EngineResult.Ok -> engine!!.load(
+                        modelPath = model.file.absolutePath,
+                        plan = LoadPlan(
+                            threads = tier.safeThreads,
+                            contextTokens = contextTokens,
+                            maxTokens = replyBudget,
+                            pictures = pictures && PhonePhotos.takesPictures(name),
+                        ),
+                    )
+                }
             }
+        } catch (cancelled: CancellationException) {
+            // Nobody waits for this model any more. The native load has
+            // returned, so its memory goes back now.
+            shutdownEngine()
+            throw cancelled
         }
 
         // The screen may have been left, or the switch flipped by a path that
@@ -535,6 +556,9 @@ class LocalAiController(
                 }
                 try {
                     withContext(dispatcher) {
+                        // Cancelling whoever asked ends the watchdog too, so the
+                        // native loop is told here, at its next token.
+                        val stop = { stopRequested.get() || !isActive }
                         val onPiece: (String) -> Unit = { piece ->
                             reply.append(piece)
                             _state.update { state -> state.copy(streamingText = reply.toString()) }
@@ -548,7 +572,7 @@ class LocalAiController(
                                 maxTokens = replyBudget,
                                 temperature = temperature,
                                 onToken = onPiece,
-                                stopped = { stopRequested.get() },
+                                stopped = stop,
                             )
                         } else if (engine.formatsChatItself) {
                             engine.generateChat(
@@ -558,7 +582,7 @@ class LocalAiController(
                                 maxTokens = replyBudget,
                                 temperature = temperature,
                                 onToken = onPiece,
-                                stopped = { stopRequested.get() },
+                                stopped = stop,
                             )
                         } else {
                             engine.generate(
@@ -566,7 +590,7 @@ class LocalAiController(
                                 maxTokens = replyBudget,
                                 temperature = temperature,
                                 onToken = onPiece,
-                                stopped = { stopRequested.get() },
+                                stopped = stop,
                             )
                         }
                     }
@@ -575,7 +599,7 @@ class LocalAiController(
                 }
             }
         } catch (cancelled: CancellationException) {
-            if (closed || closeDeferred) shutdownEngine()
+            settleCancelled(current.lines)
             throw cancelled
         } catch (failure: Throwable) {
             GenerationResult.Failed(LlamaEngine.ANSWER_FAILED_WORDS)
@@ -607,6 +631,7 @@ class LocalAiController(
                                 text = answer,
                                 tokensPerSecond = result.stats?.tokensPerSecond,
                                 stoppedAtTimeLimit = stopped,
+                                warning = com.jarvis.client.offline.PhoneSure.warning(prompt),
                             ),
                             notice = if (stopped) LocalAiWords.HARD_CAP_NOTE else cutNotice,
                             noticeIsProblem = stopped,
@@ -696,6 +721,7 @@ class LocalAiController(
                 }
                 try {
                     withContext(dispatcher) {
+                        val stop = { stopRequested.get() || !isActive }
                         if (engine.formatsChatItself) {
                             engine.generateChat(
                                 system = LocalAiPrompt.SYSTEM,
@@ -704,7 +730,7 @@ class LocalAiController(
                                 maxTokens = minOf(replyBudget, BenchmarkWords.MAX_TOKENS),
                                 temperature = BenchmarkWords.TEMPERATURE,
                                 onToken = { },
-                                stopped = { stopRequested.get() },
+                                stopped = stop,
                             )
                         } else {
                             engine.generate(
@@ -712,7 +738,7 @@ class LocalAiController(
                                 maxTokens = minOf(replyBudget, BenchmarkWords.MAX_TOKENS),
                                 temperature = BenchmarkWords.TEMPERATURE,
                                 onToken = { },
-                                stopped = { stopRequested.get() },
+                                stopped = stop,
                             )
                         }
                     }
@@ -721,7 +747,7 @@ class LocalAiController(
                 }
             }
         } catch (cancelled: CancellationException) {
-            if (closed || closeDeferred) shutdownEngine()
+            settleCancelled(current.lines)
             throw cancelled
         } catch (failure: Throwable) {
             GenerationResult.Failed(LlamaEngine.ANSWER_FAILED_WORDS)
@@ -730,7 +756,8 @@ class LocalAiController(
 
         when (result) {
             is GenerationResult.Done -> {
-                val memoryAfter = withContext(dispatcher) { memory.residentBytes() }
+                // NonCancellable: a cancel landing here would leave "generating" stuck on.
+                val memoryAfter = withContext(NonCancellable + dispatcher) { memory.residentBytes() }
                 val grew = if (load != null && load.memoryBefore > 0L && memoryAfter > 0L) {
                     (memoryAfter - load.memoryBefore).takeIf { it > 0L }
                 } else {
@@ -752,7 +779,7 @@ class LocalAiController(
                     memoryBytes = grew,
                     stoppedAtTimeLimit = result.stoppedAtTimeLimit || stopRequested.get(),
                 )
-                val saved = withContext(dispatcher) { history.add(entry) }
+                val saved = withContext(NonCancellable + dispatcher) { history.add(entry) }
                 _state.update {
                     it.copy(
                         engine = EngineState.READY,
@@ -787,6 +814,31 @@ class LocalAiController(
             }
         }
         if (closed || closeDeferred) shutdownEngine()
+    }
+
+    /**
+     * The caller went away mid-answer. By now the native loop has returned, so
+     * the model is ready for the next question (or freed, when the screen has
+     * closed too). [lines] is the chat as it was: a question nobody waited for
+     * is not remembered.
+     */
+    private fun settleCancelled(lines: List<ChatLine>) {
+        policy.generationFinished()
+        _state.update {
+            it.copy(
+                engine = EngineState.READY,
+                generating = false,
+                benchmarking = false,
+                streamingText = "",
+                lines = lines,
+            )
+        }
+        if (closed || closeDeferred) shutdownEngine()
+    }
+
+    /** Forgets the chat so far, so none of it is in the next prompt. The model stays loaded. */
+    fun forgetChat() {
+        _state.update { if (it.generating) it else it.copy(lines = emptyList(), streamingText = "") }
     }
 
     /** Forgets every past speed test. Immediate; it only ever held timings. */

@@ -318,4 +318,14 @@ class CallRecordSourcePinTest {
     }
 
     private fun manifest(): String = repoFile(manifest).readText()
+
+    @Test
+    fun `a piece that could not be saved is counted and told at the end`() {
+        val code = serviceCode()
+        assertTrue(after(code, "private fun write(bytes: ByteArray)").contains("lostBytes += bytes.size"))
+        assertTrue(
+            after(code, "private fun finish(event: CallRecordRules.Event)")
+                .contains("CallRecordRules.ended(sent, lost, kept)"),
+        )
+    }
 }

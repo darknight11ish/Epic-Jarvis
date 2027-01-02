@@ -144,6 +144,53 @@ class ModelStoreTest {
     }
 
     @Test
+    fun halfFilesOfAKilledAppAreRemovedAndNothingElse() {
+        val store = store()
+        store.import("keep.gguf", null, ByteArrayInputStream(bytes()))
+        File(store.folder, "a.gguf.part").writeBytes(ByteArray(700))
+        File(store.folder, "b.litertlm.part").writeBytes(ByteArray(300))
+        File(store.folder, "notes.txt.part").writeText("not a model")
+        assertEquals(1_000L, store.sweepHalfFiles())
+        assertEquals(setOf("keep.gguf", "notes.txt.part"), store.folder.list()!!.toSet())
+        assertEquals(0L, store.sweepHalfFiles())
+    }
+
+    @Test
+    fun aHalfFileBeingWrittenNowIsNeverSwept() {
+        val store = store()
+        val payload = bytes()
+        val other = ModelStore(store.folder)
+        var swept = -1L
+        val stream = object : java.io.FilterInputStream(ByteArrayInputStream(payload)) {
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                if (File(store.folder, "now.gguf.part").exists()) swept = other.sweepHalfFiles()
+                return super.read(b, off, len)
+            }
+        }
+        assertTrue(store.import("now.gguf", payload.size.toLong(), stream) is ModelStore.ImportResult.Ok)
+        assertEquals(0L, swept)
+        assertEquals(payload.size.toLong(), store.find("now.gguf")!!.bytes)
+    }
+
+    @Test
+    fun aGigabyteStaysFreeAndTheRefusalSaysSo() {
+        val gb = 1024L * 1024 * 1024
+        val store = ModelStore(File(temporary.root, "models"), freeSpace = { 2 * gb })
+        val result = store.import("big.gguf", gb + 1, ByteArrayInputStream(bytes()))
+        assertTrue((result as ModelStore.ImportResult.Refused).reason.contains("leaves 1.0 GB free"))
+    }
+
+    @Test
+    fun aLittleSpaceUsedMeanwhileDoesNotEndACopyThatFitted() {
+        val payload = bytes()
+        var asked = 0
+        val root = File(temporary.root, "models")
+        // Fits exactly at the start; then something else takes a quarter of the reserve.
+        val store = ModelStore(root, { payload.size + if (asked++ == 0) 1_000_000L else 750_000L }, 1_000_000L)
+        assertTrue(store.import("m.gguf", payload.size.toLong(), ByteArrayInputStream(payload)) is ModelStore.ImportResult.Ok)
+    }
+
+    @Test
     fun deleteRemovesOnlyTheNamedModel() {
         val store = store()
         store.import("keep.gguf", null, ByteArrayInputStream(bytes()))

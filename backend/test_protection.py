@@ -193,11 +193,47 @@ def t_store():
           "There is no file at" in missing, missing)
     reset_store()
     STORE.write_text("{not json", encoding="utf-8")
-    check("a damaged store is EMPTY and safe", P.items() == [])
-    check("a damaged store refuses nothing (not a block-everything switch)",
-          P.path_refusal(str(OK_FILE)) == "" and not P.blocked_path(str(OK_FILE)))
+    BAK = STORE.with_name(STORE.name + ".bak")
+    check("damaged, with a good copy: the copy is used",
+          P.state() == "copy" and "damaged" in P.handle_get()[1]["warning"])
+    BAK.unlink()
+    check("damaged, no copy: everything is refused, in words",
+          "damaged" in P.path_refusal(str(OK_FILE)) and P.blocked_path(str(OK_FILE))
+          and "damaged" in P.program_refusal("notepad.exe")
+          and P.has_blocked_programs())
+    STORE.write_text('{"version":1,"items":[{"kind":"file","target":"x","mode":"oops"}]}',
+                     encoding="utf-8")
+    check("one bad row is damage, not a row quietly dropped", P.state() == "damaged")
+    reset_store()
+    add("folder", str(BLOCK_DIR), "blocked")
+    STORE.write_text("\ufeff" + STORE.read_text(encoding="utf-8"), encoding="utf-8")
+    check("a byte-order mark from Notepad is not damage",
+          P.state() == "ok" and len(P.items()) == 1)
+    STORE.write_text(STORE.read_text(encoding="utf-8")[:20], encoding="utf-8")
+    check("a cut-short file still protects what was listed",
+          P.blocked_path(str(BLOCK_DIR / "a.md")))
+    P.save(P.items())
+    check("saving keeps the damaged file aside",
+          STORE.with_name(STORE.name + ".damaged").exists() and P.state() == "ok")
+    check("the copies are Atlas's own files, never a tool's",
+          P.is_store_file(str(BAK)) and P.is_store_file(str(STORE) + ".damaged"))
     STORE.unlink()
-    check("a missing store is EMPTY and safe", P.items() == [])
+    check("deleted while its copy is there: the copy still protects",
+          P.state() == "copy")
+    for extra in (BAK, STORE.with_name(STORE.name + ".damaged")):
+        extra.unlink(missing_ok=True)
+    STORE.write_text("{not json", encoding="utf-8")
+    for call in (lambda: add("folder", str(BLOCK_DIR), "blocked"),
+                 lambda: P.remove_item("prot_x")):
+        try:
+            call()
+            said = ""
+        except P.Refused as exc:
+            said = str(exc)
+        check("no change is made on top of a damaged list with no copy", "damaged" in said, said)
+    STORE.unlink()
+    check("a missing store is EMPTY and safe",
+          P.items() == [] and P.path_refusal(str(OK_FILE)) == "")
     reset_store()
 
 

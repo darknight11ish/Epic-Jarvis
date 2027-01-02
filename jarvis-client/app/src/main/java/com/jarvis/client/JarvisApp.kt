@@ -79,6 +79,12 @@ class JarvisApp : Application() {
         // draws. Once per process; see GpuProbe.
         GpuProbe.start()
 
+        // Half a model left by a download or copy that Android stopped. Nothing
+        // can go on from it, and no screen shows it (localai/ModelStore.kt).
+        kotlin.concurrent.thread(name = "half-models") {
+            runCatching { com.jarvis.client.localai.ModelStoreAndroid.forApp(this).sweepHalfFiles() }
+        }
+
         // Atlas in the share sheet's top row ("reach Atlas anywhere").
         com.jarvis.client.platform.ShareShortcut.publish(this)
 

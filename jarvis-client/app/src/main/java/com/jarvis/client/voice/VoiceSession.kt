@@ -1087,6 +1087,8 @@ class VoiceSession(
      * link." arrived in chat as a question).
      */
     suspend fun sayOnDevice(text: String) {
+        // As in [sayLine]: a Stop left over from an earlier turn is not about this line.
+        if (_phase.value == Phase.OFF) speaker.arm()
         lineSpeaking = true
         try {
             speaker.speakOnDevice(text)
@@ -1987,6 +1989,11 @@ class VoiceSession(
             }
             com.jarvis.client.offline.speech.PhoneSpeechRules.Verdict.PHONE -> Unit
         }
+        // This turn speaks, so an OLDER Stop (or a slide to cancel) is over:
+        // it used to last, and every answer after it was silent with "No
+        // offline voice on this phone". Here and not just before the answer is
+        // spoken: a Stop pressed while the phone hears or thinks must hold.
+        if (!turn.silenced) speaker.arm()
         setNotice(turn, words.HEARING)
         val heard = runCatching { phone.words(wav) }
             .getOrElse { com.jarvis.client.offline.speech.PhoneHeard.No(words.failed(-1)) }

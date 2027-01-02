@@ -485,7 +485,7 @@ def _drive_update(*, code=0, carried=True, restart=True, restart_fn=None,
     U._update_locked = fake_locked
     try:
         got = U.update("repo", "C:/fake/backend", "responsive", say=said.append,
-                       pin=lambda repo, ref=None, say=print, installed="": _fake_pin(repo),
+                       pin=lambda repo, ref=None, say=print, installed="", managed=False: _fake_pin(repo),
                        restart=restart, restart_fn=fake_restart)
     finally:
         (U.preflight, U.acquire_lock, U.release_lock, U._update_locked) = saved
@@ -555,7 +555,7 @@ def t_a_parents_lock_is_lifted_for_the_restart_and_given_back():
         try:
             got = U.update("repo", "C:/fake/backend", "responsive",
                            say=lambda line: None, lock_file=lock,
-                           pin=lambda repo, ref=None, say=print, installed="":
+                           pin=lambda repo, ref=None, say=print, installed="", managed=False:
                                _fake_pin(repo),
                            restart=True, restart_fn=restart)
         finally:

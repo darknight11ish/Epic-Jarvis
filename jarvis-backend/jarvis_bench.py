@@ -3780,6 +3780,46 @@ def extract_python(answer: str) -> str:
     return ""
 
 
+#: The coding tests run code the model just wrote, on this PC, with no wall
+#: round it (a locked box is batch 11). So they ask first, every run.
+CODE_CARD_ACTION = "run_shell_on_host"
+CODE_NOT_APPROVED = ("the coding tests were not run: they run code the model writes, and "
+                     "the card for that was not approved")
+_CODE_YES = threading.local()        # one answer per run (each run is a thread)
+
+
+def _may_run_code(model: str, gate: Optional[Callable] = None) -> bool:
+    """One approval card per run, before any model-written code is run."""
+    known = getattr(_CODE_YES, "answer", None)
+    if known is not None and known[0] == model:
+        return known[1]
+    prompt = (f"Run code that {model} writes, to score its coding tests? The code runs on "
+              "this PC as your own Windows user, so it can read and change your files and "
+              "use the internet. It is usually a few lines of arithmetic or text handling, "
+              "but nothing checks it first. Say no to skip the coding tests; the other "
+              "tests still run.")
+    try:
+        if gate is None:
+            import jarvis_gate
+            gate = lambda a, d, pr: jarvis_gate.check(a, detail=d, prompt=pr)  # noqa: E731
+        v = gate(CODE_CARD_ACTION, {"model": model, "what": "coding tests"}, prompt)
+        allowed = (v.get("allowed") if isinstance(v, dict)
+                   else getattr(v, "allowed", False)) is True
+    except Exception:                                        # noqa: BLE001 - no is safe
+        allowed = False
+    _CODE_YES.answer = (model, allowed)
+    return allowed
+
+
+def _forget_code_answer() -> None:
+    _CODE_YES.answer = None
+
+
+def _code_skipped() -> dict:
+    return {"ok": False, "passed": False, "skipped": True, "why": CODE_NOT_APPROVED,
+            "words": CODE_NOT_APPROVED[0].upper() + CODE_NOT_APPROVED[1:] + "."}
+
+
 def coding_test_script(code: str, tests, helpers: str = "") -> str:
     """The model's code plus its asserts, as one script for a separate
     interpreter. `print()` at the end is the only pass signal. `helpers` (the
@@ -3826,6 +3866,8 @@ def run_coding_suite(base: str, model: str, ctx: Optional[int], *,
                      post: Optional[Callable] = None,
                      code_runner: Optional[Callable] = None) -> dict:
     """Six fixed coding tasks, each checked by running its own test."""
+    if code_runner is None and not _may_run_code(model):
+        return _code_skipped()
     passed, per_item, failures = 0, [], []
     answered = 0
     for task in CODING_TASKS:
@@ -3868,6 +3910,8 @@ def run_coding_real_suite(base: str, model: str, ctx: Optional[int], *,
     """The real coding pack: eight tasks a Coding preset is for, each checked
     by running hidden tests (bug fixing, parsing with errors, a class with
     state, edge cases, a faster rewrite, input checks, ordering)."""
+    if code_runner is None and not _may_run_code(model):
+        return _code_skipped()
     passed, per_item, failures, answered = 0, [], [], 0
     for task in CODING_REAL_TASKS:
         job = dict(task, helpers=CODING_REAL_HELPERS)
@@ -4382,6 +4426,9 @@ def _suites_work(run_id: str, *, model: str, lane: str, ctx: int, suites: list,
     """Start the throwaway server, pause if allowed, run the suites, stop the
     server and warm the lane back - each step in the only safe order."""
     notes = list((_state(run_id) or {}).get("notes") or [])
+    _forget_code_answer()
+    if code_runner is None and {"coding", "coding_real"} & set(suites):
+        _may_run_code(model)    # asked now, before any model is paused
     choice = card_choice(lane, smi=smi)
     if not choice["ok"]:
         _fail_suite_run(run_id, model, lane, pattern=[] ,

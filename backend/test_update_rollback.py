@@ -363,6 +363,23 @@ def t_a_fix_raises_the_ordinary_card_once():
           U.check_fix(root, live, say=lambda s: None, pin=pin,
                       run=lambda cmd, cwd, on_line: 1) == 1)
 
+    asked_for: dict = {}
+
+    @contextmanager
+    def unproven(repo_arg, **kwargs):
+        # What `deploy_source` yields when it cannot use the sealed release: a
+        # commit with a `why`, and the program folder itself as the tree.
+        asked_for.update(kwargs)
+        yield {"tree": Path(REPO), "commit": "b" * 40, "why": "not proven"}
+
+    ran = []
+    got = U.check_fix(root, live, say=lambda s: None, pin=unproven,
+                      run=lambda *a: ran.append(a) or 0)
+    check("the background check only ever runs the sealed release's code",
+          asked_for.get("managed") is True, asked_for)
+    check("... and runs nothing when that copy could not be made",
+          got == 2 and not ran, (got, len(ran)))
+
 
 def t_the_floor_always_runs_and_the_unknown_widens():
     every = [p.name for p in (Path(REPO) / "backend").glob("test_*.py")]
@@ -620,7 +637,7 @@ def t_half_an_update_is_never_done():
 # ---------------------------------------------------------------------------
 
 @contextmanager
-def _pin_a(repo, ref=None, say=print, installed=""):
+def _pin_a(repo, ref=None, say=print, installed="", managed=False):
     yield {"tree": Path(repo), "commit": "a" * 40, "from": "a test", "why": "",
            "note": ""}
 

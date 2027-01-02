@@ -5,15 +5,19 @@ is where CI puts it, for the length of one build.
 
 ## How it works
 
-Both Android apps are signed with one shared debug key. It lives in the
-repository secret **`DEBUG_KEYSTORE_B64`** (GitHub: Settings → Secrets and
-variables → Actions), as base64 text. At the start of every build,
+Both Android apps are signed with one shared debug key. It lives in the secret
+**`DEBUG_KEYSTORE_B64`** as base64 text. At the start of every build,
 `.github/workflows/jarvis-client.yml` and `android-apk.yml` decode it to
 `keystore/debug.keystore`, which is where `app/build.gradle.kts` looks for it.
-If the secret is missing, the build **stops on purpose** rather than quietly
+On `main`, a missing secret **stops the build on purpose** rather than quietly
 signing with a random key (see "Why one fixed key", below).
 
 `.gitignore` refuses `*.keystore` everywhere, with no exceptions.
+
+**Where it should live (2027-01-01):** in an environment called `signing`
+(Settings → Environments) limited to the `main` branch, not in repository
+secrets. Builds on `main` ask for it; pull requests and other branches are
+signed with a key made on the spot, which cannot update the phone app.
 
 ## Building on your own PC
 

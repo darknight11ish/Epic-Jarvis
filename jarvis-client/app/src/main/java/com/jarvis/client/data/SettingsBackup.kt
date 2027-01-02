@@ -134,8 +134,32 @@ object SettingsBackup {
             "phone_listening_wanted",
             "keep_alive_offered",
             "keep_alive_pending",
-        ),
+        ) +
+            // Lock and security settings (2026-01-01 fix). A restore has no
+            // fingerprint check, and the Atlas PIN itself never travels, so
+            // carrying these could switch App lock off, loosen a check, or ask
+            // for a PIN this phone does not have and lock the owner out. This
+            // phone keeps its own. The never-read app list is the one left in:
+            // a restore only ever ADDS to it (see [restoredValue]).
+            (SecurityRules.toStored(Security()).keys + SecurityRules.KEY_ASSISTANT_ACTION_OLD -
+                SecurityRules.KEY_NEVER_APPS),
     )
+
+    /**
+     * What a restore writes for [key]: the backup's value, except for the
+     * never-read app list, where this phone's entries are kept and the
+     * backup's are added.
+     */
+    fun restoredValue(key: String, backup: Value, here: Any?): Value =
+        if (key == SecurityRules.KEY_NEVER_APPS && backup is Value.Text) {
+            Value.Text(
+                ScreenNever.toStored(
+                    ScreenNever.fromStored(here as? String) + ScreenNever.fromStored(backup.value),
+                ),
+            )
+        } else {
+            backup
+        }
 
     /** One preferences value, with its type kept. */
     sealed interface Value {
@@ -205,7 +229,9 @@ object SettingsBackup {
                 ""
             }) +
             (if (didNotFit > 0) "$didNotFit did not fit, because that list is full. " else "") +
-            "Close and reopen Atlas so every screen picks them up."
+            "Lock and security settings stay as this phone has them; check them under Security. " +
+            "Atlas keeps running in the background, so restart your phone so every screen " +
+            "picks the settings up."
 
     const val PLACES_NEED_LOCATION =
         "Place reminders can't go off until you allow Location for Atlas in your phone's settings."
@@ -488,9 +514,11 @@ object SettingsBackupStore {
             val editor = prefs.edit()
             // Never clear(): what a backup leaves out (the PC's address above
             // all) must survive a restore on a phone that is already paired.
-            val stays = SettingsBackup.EXCLUDED_KEYS[name].orEmpty()
-            for (key in prefs.all.keys) if (key !in stays) editor.remove(key)
-            for ((key, value) in values) {
+            val stays = SettingsBackup.EXCLUDED_KEYS[name].orEmpty() + SecurityRules.KEY_NEVER_APPS
+            val here = prefs.all
+            for (key in here.keys) if (key !in stays) editor.remove(key)
+            for ((key, backup) in values) {
+                val value = SettingsBackup.restoredValue(key, backup, here[key])
                 when (value) {
                     is SettingsBackup.Value.Text -> editor.putString(key, value.value)
                     is SettingsBackup.Value.Flag -> editor.putBoolean(key, value.value)

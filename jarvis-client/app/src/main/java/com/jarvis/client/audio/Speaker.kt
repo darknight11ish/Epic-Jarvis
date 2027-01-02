@@ -612,6 +612,9 @@ class Speaker(private val context: Context) {
         return true
     }
 
+    /** Who is waiting for the phone's own voice ([speakThrough]). */
+    private val lineWait = SpokenLineWait()
+
     private suspend fun speakThrough(engine: TextToSpeech, text: String) {
         // Re-checked after init. `stop()` during the ~1s first-run engine setup
         // set the flag, and nothing read it again before speaking — so Atlas
@@ -620,10 +623,18 @@ class Speaker(private val context: Context) {
         // A fresh mouth for this sentence; the last one's must not carry over.
         onDevice = null
         onDeviceFloat = false
-        suspendCancellableCoroutine { cont ->
-            val id = "jarvis-${System.nanoTime()}"
+        val id = "jarvis-${System.nanoTime()}"
+        // However it ends - said, failed, or stopped - and only for THIS
+        // sentence: a stopped earlier one can still be reporting on this engine.
+        fun over(utteranceId: String?): Boolean {
+            if (!lineWait.ended(utteranceId)) return false
+            onDevice = null
+            _level.value = null
+            return true
+        }
+        val start = {
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) { _level.value = 0f }
+                override fun onStart(utteranceId: String?) { if (lineWait.saying(utteranceId)) _level.value = 0f }
 
                 /** Whether the engine described its audio (below) for this utterance. */
                 @Volatile private var began = false
@@ -650,6 +661,8 @@ class Speaker(private val context: Context) {
 
                 override fun onAudioAvailable(utteranceId: String?, audio: ByteArray?) {
                     if (audio == null || audio.size < 2) return
+                    // Sound made after a stop must not open the mouth again.
+                    if (!lineWait.saying(utteranceId)) return
                     // The level as before (the chunk as it arrives). The face
                     // reads [mouthNow] first, which times this voice to when
                     // it is heard rather than when it was made.
@@ -659,7 +672,6 @@ class Speaker(private val context: Context) {
                         }
                         _level.value = Wav.rms(shorts)
                     }
-                    if (utteranceId != id) return
                     val now = System.nanoTime()
                     // An engine that never described its audio: the usual
                     // 16-bit mono, at the rate most engines use.
@@ -668,26 +680,25 @@ class Speaker(private val context: Context) {
                 }
 
                 override fun onDone(utteranceId: String?) {
-                    if (utteranceId == id) onDevice = null
-                    _level.value = null
+                    if (!over(utteranceId)) return
                     // The engine outlives the utterance, and this listener
-                    // holds a continuation; left registered it kept the
-                    // finished turn's coroutine reachable.
+                    // holds this turn's state; left registered it kept the
+                    // finished turn reachable.
                     runCatching { engine.setOnUtteranceProgressListener(null) }
-                    if (cont.isActive) cont.resume(Unit)
+                }
+
+                // A sentence that was stopped gets this and nothing else.
+                override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                    over(utteranceId)
                 }
 
                 @Deprecated("Required by the abstract class", ReplaceWith(""))
                 override fun onError(utteranceId: String?) {
-                    onDevice = null
-                    _level.value = null
-                    if (cont.isActive) cont.resume(Unit)
+                    over(utteranceId)
                 }
 
                 override fun onError(utteranceId: String?, errorCode: Int) {
-                    onDevice = null
-                    _level.value = null
-                    if (cont.isActive) cont.resume(Unit)
+                    over(utteranceId)
                 }
             })
             val params = Bundle()
@@ -706,17 +717,22 @@ class Speaker(private val context: Context) {
             // every OEM engine - `onError` is documented for a FAILURE
             // during synthesis, not for `speak()` itself refusing to queue
             // one. Without this, that path left the listener registered and
-            // the continuation suspended forever: an Atlas reply that failed
+            // the turn waiting forever: an Atlas reply that failed
             // to queue never resumed the voice loop for any later turn.
             if (queued != TextToSpeech.SUCCESS) {
                 Log.w(TAG, "speak() refused the utterance (code $queued)")
                 onDevice = null
                 _level.value = null
                 runCatching { engine.setOnUtteranceProgressListener(null) }
-                if (cont.isActive) cont.resume(Unit)
-                return@suspendCancellableCoroutine
             }
-            cont.invokeOnCancellation { runCatching { engine.stop() }; onDevice = null; _level.value = null }
+            // A Stop that landed while this was being handed over.
+            if (cancelled) runCatching { engine.stop() }
+            queued == TextToSpeech.SUCCESS && !cancelled
+        }
+        lineWait.speak(id, SpokenLineWait.limitMs(text), start) {
+            runCatching { engine.stop() }
+            onDevice = null
+            _level.value = null
         }
     }
 
@@ -729,6 +745,7 @@ class Speaker(private val context: Context) {
         onDevice = null
         runCatching { track?.pause() }
         runCatching { tts?.stop() }
+        lineWait.stopped()
         _level.value = null
     }
 

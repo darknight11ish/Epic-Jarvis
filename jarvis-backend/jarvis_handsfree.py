@@ -155,6 +155,8 @@ SAID_NO_PRINT = ("I can't tell your voice from anyone else's until you train my 
                  "voice, so I won't take a yes by voice. Say no, or answer the "
                  "card on your screen.")
 SAID_NOT_YOUR_VOICE = "That was not your voice, so nothing was decided."
+SAID_BROAD = ("Your voice check is set to accept any voice, so I won't take a "
+              "spoken answer. Answer the card on your screen.")
 SAID_NO_WORDS = ("I could not turn that into words - speech to text is not "
                  "set up on this PC, so nothing was decided.")
 SAID_NO_READOUT = ("That card was not read out to you, or its minute is over. "
@@ -745,8 +747,17 @@ def _transcribe_default(samples, sample_rate: int) -> str:
 
 def _decide_default(card_id: str, approved: bool) -> bool:
     """THE approval function: the same one `/api/approve` and `/api/deny`
-    reach, and the only one a touch-approve uses."""
-    return bool(_gate().decide(card_id, approved, by=BY))
+    reach, and the only one a touch-approve uses.
+
+    A card cut short is never approved from here either (/api/approve refuses
+    it in jarvis_owner_check.approve_check, which this path does not pass)."""
+    gate = _gate()
+    if approved:
+        import jarvis_owner_check as OC
+        if any(str(r.get("id")) == str(card_id) and OC.card_was_cut(r)
+               for r in gate.pending()):
+            return False
+    return bool(gate.decide(card_id, approved, by=BY))
 
 
 def _stamp_default(card_id: str, action: str) -> None:
@@ -845,10 +856,14 @@ def answer(card_id, data_b64, sample_rate=SAMPLE_RATE, *, gate=None,
                      "error": f"the voice check: {type(exc).__name__}",
                      "say": "The voice check could not run, so nothing was decided."}
     is_owner = bool(getattr(verdict, "is_owner", False))
-    if not is_owner:
+    # A CHECK THAT ACCEPTS ANY VOICE APPROVES NOTHING (audit H-4, 2027-01-01).
+    # In `[voice] mode = "broad"` verify() answers "yes, the owner" to anyone.
+    broad = str(getattr(verdict, "mode", "") or "").strip().lower() == "broad"
+    if broad or not is_owner:
         _audit("handsfree.refused_voice", {"card": card_id, "clip": clip,
                                            "why": _sentence(getattr(verdict, "reason", ""))})
-        said = SAID_NOT_YOUR_VOICE if printed else SAID_NO_PRINT
+        said = (SAID_BROAD if broad
+                else SAID_NOT_YOUR_VOICE if printed else SAID_NO_PRINT)
         return 403, {"ok": False, "heard": "", "decision": "refused",
                      "card_state": "unchanged", "say": said,
                      "error": said}

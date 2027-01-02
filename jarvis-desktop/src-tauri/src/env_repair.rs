@@ -24,6 +24,7 @@ const UPDATE_ONLY: &[&str] = &[
     "JARVIS_UPDATE_AUTOMATIC",
     "JARVIS_UPDATE_RELEASE_COMMIT",
     "JARVIS_UPDATE_RELEASE_VERSION",
+    "JARVIS_UPDATE_RELEASE_SOURCE_SIGNATURE",
 ];
 
 /// One `NAME=value` entry of a Windows environment block. Names that start with

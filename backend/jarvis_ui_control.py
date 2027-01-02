@@ -1761,6 +1761,48 @@ def _masked_target(controls: list, index) -> bool:
     return False
 
 
+#: A paying click is never pressed from here: there is no payment card on this
+#: route (no total to read, no picture), so the owner presses it himself.
+PAY_CLICK_REFUSAL = ("this button pays, and Atlas does not press pay buttons in your own "
+                     "programs or your own browser - press it yourself. Nothing was paid.")
+
+_BROWSER_TITLE = re.compile(
+    r"[-\u2014\u2013]\s*(?:google chrome|microsoft\u200b? edge|mozilla firefox|brave|opera|"
+    r"vivaldi|chromium|arc|librewolf|waterfox|mozilla firefox private browsing)"
+    r"\s*(?:\([^)]*\))?\s*$", re.I)
+
+
+def _pay_click_refusal(action: str, name, automation_id="") -> str:
+    if action != "click":
+        return ""
+    try:
+        import jarvis_web_tasks as WT
+        pays = WT.surely_pays(name) or WT.surely_pays(
+            re.sub(r"[_\-]+|(?<=[a-z])(?=[A-Z])", " ", str(automation_id or "")))
+    except ImportError:
+        pays = bool(re.search(r"\b(?:pay|order|buy|purchase|checkout)\b", str(name or ""),
+                              re.I))
+    return PAY_CLICK_REFUSAL if pays else ""
+
+
+def _browser_window_refusal(goal: str, window: str, requests: list) -> str:
+    """The things Atlas's own browser refuses outright (trading, moving money
+    between accounts and the rest), refused in your own browser too. Only for
+    a browser window: in a text editor these words are just words."""
+    if not _BROWSER_TITLE.search(str(window or "")):
+        return ""
+    try:
+        import jarvis_browser_control as B
+    except ImportError:
+        return "Atlas could not check this browser window, so it left it alone."
+    words = " ".join([str(goal or ""), str(window or "")] + [
+        " ".join(str(r.get(k) or "") for k in ("value", "control", "name", "why")
+                 if not (k in ("control", "name") and _pay_click_refusal("click", r.get(k))))
+        for r in (requests or []) if isinstance(r, dict)])
+    refusal = B.check_outright_refusal(action_text=words)
+    return refusal["why"] if refusal else ""
+
+
 def plan(goal: str, window: str, requests: list,
          *, read: Optional[Callable[[str], list]] = None) -> Plan:
     """Work out the concrete steps. Reads the screen; sends no input.
@@ -1777,6 +1819,9 @@ def plan(goal: str, window: str, requests: list,
     that is not there yet - or not there any more - is not guessed at; it is
     reported in `unmatched` and simply does not become a step.
     """
+    refused = _browser_window_refusal(goal, window, requests)
+    if refused:
+        raise ValueError(refused)
     if is_jarvis_window(window):
         # Before the tree is even read: nothing about the window is needed.
         raise ValueError(own_window_refusal(window))
@@ -1814,6 +1859,10 @@ def plan(goal: str, window: str, requests: list,
         if not found or not found.get("enabled", True):
             unmatched.append({**r, "reason": "not found" if not found
                                else "found but disabled"})
+            continue
+        refused = _pay_click_refusal(action, found.get("name"), found.get("automation_id"))
+        if refused:
+            unmatched.append({**r, "code": "pay_click", "reason": refused})
             continue
         steps.append(Step(
             window=window, control=str(found.get("name") or ""),
@@ -2029,6 +2078,13 @@ def run(p: Plan, *, read: Optional[Callable[[str], list]] = None,
         # `jarvis_events.set_activity("working", text)`, which is sticky -
         # so a pause left the Brain window saying "Step 4/6: click Send"
         # about a step that never ran, and went on saying it.
+        paying = _pay_click_refusal(step.action, step.control, step.automation_id)
+        if paying:
+            _audit_step(log, step, "refused")
+            _audit_run(log, p.window, "refused")
+            return {"ok": False, "code": "pay_click", "reason": paying,
+                    "done": [s.as_dict() for s in done],
+                    "not_run": [s.as_dict() for s in p.steps[i - 1:]]}
         signal = check()
         if signal in ("stop", "pause"):
             remaining = p.steps[i - 1:]

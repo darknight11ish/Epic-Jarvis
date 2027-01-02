@@ -29,8 +29,9 @@ import java.io.InputStream
  *   a model is its own explicit action.
  * - **No half files.** A copy lands in `<name>.part` and is renamed only after
  *   every byte is written, so a killed app leaves no file that looks like a
- *   model. A name is reduced to its last path component, so `../../x.gguf`
- *   cannot escape the folder.
+ *   model. What it does leave, [sweepHalfFiles] removes at the next start. A
+ *   name is reduced to its last path component, so `../../x.gguf` cannot
+ *   escape the folder.
  *
  * ## Testable without Android
  *
@@ -107,6 +108,25 @@ class ModelStore(
         return resolved.isFile && resolved.delete()
     }
 
+    /**
+     * Deletes the half files a killed app left behind: up to 2.6 GB that no
+     * screen shows. Nothing can go on from one: a dropped connection is only
+     * carried on inside the same run of the app (`modeldl/ResumingStream.kt`),
+     * and a new download starts from the beginning. One being written now is
+     * left alone. Returns the bytes freed.
+     */
+    fun sweepHalfFiles(): Long {
+        var freed = 0L
+        for (file in root.listFiles().orEmpty()) {
+            if (!file.isFile || !file.name.endsWith(PART) || !isModelFile(file.name.removeSuffix(PART))) continue
+            synchronized(writing) {
+                val bytes = file.length()
+                if (file.absolutePath !in writing && file.delete()) freed += bytes
+            }
+        }
+        return freed
+    }
+
     /** Free bytes on the phone's shared storage, as the import check sees them. */
     fun freeBytes(): Long = freeSpace(root)
 
@@ -143,8 +163,14 @@ class ModelStore(
             return ImportResult.Refused(notEnoughWords(total, available))
         }
 
-        val part = File(root, "$name.part")
-        if (part.exists()) part.delete()
+        val part = File(root, name + PART)
+        // Once the whole size is known to fit, something else using a little
+        // space meanwhile does not throw away a download that is nearly done.
+        val floor = if (total != null) minFreeBytes / 2 else minFreeBytes
+        synchronized(writing) {
+            writing.add(part.absolutePath)
+            if (part.exists()) part.delete()
+        }
         var copied = 0L
         var finished = false
         val step = if (total != null) maxOf(PROGRESS_MIN_STEP, total / PROGRESS_STEPS) else PROGRESS_MIN_STEP
@@ -158,7 +184,7 @@ class ModelStore(
                     if (got < 0) break
                     if (got == 0) continue
                     val free = freeSpace(root)
-                    if (free - got < minFreeBytes) {
+                    if (free - got < floor) {
                         return ImportResult.Refused(outOfSpaceWords(copied + got, free))
                     }
                     output.write(buffer, 0, got)
@@ -187,6 +213,7 @@ class ModelStore(
             return ImportResult.Refused(COPY_FAILED_WORDS)
         } finally {
             if (!finished) runCatching { part.delete() }
+            synchronized(writing) { writing.remove(part.absolutePath) }
             runCatching { input.close() }
         }
     }
@@ -222,8 +249,18 @@ class ModelStore(
         /** The folder's name inside the app's own external files directory. */
         const val FOLDER = "models"
 
-        /** Keep at least this much free after an import. */
-        const val MIN_FREE_BYTES: Long = 64L * 1024 * 1024
+        /**
+         * Keep at least this much free after an import or a download. Android
+         * starts clearing caches and warning about space at about 500 MB, so
+         * this stays well above it (64 MB until 2027-01-01).
+         */
+        const val MIN_FREE_BYTES: Long = 1024L * 1024 * 1024
+
+        /** The ending of a model that is still being copied. */
+        private const val PART = ".part"
+
+        /** The half files being written now, by any store in this app. */
+        private val writing = HashSet<String>()
 
         private const val COPY_BUFFER_BYTES = 1 shl 20
         private const val PROGRESS_MIN_STEP = 8L * 1024 * 1024
@@ -251,12 +288,16 @@ class ModelStore(
         fun notEnoughWords(needed: Long, available: Long): String =
             "There is not enough free space on this phone. That model needs about " +
                 "${DeviceTiers.bytesText(needed)}, and this phone has about " +
-                "${DeviceTiers.bytesText(available)} free."
+                "${DeviceTiers.bytesText(available)} free. $RESERVE_WORDS"
+
+        /** Why a model that seems to fit is still refused. */
+        val RESERVE_WORDS: String =
+            "Atlas leaves ${DeviceTiers.bytesText(MIN_FREE_BYTES)} free so the phone keeps working well."
 
         private fun outOfSpaceWords(copied: Long, available: Long): String =
             "The phone ran out of free space after ${DeviceTiers.bytesText(copied)}. " +
-                "It has about ${DeviceTiers.bytesText(available)} left, and Atlas keeps a " +
-                "little free on purpose. Nothing was kept."
+                "It has about ${DeviceTiers.bytesText(available)} left, and Atlas keeps " +
+                "some free on purpose. Nothing was kept."
 
         const val NOT_A_MODEL_WORDS =
             "That file is not a model Atlas can run. Pick a model file whose name ends in .gguf or .litertlm."

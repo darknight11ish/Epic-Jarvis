@@ -512,6 +512,21 @@ def t_a_stranger_is_refused_before_any_words_are_made():
     _off()
 
 
+def t_a_voice_check_that_accepts_any_voice_approves_nothing():
+    """Audit H-4 (2027-01-01): in broad mode `verify()` says yes to anyone."""
+    _on()
+    broad = _Verdict(True, "mode is broad: any voice is accepted")
+    broad.mode = "broad"
+    code, out, rec, _ = _answer("yes", verdict=broad)
+    check("'accept any voice' cannot approve a card",
+          code == 403 and out.get("decision") == "refused"
+          and out.get("card_state") == "unchanged", out)
+    check("... and the broad-mode sentence names the setting", "any voice" in out.get("say", ""), out)
+    check("... with no words made and nothing decided",
+          ("transcribe",) not in rec.calls
+          and not any(c[0] == "decide" for c in rec.calls), rec.calls)
+
+
 def t_no_enrolled_voice_print_means_no_spoken_yes():
     _on()
     # No print enrolled: verify() is the voice module's own refusal, and the

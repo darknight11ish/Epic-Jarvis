@@ -421,12 +421,14 @@ RULES = (
        "In my own project I never change the approval gate, the rules, the locked box, "
        "the cloud review, the instructions file, the test setup or the automatic checks "
        "on GitHub. A pull request that changes one is never merged by itself: you merge "
-       "it.",
+       "it. In fact only release notes, roadmap pages and pictures in the docs ever "
+       "merge by themselves there.",
        "So I cannot loosen my own rules.",
        "picked", "It came from the plan for Atlas fixing itself, 30 December 2026.", _CODE,
        ("backend/jarvis_self_improve.py", "def protected_file"),
        r"protected files?|safety files?|merge your own (?:rules|safety)",
-       changed=(("2026-12-30", "The list grew, and it now also stops merging by itself."),)),
+       changed=(("2026-12-30", "The list grew, and it now also stops merging by itself."),
+                ("2027-01-01", "Only a short list of harmless files merges by itself."))),
     _r("phone_limits", "limits", "The phone may do more than it used to",
        "The phone may browse the model list, edit the memory map and edit deep settings, "
        "with the same approval cards as the PC. Allowed does not always mean built yet. "

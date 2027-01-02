@@ -63,9 +63,34 @@ class PhoneCloudTest {
         assertEquals("files", CloudPrivacy.reason("summarise the PDF I saved"))
         assertEquals("an email address", CloudPrivacy.reason("write to bob@example.com"))
         assertEquals("a long number", CloudPrivacy.reason("is 4111 1111 1111 1111 valid"))
+        for (n in listOf("(555) 123-4567", "555.123.4567", "4111.1111.1111.1111", "123\u201145\u20116789")) {
+            assertEquals(n, "a long number", CloudPrivacy.reason("is $n right"))
+        }
+        assertNull(CloudPrivacy.reason("what happened on 12.05.2027"))
         assertEquals("your calendar", CloudPrivacy.reason("What's on my calendar tomorrow?"))
         assertNull(CloudPrivacy.reason("How long should I boil an egg?"))
         assertNull(CloudPrivacy.reason("What is the capital of Peru?"))
+    }
+
+    @Test
+    fun punctuationNeverHidesAPrivateWord() {
+        val words = listOf("my password", "my bank", "what is in my calendar", "write an e-mail", "I lost my one-time code")
+        val ends = listOf(".", "...", "-", "--", "'", "'.", ".'", "@", "?", "!", ",", ":", ";", ")", "\"", "\u2019", "\u201d", "\u2026", "\u2014", "/")
+        for (w in words) for (e in ends) {
+            assertTrue("$w$e", CloudPrivacy.reason("$w$e") != null)
+            assertTrue("$e$w", CloudPrivacy.reason("Look$e$w$e Thanks") != null)
+        }
+        for (q in listOf(
+            "'password' is what I forgot", "my bank's rules", "my bank\u2019s rules", "forgot my password.what now",
+            "my-password", "what is my phone. number", "log-in trouble", "an e\u2011mail to Sam", "my_password",
+        )) {
+            assertTrue(q, CloudPrivacy.reason(q) != null)
+        }
+        for (q in listOf("What is a good stir-fry?", "Why is the sky blue.", "How do I use node.js.", "It's a well-known song.")) {
+            assertNull(q, CloudPrivacy.reason(q))
+        }
+        // The one check before a send refuses it too, with every other rule met.
+        assertTrue(CloudPermit.check(CloudRoutes.GROQ, "I forgot my password.", open) is CloudPermit.Verdict.Refused)
     }
 
     @Test

@@ -253,7 +253,7 @@ class PhoneSyncTest {
     }
 
     @Test
-    fun anotherPcGetsMyDayAgainAndNothingThatWaitedForTheOldOne() {
+    fun anotherAddressGetsMyDayAgainAndHoldsTheRestForATap() {
         val l = list()
         l.bind("old.nord")
         l.offerMyDay(myDay(), at, zone)
@@ -261,11 +261,16 @@ class PhoneSyncTest {
         l.addChat("q", "a")
         l.bind("OLD.nord:4719/")
         assertEquals(1, l.state.value.items.size)
+        assertTrue(l.nextBatch().isNotEmpty())
         l.bind("new.nord")
-        assertTrue(l.state.value.items.isEmpty())
+        // Kept, not sent: it may be the same PC under another name, or not.
+        assertEquals(1, l.state.value.items.size)
+        assertTrue(l.nextBatch().isEmpty())
         assertTrue(l.state.value.rung.isEmpty())
         l.offerMyDay(myDay(), at, zone)
-        assertEquals(3, l.state.value.items.size)
+        assertEquals(3, l.nextBatch().size)
+        l.sendHeldHere()
+        assertEquals(4, l.nextBatch().size)
     }
 
     @Test

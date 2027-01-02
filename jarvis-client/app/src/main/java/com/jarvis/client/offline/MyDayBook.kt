@@ -1,5 +1,6 @@
 package com.jarvis.client.offline
 
+import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -7,20 +8,29 @@ import java.time.LocalTime
 /**
  * Where [MyDay]'s data is kept, and what each command does to it. [read] and
  * [write] are one private file; [changed] tells the app to set its alarms
- * again. Pure Kotlin.
+ * again. [setAside] moves a damaged file out of the way, given its text, and
+ * says whether that worked; until it has, nothing is written over it. Pure Kotlin.
  */
 class MyDayBook(
     private val read: () -> String?,
     private val write: (String) -> Unit,
     private val changed: () -> Unit = {},
+    private val setAside: (String) -> Boolean = { false },
 ) {
 
     @Synchronized
-    fun data(): MyDay.Data = MyDay.decode(read())
+    fun data(): MyDay.Data = load() ?: MyDay.Data()
+
+    /** What is kept, or null while a damaged file is still in its place. */
+    private fun load(): MyDay.Data? {
+        val text = read()
+        return MyDay.decodeOrNull(text) ?: if (setAside(text.orEmpty())) MyDay.Data() else null
+    }
 
     @Synchronized
     fun update(change: (MyDay.Data) -> MyDay.Data) {
-        write(MyDay.encode(change(data())))
+        val kept = load() ?: throw IOException("My day could not be read")
+        write(MyDay.encode(change(kept)))
         changed()
     }
 

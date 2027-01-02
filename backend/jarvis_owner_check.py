@@ -2087,6 +2087,56 @@ def _second_yes(request_id) -> bool:
         return False
 
 
+#: The gate keeps this much of a card (jarvis_gate.check); the rest is gone.
+GATE_DETAIL_KEEPS, GATE_PROMPT_KEEPS = 4000, 2000
+
+CUT_CARD = ("This card is too long to show whole, so it cannot be approved: part of what "
+            "you would be saying yes to is missing. Nothing was changed. Say no, then ask "
+            "for it in smaller parts (a quiz: fewer answers at a time).")
+
+
+def _strings_of(value) -> str:
+    if isinstance(value, dict):
+        value = list(value.values())
+    if isinstance(value, list):
+        return "\n".join(_strings_of(v) for v in value)
+    return "" if value is None else str(value)
+
+
+def card_was_cut(row) -> bool:
+    """True when the waiting card lost words on the way into the queue, so no
+    screen can show all of it.
+
+    The detail is JSON cut at a fixed length, so a cut one no longer parses.
+    A prompt at its limit only counts when its end is not in the detail too:
+    many cards carry the same full text in both."""
+    if not isinstance(row, dict):
+        return False
+    detail, prompt = row.get("detail"), str(row.get("prompt") or "")
+    if isinstance(detail, str) and len(detail) >= GATE_DETAIL_KEEPS:
+        try:
+            detail = json.loads(detail)
+        except ValueError:
+            return True
+    if isinstance(detail, str):
+        try:
+            detail = json.loads(detail)
+        except ValueError:
+            pass
+    # A tool card carries its whole words in detail["text"] (jarvis_agent
+    # refuses one that would not fit); its prompt is only the raw call.
+    if isinstance(detail, dict) and isinstance(detail.get("text"), str):
+        return False
+    if len(prompt) > GATE_PROMPT_KEEPS - 1:
+        if isinstance(detail, str):
+            try:
+                detail = json.loads(detail)
+            except ValueError:
+                pass
+        return prompt[-200:] not in _strings_of(detail)
+    return False
+
+
 def approve_check(body, *, peer, local=None, pending: Callable[[], list] = None,
                   own=None, device=None) -> Optional[tuple]:
     """What must happen before the owner's own /api/approve handler records
@@ -2130,6 +2180,9 @@ def approve_check(body, *, peer, local=None, pending: Callable[[], list] = None,
         return 503, {"ok": False, "error": QUEUE_UNREADABLE, "owner_check": "unreadable"}
     if row is None:
         return None
+    # A yes to words nobody was shown is no yes. Deny stays open.
+    if card_was_cut(row):
+        return 409, {"ok": False, "error": CUT_CARD, "owner_check": "too_long"}
     action = row.get("action")
     # The owner's own per-action policy (jarvis_approval_policy.py, 2026-11-05):
     # a second yes, and Windows Hello for an action that is not otherwise

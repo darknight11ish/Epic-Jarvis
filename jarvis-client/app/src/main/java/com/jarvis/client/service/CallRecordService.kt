@@ -136,6 +136,9 @@ class CallRecordService : Service() {
     /** Why the recorder stopped by itself, if it did - said in the notification and on the plate. */
     @Volatile private var stopWords: String? = null
 
+    /** Sound of this call that this phone could not write down, in bytes. */
+    @Volatile private var lostBytes = 0L
+
     /** Did the last recording stop because nothing was heard? */
     @Volatile private var quietStopped = false
 
@@ -377,6 +380,7 @@ class CallRecordService : Service() {
             return
         }
         session = sessionNow
+        lostBytes = 0L
         startedRealtime = SystemClock.elapsedRealtime()
         chunker.reset()
         state = CallRecordRules.next(
@@ -470,7 +474,8 @@ class CallRecordService : Service() {
     private fun write(bytes: ByteArray) {
         val s = session ?: return
         if (s.writeChunk(bytes) < 0) {
-            stopWords = "This phone would not save the recording."
+            lostBytes += bytes.size
+            stopWords = CallRecordRules.NOT_SAVED_TEXT
         }
     }
 
@@ -569,12 +574,16 @@ class CallRecordService : Service() {
         apply(event)
         publish()
         scope.launch {
+            // Read before sending: a recording the PC took is removed from this phone.
+            val kept = session?.bytes() ?: 0L
+            val lost = lostBytes
             val sent = drain(attempts = FINISH_ATTEMPTS, finish = true)
+            val words = CallRecordRules.ended(sent, lost, kept)
             if (sent) {
-                stopWords = why(CallRecordRules.SENT_TEXT)
+                stopWords = why(words)
                 apply(CallRecordRules.Event.SENT)
             } else {
-                stopWords = why(CallRecordRules.WAITING_TEXT)
+                stopWords = why(words)
                 apply(CallRecordRules.Event.UPLOAD_WAITING)
             }
             publish()

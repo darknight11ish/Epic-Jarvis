@@ -2272,6 +2272,39 @@ def _engine_reject(engine: str, request) -> Optional[str]:
         return "the headless browser is not available"
 
 
+def _pays(action: str, name) -> bool:
+    """A click on a control named like a payment ("Pay now", "Place order").
+    Decided here from the control's own name: whether the model remembered to
+    mark the step `final` never decides whether the payment card shows."""
+    if action != "click":
+        return False
+    try:
+        import jarvis_web_tasks as WT
+        return WT.surely_pays(name)
+    except ImportError:         # the module is missing: err towards asking
+        return bool(re.search(r"\b(?:pay|order|buy|purchase|checkout)\b", str(name or ""),
+                              re.IGNORECASE))
+
+
+#: Why a run stops at a paying click that never went to the payment card.
+PAY_NOT_SHOWN = ("this click pays, and you were not shown the payment card for it - "
+                 "nothing was clicked")
+
+
+#: The saved secret that is a password (jarvis_web_tasks.LOGIN_PASS, the only
+#: one a run can look up besides the user name).
+_PASSWORD_SECRET = "site_password"
+
+
+def _secret_outside_password_box(secret_names: list, element: dict) -> bool:
+    return _PASSWORD_SECRET in secret_names and not element.get("password")
+
+
+SECRET_NOT_PASSWORD_BOX = ("a saved password only goes into a password box - this is an "
+                           "ordinary box, where it would show on the screen and could be "
+                           "sent anywhere the page likes")
+
+
 def plan(goal: str, session: str, requests: list, *,
          allowed_domains: Optional[list] = None,
          read: Optional[Callable[[str], dict]] = None,
@@ -2470,7 +2503,12 @@ def plan(goal: str, session: str, requests: list, *,
                                         "<secret>site_password</secret>)"})
             continue
         if action == "type" and secret_names:
+            if _secret_outside_password_box(secret_names, e):
+                unmatched.append({**r, "value": "(withheld)",
+                                  "reason": SECRET_NOT_PASSWORD_BOX})
+                continue
             heavy = True
+        final = bool(final) or _pays(action, name) or _pays(action, e.get("name"))
         steps.append(Step(
             session=session, url=url, role=role, name=name, action=action,
             value=value, why=str(r.get("why", "")), heavy=heavy or bool(final),
@@ -3131,6 +3169,9 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
                                    f"was planned{extra} - stopping rather than guessing",
                                    i - 1)
 
+        if not step.final and _pays(step.action, step.name):
+            return stopped(f"step {i} ({label}): {PAY_NOT_SHOWN}", i - 1)
+
         if step.final:
             blocked = _review_final(step, i, label, current)
             if blocked is not None:
@@ -3141,6 +3182,9 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
         sends_password = (step.action == "click" and bool(password_typed)
                           and password_typed == (step.session, i - 1))
         names = _secret_names(step.value) if step.action == "type" else []
+        if names and _secret_outside_password_box(names, found[0]):
+            return stopped(f"step {i} ({label}): {SECRET_NOT_PASSWORD_BOX} - nothing was "
+                           "typed", i - 1)
         if names:
             if secrets is None:
                 return stopped(f"step {i} ({label}) types a saved secret, but no secret "

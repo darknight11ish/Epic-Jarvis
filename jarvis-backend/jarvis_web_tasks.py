@@ -1655,7 +1655,13 @@ _PAY_CLICK = _re.compile(
     r"\b(?:pay(?: now)?|place (?:my |your |the )?order|buy(?: it)? now|purchase|"
     r"complete (?:purchase|order|payment|checkout|booking and pay)|"
     r"confirm (?:and pay|purchase|payment|order)|submit (?:order|payment)|"
-    r"checkout|check out|pay \$?[\d.,]+)\b", _re.I)
+    r"checkout|check out|pay \$?[\d.,]+|order now|buy with|buy (?:tickets?|1-click)|"
+    r"start (?:my |your )?(?:free )?trial|donate|"
+    r"make (?:a )?payment|place (?:a |your )?bid|pay with|paypal|"
+    r"send (?:payment|money))\b|^\W*buy\W*$", _re.I)
+#: Words that often only move to another page ("Checkout", "Check out" on a hotel
+#: date, "Purchase history"). They do not force the payment card by themselves.
+_MAYBE_ONLY = _re.compile(r"(?<!complete )\bcheck[ -]?out\b|\bpurchases?\b(?=\W+\w)", _re.I)
 _TOTAL = _re.compile(
     r"(?:order total|grand total|total due|amount due|total to pay|you pay|total)"
     r"[^\d$£€¥\n]{0,30}((?:[$£€¥]|USD|CAD|EUR|GBP)\s?\d{1,3}(?:[,.]\d{3})*(?:[.,]\d{2})?"
@@ -1681,6 +1687,12 @@ def pay_on(cfg: Optional[dict] = None) -> bool:
 
 def is_payment_click(name) -> bool:
     return bool(_PAY_CLICK.search(str(name or "")))
+
+
+def surely_pays(name) -> bool:
+    """A name that pays for certain enough to force the payment card whatever
+    the model marked."""
+    return is_payment_click(_MAYBE_ONLY.sub(" ", str(name or "")))
 
 
 def find_total(text) -> str:

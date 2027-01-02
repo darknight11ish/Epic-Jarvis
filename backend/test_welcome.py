@@ -214,6 +214,8 @@ def fake_generate(base, model, prompt, **k):
 
 real_gen = B._generate
 B._generate = fake_generate
+# The owner's card before model-written code runs: test_batch1_coding_card.py.
+B._may_run_code = lambda model, gate=None: True
 got = B.run_one_suite("coding_real", "http://127.0.0.1:1", "m", 16384,
                       identity={"capabilities": ["completion"]})
 B._generate = real_gen

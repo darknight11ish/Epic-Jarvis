@@ -47,6 +47,10 @@ require_shipped("jarvis_bench.py")
 
 import jarvis_bench as B  # noqa: E402
 
+# These suites stand in for the run the owner approved: the card that asks before
+# model-written code runs is tested in test_batch1_coding_card.py.
+B._may_run_code = lambda model, gate=None: True
+
 FAILED, PASSED = [], []
 
 

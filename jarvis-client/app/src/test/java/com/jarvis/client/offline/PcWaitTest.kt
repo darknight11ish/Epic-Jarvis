@@ -139,4 +139,57 @@ class PcWaitTest {
         assertNull(PcWaitWords.holdLine(PcWaitList.Hold.NONE))
         assertTrue(PcWaitWords.holdLine(PcWaitList.Hold.UNSURE)!!.contains("not sent again"))
     }
+
+    @Test fun a_failed_send_keeps_the_only_message_and_holds_it() {
+        val store = MemStore()
+        val l = list(store)
+        l.add("call mum", Provenance.TYPED)
+        val out = l.takeNextAuto(true)!!
+        l.keepUnsent(out, PcWaitList.Hold.FAILED)
+        assertEquals(listOf("call mum"), l.state.value.items.map { it.text })
+        // The pause outlives a restart: nothing goes by itself.
+        val again = list(store)
+        assertEquals(PcWaitList.Hold.FAILED, again.state.value.hold)
+        assertNull(again.takeNextAuto(true))
+    }
+
+    @Test fun a_message_mid_send_when_the_app_dies_comes_back_held() {
+        val store = MemStore()
+        val l = list(store)
+        l.add("a", Provenance.TYPED)
+        l.takeNextAuto(true)!!
+        val again = list(store)
+        assertEquals(listOf("a"), again.state.value.items.map { it.text })
+        assertEquals(PcWaitList.Hold.UNSURE, again.state.value.hold)
+    }
+
+    @Test fun an_answered_message_is_gone_and_unpairing_mid_send_stays_cleared() {
+        val store = MemStore()
+        val l = list(store)
+        l.add("a", Provenance.TYPED)
+        l.sent(l.takeNextAuto(true)!!)
+        assertTrue(list(store).state.value.items.isEmpty())
+        l.add("b", Provenance.TYPED)
+        val b = l.takeNextAuto(true)!!
+        l.clear()
+        l.keepUnsent(b, PcWaitList.Hold.UNSURE)
+        assertTrue(l.state.value.items.isEmpty())
+    }
+
+    @Test fun another_address_never_gets_kept_words_by_itself() {
+        val store = MemStore()
+        val l = list(store)
+        l.bind("old.nord")
+        l.add("private", Provenance.TYPED)
+        l.bind("OLD.nord:4719/")
+        assertFalse(l.state.value.items[0].otherPc)
+        l.bind("new.nord")
+        l.add("fresh", Provenance.TYPED)
+        assertEquals("fresh", l.takeNextAuto(true)!!.text)
+        val again = list(store)
+        again.bind("new.nord")
+        val old = again.state.value.items.first { it.text == "private" }
+        assertTrue(old.otherPc)
+        assertEquals("private", again.takeById(old.id)!!.text)
+    }
 }

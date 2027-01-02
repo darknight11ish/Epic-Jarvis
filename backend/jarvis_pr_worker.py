@@ -275,6 +275,10 @@ CARD_TEXT = "\n".join([
     "ones whose checks failed by changing files on that pull request's own "
     "branch and pushing them. Both happen in your name with no card each time.",
     "",
+    "In Atlas's own repository it merges by itself only when a pull request "
+    "changes nothing but release notes, roadmap pages or pictures in the docs. "
+    "Every other one it leaves for you to merge.",
+    "",
     "It only touches pull requests you opened from a branch in your own "
     "repository, never one from someone else or from a fork. It runs a pull "
     "request's tests only inside Atlas's locked box. While Lockdown is on it "
@@ -1042,17 +1046,59 @@ def read_pr(repo: str, number, *, fetch: Callable, token: str) -> tuple:
 #   Acting: merge a ready one, try to fix a failing one
 # --------------------------------------------------------------------------
 
+#: THE ONLY FILES a pull request of Atlas's own project may change and still
+#: merge by itself (audit, 2027-01-01). A list of what is allowed, not of what
+#: is forbidden: a forbidden list missed the updater, the device keys and the
+#: release workflow's helpers. Release notes, the roadmap pages and pictures in
+#: the docs - nothing that runs, and nothing that says how to install or decide.
+HARMLESS_FILES = (
+    re.compile(r"changelog\.d/(?!README\.md$)[A-Za-z0-9._-]+\.md"),
+    re.compile(r"docs/roadmap/[A-Za-z0-9._-]+\.md"),
+    re.compile(r"docs/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9._-]+\.(?:png|jpe?g|gif|webp)"),
+)
+
+#: A file only Atlas's own code has, looked for so a renamed repository (or a
+#: copy under another name) is still held to the list above.
+OWN_MARKER = "jarvis-backend/jarvis_gate.py"
+
+
+def harmless_file(path: str) -> bool:
+    return any(p.fullmatch(str(path or "")) for p in HARMLESS_FILES)
+
+
+def _is_atlas(GH, repo: str, doc: dict, *, fetch: Callable) -> Optional[bool]:
+    """True: this is Atlas's own code. False: it is not. None: cannot tell."""
+    base = (((doc or {}).get("base") or {}).get("repo") or {}).get("full_name")
+    if GH.is_own_repo(repo) or GH.is_own_repo(base):
+        return True
+    try:
+        token = GH._token()
+        _doc, status, err = GH._read_full(
+            fetch, f"{GH._repo_path(repo)}/contents/{OWN_MARKER}",
+            GH._headers(token), token)
+    except Exception:                                    # noqa: BLE001
+        return None
+    if int(status or 0) == 404:
+        return False
+    return True if not err and int(status or 0) == 200 else None
+
+
 def protected_merge_refusal(repo: str, doc: dict, *, fetch: Callable) -> str:
     """Why this pull request of Atlas's own project never merges by itself, or "".
 
     THE OWNER'S RULE (2026-12-30): a change to the approval gate, the rules, the
     locked box, the cloud review, CLAUDE.md, the test setup or CI waits for the
-    owner. One list, `jarvis_self_improve.protected_file`. Every changed file is
-    read, both names of a rename; a list that cannot be read in full is a
-    refusal, never a pass."""
+    owner (`jarvis_self_improve.protected_file`). Since 2027-01-01 it is
+    narrower still: only `HARMLESS_FILES` may merge by itself. Every changed
+    file is read, both names of a rename; a list that cannot be read in full is
+    a refusal, never a pass."""
     GH = _gh()
-    if str(repo or "").casefold() != str(GH.OWN_REPO).casefold():
+    atlas = _is_atlas(GH, repo, doc, fetch=fetch)
+    if atlas is False:
         return ""
+    if atlas is None:
+        return ("Atlas could not check whether this project holds its own code, "
+                "so it does not merge it by itself.")
     unread = ("Atlas could not read every file it changes, so it does not merge "
               "it by itself.")
     try:
@@ -1073,6 +1119,13 @@ def protected_merge_refusal(repo: str, doc: dict, *, fetch: Callable) -> str:
                     if name and SI.protected_file(str(name)):
                         return (f"It changes {name}, which decides what Atlas may do or "
                                 "how changes are checked, so you merge it yourself.")
+                    if name and not harmless_file(str(name)):
+                        return (f"It changes {name}. Only release notes, roadmap pages "
+                                "and pictures in the docs merge by themselves in Atlas's "
+                                "own project, so you merge this one yourself.")
+                if str(one.get("status") or "") == "removed":
+                    return (f"It deletes {one.get('filename')}, so you merge it "
+                            "yourself.")
             if len(files) < 30:
                 return "" if seen else unread
         return unread

@@ -59,19 +59,22 @@ object MyDayWords {
      */
     fun isPlaceReminder(text: String?, now: LocalDateTime): Boolean {
         val said = text.orEmpty().trim().replace(Regex("\\s+"), " ")
-            .replace(POLITE, "").trimEnd('.', '!', ' ')
+            .replace(POLITE, "").trimEnd { it in END_MARKS }
         val body = REMIND.matchEntire(said)?.groupValues?.get(1)?.trim() ?: return false
         return PLACE.containsMatchIn(body) && readWhen(body, now).let {
             !it.unsure && it.date == null && it.time == null && it.inSeconds == null
         }
     }
 
+    /** What may end a sentence. "Tomorrow at 3pm?" must still mean 3 pm. */
+    private const val END_MARKS = " .!?;:,\u2026"
+
     private val POLITE = Regex("^(hey atlas[,!]? )?(please |can you |could you |would you )?", RegexOption.IGNORE_CASE)
 
     /** What [text] asks for, or null when it asks for nothing of this kind. */
     fun parse(text: String?, now: LocalDateTime): Command? {
         val said = text.orEmpty().trim().replace(Regex("\\s+"), " ")
-            .replace(POLITE, "").trimEnd('.', '!', ' ')
+            .replace(POLITE, "").trimEnd { it in END_MARKS }
         if (said.isEmpty()) return null
         return briefing(said) ?: queries(said, now) ?: lists(said) ?: cancel(said)
             ?: reminder(said, now) ?: event(said, now)
@@ -354,7 +357,7 @@ object MyDayWords {
         val today = now.toLocalDate()
 
         fun take(pattern: String, use: (MatchResult) -> Boolean) {
-            val m = Regex("(?<=\\s)(?:$pattern)(?=[\\s,])", RegexOption.IGNORE_CASE).find(rest) ?: return
+            val m = Regex("(?<=\\s)(?:$pattern)(?:[.?!;:\u2026]+(?=\\s))?(?=[\\s,])", RegexOption.IGNORE_CASE).find(rest) ?: return
             if (use(m)) rest = rest.removeRange(m.range)
         }
 
