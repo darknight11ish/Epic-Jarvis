@@ -27140,7 +27140,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 _jc_line = _JC.after_answer(
                     _newest_user_text(messages), "".join(model_words), steps,
                     () if watch.provenance else getattr(watch, "facts", ()),
-                    _conf_verdict)
+                    _conf_verdict, conversation_id=watch.conversation_id)
                 if _jc_line and _jc_line not in "".join(model_words):
                     tell_owner(_jc_line)
             except ClientGone:
@@ -27151,7 +27151,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             # Not rated: "how sure are you?" must not answer about an older one.
             try:
                 import jarvis_confidence as _JC
-                _JC.not_rated()
+                _JC.not_rated(watch.conversation_id)
             except Exception:                              # noqa: BLE001
                 pass
         finish = (last.finish if last else None) or ("stop" if last and last.ended else None)

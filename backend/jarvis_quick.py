@@ -55204,7 +55204,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "model_test":
         return _run_model_test(intent.f)
     if n == "confidence":
-        return _run_confidence(intent.f)
+        return _run_confidence(intent.f, conversation)
     if n == "bench_run":
         return _run_bench_run(intent.f)
     if n == "bench_suites":
@@ -59328,7 +59328,7 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
             if res.intent != "confidence":
                 try:                        # "how sure" must not rate an older answer
                     import jarvis_confidence
-                    jarvis_confidence.not_rated()
+                    jarvis_confidence.not_rated(body["conversation_id"])
                 except Exception:           # noqa: BLE001
                     pass
             _keep_in_history(body, res, now, private)
@@ -61291,11 +61291,12 @@ def _run_model_compare(f: Optional[dict] = None) -> Result:
     return Result(MC.chat_start(parts, busy=busy), "model_compare")
 
 
-def _run_confidence(f: Optional[dict] = None) -> Result:
+def _run_confidence(f: Optional[dict] = None,
+                    conversation: Optional[str] = None) -> Result:
     """"How sure are you?" and the owner's confidence settings (jarvis_confidence.py)."""
     try:
         import jarvis_confidence as C
-        say = C.handle(str((f or {}).get("low") or ""))
+        say = C.handle(str((f or {}).get("low") or ""), conversation)
     except Exception:                                   # noqa: BLE001 - older PC
         say = None
     return Result(say or "I could not read my confidence settings just now.",
