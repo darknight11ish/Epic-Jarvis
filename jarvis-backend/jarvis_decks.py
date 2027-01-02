@@ -528,7 +528,8 @@ def _check_rows(conn) -> list:
 
 
 def needs_key(path) -> bool:
-    """True when the study file holds anything sealed, or cannot be read."""
+    """True when the study file holds a deck, a card or a quiz result, or cannot
+    be read. Check rows alone need no key: there is nothing for it to open."""
     if not Path(path).is_file():
         return False
     import jarvis_chat_log as CL
@@ -536,11 +537,17 @@ def needs_key(path) -> bool:
     def ask(conn):
         rows = CL.store_rows(conn)
         rows.pop("meta", None)          # plain choices live there too
-        return any(rows.values()) or bool(_check_rows(conn))
+        return any(rows.values())
     try:
         return CL.read_store(path, ask)
     except Exception:                               # noqa: BLE001
         return True
+
+
+def restart_check(conn, key: str, blob: bytes) -> bool:
+    """A new check row when the study file holds nothing sealed (else False)."""
+    import jarvis_chat_log as CL
+    return CL.restart_check(conn, "meta", (), key, blob, [k for k, _w in _CHECK_ROWS])
 
 
 def verify_key_opens_db(path, key) -> bool:
@@ -656,10 +663,21 @@ class Decks:
     def _today(self) -> str:
         return _day(self._clock())
 
+    def _still_opens(self) -> bool:
+        """The key in hand is the file's: an emptied file may have been given a
+        new one since (`restart_check`), and mixing two keys loses cards."""
+        with closing(self._connect()) as c:
+            row = c.execute("SELECT v FROM meta WHERE k='check'").fetchone()
+        try:
+            return row is not None and _open(self._aead, row[0], "check").encode() == _CHECK
+        except Exception:
+            return False
+
     def _cipher(self):
         with self._lock:
-            if self._aead is not None:
+            if self._aead is not None and self._still_opens():
                 return self._aead
+            self._aead = None
             if not self._crypto:
                 raise DeckError("deck_unavailable",
                                 "The encryption package (cryptography) is not installed on "
@@ -688,6 +706,9 @@ class Decks:
                         ok = _open(aead, row[0], "check").encode() == _CHECK
                     except Exception:
                         ok = False
+                    if not ok:
+                        # Nothing sealed is left (or ever was): start again.
+                        ok = restart_check(c, "check", _seal(aead, _CHECK.decode(), "check"))
                     if not ok:
                         raise DeckError(
                             "deck_unavailable",

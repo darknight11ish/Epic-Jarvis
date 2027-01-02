@@ -99,10 +99,20 @@ class Record:
             c.execute(stmt)
         return c
 
+    def _still_opens(self) -> bool:
+        """The key in hand is the file's (jarvis_decks.Decks._still_opens)."""
+        with closing(self._connect()) as c:
+            row = c.execute("SELECT v FROM meta WHERE k=?", (_CHECK_KEY,)).fetchone()
+        try:
+            return row is not None and _open(self._aead, row[0], _CHECK_KEY).encode() == _CHECK
+        except Exception:
+            return False
+
     def _cipher(self):
         with self._lock:
-            if self._aead is not None:
+            if self._aead is not None and self._still_opens():
                 return self._aead
+            self._aead = None
             if AESGCM is None:
                 raise RecordError("record_unavailable",
                                   "The encryption package (cryptography) is not installed, "
@@ -129,6 +139,11 @@ class Record:
                         ok = _open(aead, row[0], _CHECK_KEY).encode() == _CHECK
                     except Exception:
                         ok = False
+                    if not ok:
+                        # Nothing sealed is left in the file: start again.
+                        import jarvis_decks
+                        ok = jarvis_decks.restart_check(
+                            c, _CHECK_KEY, _seal(aead, _CHECK.decode(), _CHECK_KEY))
                     if not ok:
                         raise RecordError("record_unavailable",
                                           "The key in Credential Manager does not open the study "

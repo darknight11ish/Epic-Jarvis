@@ -329,9 +329,15 @@ def _checked_key(key) -> bytes:
     return bytes(key)
 
 
+#: The tables that hold nothing sealed but the check row itself.
+_NOT_RECORDS = ("health_meta", "health_audit_log")
+
+
 def needs_key(path) -> bool:
-    """True when the medical file holds anything, or cannot be read. Refuses a
-    file from the unencrypted version in its own words."""
+    """True when the medical file holds a record, or cannot be read. Its check
+    row and its log of ids and counts are not records: an erased or never used
+    file needs no key. Refuses a file from the unencrypted version in its own
+    words."""
     path = Path(path)
     if not path.is_file():
         return False
@@ -339,7 +345,7 @@ def needs_key(path) -> bool:
 
     def ask(conn):
         _refuse_unencrypted_legacy(conn, path)
-        return any(CL.store_rows(conn).values())
+        return any(v for n, v in CL.store_rows(conn).items() if n not in _NOT_RECORDS)
     try:
         return CL.read_store(path, ask)
     except MedicalStoreUnavailable:
@@ -458,6 +464,11 @@ def _ensure_store(aead) -> Path:
                 ok = _open(aead, row[0], b"check") == _CHECK
             except Exception:                      # noqa: BLE001 - a wrong key
                 ok = False
+            if not ok:
+                # Nothing sealed is left (erased, or never used): start again.
+                import jarvis_chat_log as CL
+                ok = CL.restart_check(conn, "health_meta", _NOT_RECORDS, "check",
+                                      _seal(aead, _CHECK, b"check"))
             if not ok:
                 raise MedicalStoreUnavailable(
                     "The key in Windows Credential Manager does not open the medical "

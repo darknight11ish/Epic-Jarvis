@@ -4848,6 +4848,65 @@ def _make_deck_with(d) -> None:
                                 "passage": "Chlorophyll absorbs sunlight.", "kind": "recall"}])
 
 
+def t_an_emptied_store_whose_key_is_gone_starts_again():
+    """Check rows and the audit log are not records (2027-01-01): a store that
+    holds none of the owner's words needs no key, and gets a new one."""
+    import jarvis_decks as DK
+    import jarvis_medical_advocate as MED
+    import jarvis_study_record as SR
+    conf, _b = fresh_conf()
+    make_memory_db(conf)
+    sched = types.SimpleNamespace(jobs_of=lambda kind: [], act=lambda *a: None,
+                                  add_repeat=lambda *a, **k: None)
+    study, real = conf / "study.db", MED._latch_taint
+    MED._latch_taint = lambda: None
+    was, os.environ[MED.STORE_ENV] = (os.environ.get(MED.STORE_ENV),
+                                      str(conf / "medical" / "health.db"))
+    with _FakeCredentials() as cm:
+        try:
+            _make_medical(conf)
+            d = DK.Decks(study, scheduler=sched)
+            _make_deck_with(d)
+            rec = SR.Record(study, lambda: DK._default_provider(study))
+            rec.add("text", "Plants", 1, 2)
+            cm.items.clear()
+            check("a record and decks with no key are left out", len(B.key_trouble(
+                B.build_archive()[1])) == 2)
+            check("a check row is never restarted over real cards", DK.needs_key(study)
+                  and not _restarts(DK, study))
+            MED.erase_all()
+            with contextlib.closing(d._connect()) as c:
+                for t in ("decks", "cards", "results"):
+                    c.execute(f"DELETE FROM {t}")
+            check("erased: neither needs a key, though the old check rows are there",
+                  not MED.needs_key(MED.store_path()) and not DK.needs_key(study))
+            check("...so the backup leaves nothing out and holds nothing",
+                  B.key_trouble(B.build_archive()[1]) == [])
+            _make_medical(conf)
+            check("the medical record works again with a new key", MED.status()["total"] >= 1
+                  and MED.KEY_TARGET in cm.items)
+            rec2 = SR.Record(study, lambda: DK._default_provider(study))
+            rec2.add("text", "Plants", 1, 2)          # the quiz record gets there first
+            _make_deck_with(d)                        # ...and d still held the OLD key
+            new = DK.Decks(study, scheduler=sched)
+            check("decks and quiz record share the one new key", new.available()[0]
+                  and DK.verify_key_opens_db(study, DK._default_provider(study))
+                  and len(rec2.results()) == 1)
+            check("...and nothing is left out of the next backup",
+                  B.key_trouble(B.build_archive()[1]) == [])
+        finally:
+            MED._latch_taint = real
+            os.environ.pop(MED.STORE_ENV)
+            if was is not None:
+                os.environ[MED.STORE_ENV] = was
+
+
+def _restarts(DK, study) -> bool:
+    import sqlite3
+    with contextlib.closing(sqlite3.connect(study, isolation_level=None)) as c:
+        return DK.restart_check(c, "check", b"x")
+
+
 def t_a_backup_proves_the_deck_and_medical_keys():
     import jarvis_decks as DK
     import jarvis_medical_advocate as MED

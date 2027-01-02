@@ -582,6 +582,27 @@ def store_rows(conn) -> dict:
             is not None for n in names}
 
 
+def restart_check(conn, meta: str, others, key: str, blob: bytes, old=()) -> bool:
+    """Put a new check row in a sealed store that holds nothing any more, and
+    drop the old ones, which no key may open. False, with nothing changed, when
+    any table but `others` (and `meta` itself) holds a row. `conn` must not be
+    inside a transaction. The names are the caller's own constants."""
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        rows = store_rows(conn)
+        if any(v for n, v in rows.items() if n != meta and n not in others):
+            conn.execute("ROLLBACK")
+            return False
+        for k in (key, *old):
+            conn.execute(f"DELETE FROM {meta} WHERE k=?", (k,))
+        conn.execute(f"INSERT INTO {meta} (k, v) VALUES (?, ?)", (key, blob))
+        conn.execute("COMMIT")
+        return True
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+
+
 def store_key(target: str, needs_key: bool, what: str) -> bytes:
     """The key of another sealed store, MADE only when `needs_key` is False:
     nothing sealed is in the store yet. The chat history's own rule
