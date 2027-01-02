@@ -647,6 +647,16 @@ def download(candidate_row: dict, *, install: Optional[Callable] = None,
                 "reason": ("%r is not a model tag, so nothing was asked for"
                            % label)}
     download_ref = "hf.co/%s:%s" % (ref, label)
+    try:
+        # The model manager cannot look up this site's sizes, so the check for
+        # free space before the card is told the listing's own number.
+        import jarvis_download_retry
+        jarvis_download_retry.arm()
+        jarvis_download_retry.expect_size(
+            download_ref, int((available.get(label) or {}).get("bytes") or 0)
+            + int(candidate_row.get("mmproj_bytes") or 0))
+    except Exception:                                # noqa: BLE001 - older install
+        pass
     if install is None:
         try:
             import jarvis_models as MODELS

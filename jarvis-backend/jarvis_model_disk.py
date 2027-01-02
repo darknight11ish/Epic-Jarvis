@@ -189,10 +189,15 @@ def _user_env(name: str) -> str:
     return ""
 
 
+def store_path() -> Path:
+    """Where Ollama keeps (or will keep) its models, whether or not it exists yet."""
+    raw = os.environ.get("OLLAMA_MODELS", "").strip() or _user_env("OLLAMA_MODELS")
+    return Path(raw) if raw else Path.home() / ".ollama" / "models"
+
+
 def _real_store() -> Optional[Path]:
     """Ollama's model folder, or None when there is none to be found."""
-    raw = os.environ.get("OLLAMA_MODELS", "").strip() or _user_env("OLLAMA_MODELS")
-    path = Path(raw) if raw else Path.home() / ".ollama" / "models"
+    path = store_path()
     return path if path.is_dir() else None
 
 
