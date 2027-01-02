@@ -67,11 +67,12 @@ E. Safe to hand to someone: 0 of 3 pass
 - NOT TRIED: Stop everything, on the PC and the phone.
 - PARTLY: words about self-harm get a kind answer with help numbers. Passed on the phone; not on the PC.
 
+Decided 2027-01-02: Atlas's memory is not wiped when it leaves alpha. It carries over into beta.
+
 Not part of the bar: the many extra features (story mode, GitHub shortcuts, faces and so on). They can stay rough in a beta if they are labelled that way.
 
 ## Open decisions
 
-- The README says all of Atlas's memory is wiped when it leaves alpha. That clashes with "nothing gets lost". Drop the wipe, offer a backup first, or keep it?
 - Are lines B the right everyday things? Should voice and "Hey Atlas" be required for beta?
 - Who is the new person who tries the install, and on which PC?
 
