@@ -716,6 +716,11 @@ class ClientSettings(context: Context) : HostSource {
      */
     val security: StateFlow<Security> = _security.asStateFlow()
 
+    /** Reads them again after a backup restore added to the never-read app list. */
+    fun reloadSecurity() {
+        _security.value = SecurityRules.fromStored { prefs.getString(it, null) }
+    }
+
     fun setSecurity(value: Security) {
         prefs.edit { SecurityRules.toStored(value).forEach { (k, v) -> putString(k, v) } }
         _security.value = value

@@ -1966,7 +1966,9 @@ object JarvisRuntime {
         if (!com.jarvis.client.offline.PcWaitRules.surelyNotArrived(chat.problem.value?.kind)) return null
         if (!com.jarvis.client.offline.PcWaitRules.keeps(provenance, hasPicture, hasFile, hasShared)) return null
         if (incognito) return com.jarvis.client.offline.PcWaitWords.INCOGNITO
-        pcWait.bind(settings.host.value)
+        // `settings` here is the kept list's own switches, so name the runtime's.
+        // Mid-pairing the saved address may not stand, so it is not recorded.
+        if (!pairingNow) pcWait.bind(JarvisRuntime.settings.host.value)
         return when (pcWait.add(message, provenance)) {
             com.jarvis.client.offline.PcWaitList.Add.ADDED -> com.jarvis.client.offline.PcWaitWords.saved(settings.auto)
             com.jarvis.client.offline.PcWaitList.Add.FULL -> com.jarvis.client.offline.PcWaitWords.FULL
@@ -1984,7 +1986,7 @@ object JarvisRuntime {
     fun kickPcWait(id: Long? = null) {
         if (!::chat.isInitialized) return
         if (_link.value != LinkState.CONNECTED || _stale.value) return
-        if (chat.streaming.value || followUps.state.value.running) return
+        if (chat.streaming.value || followUps.state.value.running || pairingNow) return
         // A kept message never joins an Incognito chat.
         if (chat.temporary.value) {
             if (id != null) setNotice(com.jarvis.client.offline.PcWaitWords.INCOGNITO_WAIT)
@@ -2009,10 +2011,13 @@ object JarvisRuntime {
      */
     private suspend fun drainPcWait(firstId: Long?) {
         val app = appContext ?: return
-        pcWait.bind(settings.host.value)
         var pick = firstId
         while (true) {
             if (_link.value != LinkState.CONNECTED || _stale.value || chat.streaming.value || chat.temporary.value) return
+            // Never mid-pairing, and the address is looked at before every send:
+            // the owner may have changed PC while the last one was being answered.
+            if (pairingNow) return
+            pcWait.bind(settings.host.value)
             val item = (pick?.let { pcWait.takeById(it) } ?: pcWait.takeNextAuto(pcWaitSettings(app).auto)) ?: return
             pick = null
             var settled = false
@@ -15196,7 +15201,7 @@ object JarvisRuntime {
                 }
             }.getOrNull()
         } else {
-            pcWait.bind(settings.host.value)
+            if (!pairingNow) pcWait.bind(settings.host.value)
             when (pcWait.add(offer.question, offer.provenance)) {
                 com.jarvis.client.offline.PcWaitList.Add.ADDED ->
                     com.jarvis.client.offline.PcWaitWords.saved(pcWaitSettings(app).auto)

@@ -63,6 +63,10 @@ class PhoneCloudTest {
         assertEquals("files", CloudPrivacy.reason("summarise the PDF I saved"))
         assertEquals("an email address", CloudPrivacy.reason("write to bob@example.com"))
         assertEquals("a long number", CloudPrivacy.reason("is 4111 1111 1111 1111 valid"))
+        for (n in listOf("(555) 123-4567", "555.123.4567", "4111.1111.1111.1111", "123\u201145\u20116789")) {
+            assertEquals(n, "a long number", CloudPrivacy.reason("is $n right"))
+        }
+        assertNull(CloudPrivacy.reason("what happened on 12.05.2027"))
         assertEquals("your calendar", CloudPrivacy.reason("What's on my calendar tomorrow?"))
         assertNull(CloudPrivacy.reason("How long should I boil an egg?"))
         assertNull(CloudPrivacy.reason("What is the capital of Peru?"))

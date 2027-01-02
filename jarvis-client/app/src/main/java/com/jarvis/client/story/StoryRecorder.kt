@@ -212,7 +212,7 @@ class StoryRecorder(
             delete(id)
             return Stopped(null)
         }
-        return when (StoryFiles.ending(closed, ms, files.sound(id).length())) {
+        return when (StoryFiles.ending(closed && !watch.stalled, ms, files.sound(id).length())) {
             StoryFiles.Ending.KEPT -> {
                 save(now.person, finished = true, ms = ms)
                 Stopped(id)

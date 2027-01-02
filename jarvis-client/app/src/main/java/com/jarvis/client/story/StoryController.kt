@@ -732,7 +732,8 @@ class StoryController(
 
     /** The recording [id] has stopped (null: thrown away): settle its marks and start afresh. */
     private fun keepMarks(id: String?) {
-        endKeepOutWhileRecording()
+        // A private stretch still open is NOT ended here: the recorder has already
+        // reset its clock, so saveMarks writes it as lasting to the end.
         if (id != null) saveMarks(id)
         spots.clear()
         keptFrom = null

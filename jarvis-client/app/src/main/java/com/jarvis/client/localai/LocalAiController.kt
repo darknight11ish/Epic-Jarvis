@@ -1,5 +1,6 @@
 package com.jarvis.client.localai
 
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -755,7 +756,8 @@ class LocalAiController(
 
         when (result) {
             is GenerationResult.Done -> {
-                val memoryAfter = withContext(dispatcher) { memory.residentBytes() }
+                // NonCancellable: a cancel landing here would leave "generating" stuck on.
+                val memoryAfter = withContext(NonCancellable + dispatcher) { memory.residentBytes() }
                 val grew = if (load != null && load.memoryBefore > 0L && memoryAfter > 0L) {
                     (memoryAfter - load.memoryBefore).takeIf { it > 0L }
                 } else {
@@ -777,7 +779,7 @@ class LocalAiController(
                     memoryBytes = grew,
                     stoppedAtTimeLimit = result.stoppedAtTimeLimit || stopRequested.get(),
                 )
-                val saved = withContext(dispatcher) { history.add(entry) }
+                val saved = withContext(NonCancellable + dispatcher) { history.add(entry) }
                 _state.update {
                     it.copy(
                         engine = EngineState.READY,

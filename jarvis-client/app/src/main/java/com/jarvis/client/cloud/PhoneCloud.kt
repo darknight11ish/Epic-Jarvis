@@ -156,6 +156,8 @@ object CloudPrivacy {
 
     private val EMAIL_ADDRESS = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
     private val LONG_NUMBER = Regex("\\d[\\d -]{7,}\\d")
+    /** Nine or more digits with phone or card punctuation between them. */
+    private val SPLIT_NUMBER = Regex("\\d(?:[ .()/\u2010\u2011-]{0,2}\\d){8,}")
     private val NON_WORD = Regex("[^\\p{L}\\p{N}'@.-]+")
     private val MARKS = Regex("[^\\p{L}\\p{N}]+")
     private val ODD_HYPHENS = Regex("[\u2010\u2011]")
@@ -177,7 +179,7 @@ object CloudPrivacy {
         // before a send can never let such a message go.
         if (com.jarvis.client.offline.PhoneCrisis.crisis(question)) return "how you are feeling"
         if (EMAIL_ADDRESS.containsMatchIn(question)) return "an email address"
-        if (LONG_NUMBER.containsMatchIn(question)) return "a long number"
+        if (LONG_NUMBER.containsMatchIn(question) || SPLIT_NUMBER.containsMatchIn(question)) return "a long number"
         val said = spaced(question)
         for ((why, words) in TOPICS) {
             if (words.any { w -> said.any { it.contains(" $w ") } }) return why

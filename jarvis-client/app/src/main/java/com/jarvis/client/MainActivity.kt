@@ -989,6 +989,7 @@ class MainActivity : FragmentActivity() {
                 }
                 when (restored) {
                     is SettingsBackupStore.Restored.Done -> {
+                        JarvisRuntime.settings.reloadSecurity()
                         phoneBackupLine.value = restored.line
                         phoneBackupLineIsWarning.value = false
                     }
