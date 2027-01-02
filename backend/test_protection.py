@@ -218,6 +218,20 @@ def t_store():
     check("the copies are Atlas's own files, never a tool's",
           P.is_store_file(str(BAK)) and P.is_store_file(str(STORE) + ".damaged"))
     STORE.unlink()
+    check("deleted while its copy is there: the copy still protects",
+          P.state() == "copy")
+    for extra in (BAK, STORE.with_name(STORE.name + ".damaged")):
+        extra.unlink(missing_ok=True)
+    STORE.write_text("{not json", encoding="utf-8")
+    for call in (lambda: add("folder", str(BLOCK_DIR), "blocked"),
+                 lambda: P.remove_item("prot_x")):
+        try:
+            call()
+            said = ""
+        except P.Refused as exc:
+            said = str(exc)
+        check("no change is made on top of a damaged list with no copy", "damaged" in said, said)
+    STORE.unlink()
     check("a missing store is EMPTY and safe",
           P.items() == [] and P.path_refusal(str(OK_FILE)) == "")
     reset_store()

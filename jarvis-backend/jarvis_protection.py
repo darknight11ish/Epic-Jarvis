@@ -292,6 +292,14 @@ def _real(text: str) -> str:
         return str(text)
 
 
+def _on_another_computer(text: str) -> bool:
+    try:
+        import jarvis_documents
+        return bool(jarvis_documents.network_path_problem(text))
+    except Exception:                                       # noqa: BLE001
+        return text.replace("/", "\\").startswith("\\\\")
+
+
 def _path_forms(path) -> tuple:
     """The two forms a Windows path must ALWAYS be compared in (Gemini Q2 #1).
 
@@ -313,6 +321,9 @@ def _path_forms(path) -> tuple:
     if not text:
         return ("", "")
     text = text.replace("\x00", "")
+    if _on_another_computer(text):
+        # Compared by its text only: resolving it would connect out.
+        return (normal_path(text), normal_path(text))
     try:
         lexical = normal_path(os.path.abspath(text))
     except Exception:                                       # noqa: BLE001
@@ -485,7 +496,10 @@ def _read() -> tuple:
     try:
         path.stat()
     except FileNotFoundError:
-        return [], "missing"
+        # Gone while its copy or a damaged file is still there is damage too.
+        if not (_backup_path().exists()
+                or path.with_name(path.name + ".damaged").exists()):
+            return [], "missing"
     except OSError:
         pass
     got = _parse(path)
@@ -523,14 +537,15 @@ def save(new_items: list) -> None:
     """Write the list atomically, human-readable, beside the other settings."""
     path = store_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists() and _parse(path) is None:
-        # Never write over the only sign of what was protected.
-        os.replace(str(path), str(path.with_name(path.name + ".damaged")))
     payload = {"version": STORE_VERSION,
                "items": [dict(i) for i in new_items[:MAX_ITEMS]]}
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(payload, indent=1, sort_keys=False) + "\n",
                    encoding="utf-8")
+    if path.exists() and _parse(path) is None:
+        # Never write over the only sign of what was protected. Done after the
+        # new list is safely written.
+        os.replace(str(path), str(path.with_name(path.name + ".damaged")))
     os.replace(str(tmp), str(path))
     _keep_copy(path)
 
@@ -849,6 +864,9 @@ def validate_request(kind, target, mode, *, known_programs=None) -> tuple:
     if not text:
         return "", "Name the folder, file or program to protect."
     if k in ("folder", "file"):
+        if _on_another_computer(text):
+            return "", ("That is an address on another computer. Atlas never opens one, "
+                        "so there is nothing there to protect it from.")
         if not os.path.isabs(text):
             return "", "Give the whole path, starting with the drive, like C:\\Users\\you\\Documents."
         real = _real(text)
@@ -907,12 +925,20 @@ def _duplicate(kind: str, target: str) -> dict:
     return {}
 
 
+def _refuse_change_while_damaged() -> None:
+    """With no good copy, saving would replace everything that was protected
+    with whatever is being added."""
+    if state() == "damaged":
+        raise Refused(DAMAGED.format(what="change it"))
+
+
 def add_item(kind, target, mode, *, known_programs=None, added_by="owner") -> dict:
     """Store one entry. Raises `Refused`/`Duplicate` before anything changes."""
     norm, why = validate_request(kind, target, mode, known_programs=known_programs)
     if why:
         raise Refused(why)
     k, m = _kind_mode(kind, mode)
+    _refuse_change_while_damaged()
     with _lock:
         current = items()
         other = _duplicate(k, norm)
@@ -938,6 +964,7 @@ def _duplicate_sentence(item: dict) -> str:
 def remove_item(item_id) -> dict:
     """Remove one entry. Returns the removed entry, or {} when the id is not
     in the list. The caller is responsible for the approval card."""
+    _refuse_change_while_damaged()
     item = find_item(item_id)
     if not item:
         return {}

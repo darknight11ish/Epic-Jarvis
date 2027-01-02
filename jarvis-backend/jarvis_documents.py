@@ -1028,7 +1028,8 @@ def network_path_problem(path) -> str:
             return NETWORK_PATH
         text = rest.lstrip("/")
     forms = [text, os.path.expanduser(text), os.path.expandvars(text)]
-    if any(f.replace("/", "\\").startswith("\\\\") for f in forms):
+    forms = [f.replace("/", "\\") for f in forms]
+    if any(f.startswith(("\\\\", "\\??\\")) for f in forms):
         return NETWORK_PATH
     return ""
 

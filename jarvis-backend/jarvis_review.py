@@ -288,6 +288,8 @@ _CHILD_SET = {
     "PYTHONIOENCODING": "utf-8",
     "GIT_TERMINAL_PROMPT": "0",       # never ask for a password; fail instead
     "GIT_OPTIONAL_LOCKS": "0",        # never refresh the index while reading
+    "GIT_NO_LAZY_FETCH": "1",         # never fetch a missing object
+    "GIT_ALLOW_PROTOCOL": "none",     # and no transport at all if it tries
     "GIT_PAGER": "cat",
     "GIT_CONFIG_NOSYSTEM": "1",
 }
@@ -405,7 +407,9 @@ def _network_path(path) -> str:
 #: at it. The others (`core.fsmonitor`, hooks, external diff programs) are
 #: switched off on every call below; a filter cannot be, so such a folder is
 #: refused.
-_RUNS_ON_LOOK = re.compile(r"^filter\..*\.(?:clean|smudge|process)$", re.I)
+_RUNS_ON_LOOK = re.compile(r"^(?:filter\..*\.(?:clean|smudge|process)"
+                           r"|extensions\.partialclone|remote\..*\.(?:promisor|uploadpack))$",
+                           re.I)
 
 
 def _config_that_runs(root: str, run: Callable) -> str:
@@ -841,7 +845,8 @@ def _resolve_root(args: dict, run: Callable) -> tuple:
     if not root:
         return "", (f"That folder is not inside a git repository, so there is no "
                     f"branch to review: {Path(where).resolve()}")
-    why = _config_that_runs(root, run)
+    # git's answer can point somewhere else (core.worktree): the same refusals.
+    why = _refused_path(root) or _config_that_runs(root, run)
     if why:
         return "", why
     return root, ""

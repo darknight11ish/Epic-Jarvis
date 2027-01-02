@@ -508,10 +508,9 @@ def _file_read_more(first: int, last: int, total, known: bool,
             f"every line, so ask for the next range with start_line={nxt}.")
 
 
-#: The argument names that hold a file or folder across the tools. Not
-#: "target": for protect_from_jarvis a network share is a fine thing to block.
+#: The argument names that hold a file or folder across the tools.
 _PATH_ARGS = ("path", "paths", "file", "files", "folder", "where", "worktree", "project",
-              "source", "video", "attachments")
+              "source", "video", "attachments", "target", "arguments")
 
 
 def _network_path_in(args) -> str:
@@ -529,7 +528,9 @@ def _network_path_in(args) -> str:
     for key, value in args.items():
         if key not in _PATH_ARGS:
             continue
-        for item in value if isinstance(value, list) else [value]:
+        items = (value.values() if isinstance(value, dict)
+                 else value if isinstance(value, list) else [value])
+        for item in items:
             if isinstance(item, dict):
                 item = item.get("path") or item.get("file") or ""
             why = problem(item) if isinstance(item, str) else ""
@@ -1216,12 +1217,12 @@ def _has_final_request(args) -> bool:
     whether or not the model did, so the same rules apply to it."""
     reqs = args.get("requests") if isinstance(args, dict) else None
     try:
-        from jarvis_web_tasks import is_payment_click
+        from jarvis_web_tasks import surely_pays
     except ImportError:
-        def is_payment_click(_name):
+        def surely_pays(_name):
             return False
     return any(isinstance(r, dict) and (r.get("final") or (
-        str(r.get("action") or "").strip() == "click" and is_payment_click(r.get("name"))))
+        str(r.get("action") or "").strip() == "click" and surely_pays(r.get("name"))))
         for r in (reqs or []))
 
 

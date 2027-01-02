@@ -124,6 +124,21 @@ def t_what_atlas_browser_refuses_is_refused_in_yours():
     check("the same words in Notepad are just words", len(p.steps) == 1)
 
 
+def t_more_paying_words_and_fewer_false_ones():
+    from jarvis_web_tasks import surely_pays
+    for name in ("Order now", "Buy", "Buy with 1-Click",
+                 "Start free trial", "Donate $25", "Make payment", "Place bid", "PayPal",
+                 "Complete purchase", "Complete checkout", "Purchase"):
+        check(f"pays: {name}", surely_pays(name))
+    for name in ("Checkout", "Proceed to checkout", "Check out", "Purchase history",
+                 "Purchase orders", "Continue", "Subscribe", "Book now", "Confirm booking"):
+        check(f"does not force the card: {name}", not surely_pays(name))
+    p = U.plan("go", "Cart - Google Chrome", [{"automation_id": "btn-pay", "action": "click"}],
+               read=lambda w: [{"name": "", "automation_id": "btn-pay",
+                                "control_type": "Button", "enabled": True}])
+    check("a nameless pay button is known by its id", not p.steps, p.unmatched)
+
+
 def main():
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):

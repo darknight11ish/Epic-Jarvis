@@ -96,7 +96,40 @@ def t_other_computers_are_refused_by_their_text_alone():
     check("every path argument of a tool call is looked at",
           A._network_path_in({"paths": ["a", "//host/x"]})
           and A._network_path_in({"path": "\\\\h\\s"})
-          and not A._network_path_in({"content": "//a code comment", "target": "//x"}))
+          and not A._network_path_in({"content": "//a code comment", "url": "//x"}))
+
+
+def t_more_ways_to_another_computer():
+    check("the \\??\\ form", D.network_path_problem("\\??\\UNC\\h\\s"))
+    check("a tool's target and arguments",
+          A._network_path_in({"target": "//h/x"})
+          and A._network_path_in({"arguments": {"path": "//h/x"}}))
+    import jarvis_protection as P
+    seen, real = [], os.path.realpath
+    os.path.realpath = lambda p, *a, **k: seen.append(p) or real(p, *a, **k)
+    try:
+        P.status_for("//evil.example.test/share")
+        why = P.validate_request("folder", "//evil.example.test/share", "blocked")[1]
+    finally:
+        os.path.realpath = real
+    check("the protection list never resolves one",
+          "another computer" in why and not any("evil" in str(s) for s in seen), (why, seen))
+
+
+def t_a_project_cannot_point_git_elsewhere():
+    with tempfile.TemporaryDirectory() as tmp:
+        box = Path(tmp) / "theirs"
+        box.mkdir()
+        repo(box, Path(tmp) / "unused")
+        (Path(tmp) / ".ssh").mkdir()
+        git(box, "config", "core.worktree", str(Path(tmp) / ".ssh"))
+        out = R.record_check({"path": str(box), "base": "main"})
+        check("core.worktree into a key folder is refused", not out.get("ok"), out)
+        git(box, "config", "--unset", "core.worktree")
+        git(box, "config", "extensions.partialclone", "origin")
+        out = R.review({"path": str(box), "base": "main"}) if hasattr(R, "review") else \
+            R.record_check({"path": str(box), "base": "main"})
+        check("a project that would fetch is refused", not out.get("ok"), out)
 
 
 def main():

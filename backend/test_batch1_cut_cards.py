@@ -70,6 +70,13 @@ def t_a_spoken_yes_is_refused_too():
         H._gate = real
 
 
+def t_an_ordinary_long_email_card_is_not_cut():
+    body = "Dear Sam,\n" + 'a "quoted" line\n' * 150          # about 2,400 characters
+    card = row({"text": body}, json.dumps({"body": body}))
+    check("a tool card with its whole text is approvable", not OC.card_was_cut(card))
+    check("a complete prompt of 1,999 is whole", not OC.card_was_cut(row({"a": 1}, "x" * 1999)))
+
+
 def main():
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):

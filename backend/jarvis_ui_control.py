@@ -1768,15 +1768,17 @@ PAY_CLICK_REFUSAL = ("this button pays, and Atlas does not press pay buttons in 
 
 _BROWSER_TITLE = re.compile(
     r"[-\u2014\u2013]\s*(?:google chrome|microsoft\u200b? edge|mozilla firefox|brave|opera|"
-    r"vivaldi|chromium)\s*(?:\([^)]*\))?\s*$", re.I)
+    r"vivaldi|chromium|arc|librewolf|waterfox|mozilla firefox private browsing)"
+    r"\s*(?:\([^)]*\))?\s*$", re.I)
 
 
-def _pay_click_refusal(action: str, name) -> str:
+def _pay_click_refusal(action: str, name, automation_id="") -> str:
     if action != "click":
         return ""
     try:
         import jarvis_web_tasks as WT
-        pays = WT.is_payment_click(name)
+        pays = WT.surely_pays(name) or WT.surely_pays(
+            re.sub(r"[_\-]+|(?<=[a-z])(?=[A-Z])", " ", str(automation_id or "")))
     except ImportError:
         pays = bool(re.search(r"\b(?:pay|order|buy|purchase|checkout)\b", str(name or ""),
                               re.I))
@@ -1858,7 +1860,7 @@ def plan(goal: str, window: str, requests: list,
             unmatched.append({**r, "reason": "not found" if not found
                                else "found but disabled"})
             continue
-        refused = _pay_click_refusal(action, found.get("name"))
+        refused = _pay_click_refusal(action, found.get("name"), found.get("automation_id"))
         if refused:
             unmatched.append({**r, "code": "pay_click", "reason": refused})
             continue
@@ -2076,7 +2078,7 @@ def run(p: Plan, *, read: Optional[Callable[[str], list]] = None,
         # `jarvis_events.set_activity("working", text)`, which is sticky -
         # so a pause left the Brain window saying "Step 4/6: click Send"
         # about a step that never ran, and went on saying it.
-        paying = _pay_click_refusal(step.action, step.control)
+        paying = _pay_click_refusal(step.action, step.control, step.automation_id)
         if paying:
             _audit_step(log, step, "refused")
             _audit_run(log, p.window, "refused")

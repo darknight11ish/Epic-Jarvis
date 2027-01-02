@@ -2118,7 +2118,16 @@ def card_was_cut(row) -> bool:
             detail = json.loads(detail)
         except ValueError:
             return True
-    if len(prompt) >= GATE_PROMPT_KEEPS:
+    if isinstance(detail, str):
+        try:
+            detail = json.loads(detail)
+        except ValueError:
+            pass
+    # A tool card carries its whole words in detail["text"] (jarvis_agent
+    # refuses one that would not fit); its prompt is only the raw call.
+    if isinstance(detail, dict) and isinstance(detail.get("text"), str):
+        return False
+    if len(prompt) > GATE_PROMPT_KEEPS - 1:
         if isinstance(detail, str):
             try:
                 detail = json.loads(detail)

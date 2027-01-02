@@ -2280,7 +2280,7 @@ def _pays(action: str, name) -> bool:
         return False
     try:
         import jarvis_web_tasks as WT
-        return WT.is_payment_click(name)
+        return WT.surely_pays(name)
     except ImportError:         # the module is missing: err towards asking
         return bool(re.search(r"\b(?:pay|order|buy|purchase|checkout)\b", str(name or ""),
                               re.IGNORECASE))
