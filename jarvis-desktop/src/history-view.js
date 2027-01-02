@@ -440,9 +440,16 @@ export function deleteAndForgetQuestion(c, facts) {
 
 /** Delete now raises the PC's own approval card (2026-12-08): the chat stays
  *  until a person approves it, so nothing is said to be deleted yet. */
-export function deleteWaitingWords() {
+export function deleteWaitingWords(facts = 0) {
+  if (facts) {
+    return "Waiting for your OK on the approval card. The chat stays until you approve it. "
+      + `The ${facts === 1 ? "fact" : `${facts} facts`} you ticked will be forgotten with it, and not before.`;
+  }
   return "Waiting for your OK on the approval card. The chat stays until you approve it, and no facts were forgotten yet.";
 }
+
+/** The card was denied, ran out, or could not be used. */
+export const DELETE_NOT_DONE = "That conversation was not deleted, and no facts were forgotten.";
 
 /** What happened, in one sentence. */
 export function deleteDoneWords({ gone = false, forgot = 0, failed = 0 } = {}) {

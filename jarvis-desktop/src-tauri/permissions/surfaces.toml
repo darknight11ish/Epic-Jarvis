@@ -526,6 +526,9 @@ permissions = [
   # Is "Hide memory lists and chat history" on? Yes or no; the bar hides its
   # thread of earlier answers with it (the second chat audit, 2026-09-28).
   "allow-chat-thread-hidden",
+  # Was the chat this bar is in deleted? Yes or no, asked before it is carried
+  # on, so a deleted chat's words are not sent again (2027-01-02).
+  "allow-chat-delete-state",
   # The prompt coach's "Coach this" (docs/PROMPT-COACH-DESIGN.md, the owner's
   # request of 2026-10-08; src/prompt-coach-panel.js; src-tauri/src/
   # prompt_coach.rs's `coach_prompt`): ONE critique of the words in the box,
@@ -1582,6 +1585,7 @@ permissions = [
   "allow-brain-history-tag-suggest",
   "allow-brain-history-fork", "allow-brain-branch", "allow-brain-merge-back", "allow-brain-unmerge-back",
   "allow-brain-history-delete",
+  "allow-chat-delete-state",
   "allow-brain-history-archive",
   "allow-brain-history-settings",
   "allow-brain-continue-chat",

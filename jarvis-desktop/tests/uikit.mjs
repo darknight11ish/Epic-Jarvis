@@ -3703,6 +3703,12 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             return JSON.parse(JSON.stringify({ conversation_id: args.conversationId, facts,
                                                count: facts.length, more: false }));
           }
+          // Was ONE chat deleted? (chat_delete_state; GET /api/conversations/clear?id=)
+          case "chat_delete_state": {
+            const gone = window.__history.deleted.includes(args.id)
+              && !window.__history.conversations.some((c) => c.id === args.id);
+            return { ok: true, id: args.id, deleted: gone, waiting: false, forgot: 0, not_forgot: 0 };
+          }
           case "brain_history_delete": {
             const h = window.__history;
             h.deleted.push(args.id);

@@ -18879,13 +18879,17 @@ model can call reaches it.
 3. **The usual "are you sure?"** - naming the facts to be forgotten (the
    desktop lists their words; the phone's confirm line is under the
    ticked list itself).
-4. The chat is deleted (`POST /api/history/delete`, one conversation), then
-   **each ticked fact is forgotten through the ordinary Forget**,
-   `POST /api/memory/forget`, **one fact per call** - held on a stale link,
-   as every Forget is. There is no list form of Forget, and no new write
-   route. What happened is said in one line: "Deleted from this PC. Forgot 1
-   fact." - and a fact that could not be forgotten is named as such, to
-   Forget by hand.
+4. **The desktop sends the ticked ids WITH the delete** (since 2027-01-02):
+   `POST /api/conversations/clear {"id", "forget": [ids]}` (184.6). The PC
+   names those facts on its ONE approval card and, after that yes, deletes the
+   chat and forgets each one exactly as Forget does. Nothing is forgotten
+   before the yes, or when it is denied, and closing the window changes
+   nothing. What happened is said in one line: "Deleted from this PC. Forgot 1
+   fact." (Between 2026-12-08, when the delete got its card, and this change,
+   the desktop never forgot a ticked fact.) **The phone** still only says that
+   the ticked facts were not forgotten and where to forget them. A chat that
+   was already gone raises no card: then each ticked fact is forgotten through
+   the ordinary `POST /api/memory/forget`, one fact per call.
 
 **Why none ticked.** Deleting a chat and forgetting what it taught are two
 decisions. Ticking every fact to start with would turn one tap on Delete
@@ -38770,7 +38774,7 @@ and a caller that fails one gets the ordinary 403/401.
 | `/api/self/version` | GET | the `version` block alone (184.7): `app_version`, `app_version_source`, `api_version`, `server`, **`pid`**, `started_at`, `deploy` and the `_jarvis-state.json` **`manifest`** summary (`recorded`, `written`, `files_recorded`, `files_verified`, `resealed`). Cheap on purpose - it reads no big module and is cached for 60 s | none - read only |
 | `/api/conversations` | GET | the SAME body `GET /api/history` answers, including `limit`/`before`/`kind`/`tag`/`archived`, and the same App-lock withholding. It is an adapter onto `jarvis_chat_log`'s own handler, not a second list. The desktop HUD's copy is redacted like `/api/history` while the private lists are hidden: every row and unknown field goes, `hidden: true`, `hidden_count` and only the safe counts/status stay, and a body that is not JSON or has no `conversations` array becomes `{"available": false, "hidden": true}` (audit finding H-3, 2026-12-31; §18.11) | none - read only |
 | `/api/conversations/<id>` | GET | the SAME body `GET /api/history/conversation?id=` answers, with the same `400`/`404`/`423`/`503` | none - read only |
-| `/api/conversations/clear` | POST | **202** `{"ok", "waiting": true, "id", "title", "messages", "action": "conversation_clear", "message"}` and ONE approval card; phase two deletes that one id only after a person approves (184.6) | **ONE** `conversation_clear` card (tier `ask`) |
+| `/api/conversations/clear` | POST | **202** `{"ok", "waiting": true, "id", "title", "messages", "action": "conversation_clear", "message"}` and ONE approval card; phase two deletes that one id (and forgets the facts ticked beside it) only after a person approves. A GET with `?id=` says whether that chat was deleted (184.6) | **ONE** `conversation_clear` card (tier `ask`) |
 | `/api/self/refresh` | POST | re-reads the inventory NOW and answers `{ok, schema, client, counts, changed, said}` (184.9); a GET is `405 {"error": "use POST to refresh the self portrait"}` | none - it re-reads, it changes nothing |
 
 **The storage self-scan's own routes** are served by the same plugin when
@@ -39034,7 +39038,8 @@ recorded in `docs/ARCHITECTURE.md` section 8.
 `POST /api/conversations/clear {"id": "<one conversation id>"}` is **two
 phases** (the module's `clear_request`):
 
-1. **Phase one, the request.** The body must be exactly `{"id"}` - anything else
+1. **Phase one, the request.** The body must be exactly `{"id"}`, or
+   `{"id", "forget": [fact ids]}` (below) - anything else
    is a `400` saying there is no bulk clear. The route reads that one
    conversation through `jarvis_chat_log`'s own handler (so a locked PC answers
    `423` and an unknown id `404`, exactly as the list does), builds the card's
@@ -39049,7 +39054,28 @@ phases** (the module's `clear_request`):
    says so. Denial, a timeout, a refused gate or a failed read deletes nothing.
    The delete is `jarvis_chat_log.delete` - the one delete the History routes
    already use - and it **never touches the memory store**: the facts Atlas
-   learned from that chat survive (proven by `backend/test_self_portrait.py`).
+   learned from that chat survive (proven by `backend/test_self_portrait.py`),
+   except the ones ticked beside the delete:
+
+**`forget` (2027-01-02, section 79).** Ids of facts THIS chat taught, each once,
+at most 50; a bad list is `400`, and an id that is not (or is no longer) one of
+that chat's facts is `409` with no card. The card names them (the first eight by
+their words) and says forgetting stays even if the chat is brought back. After
+the same yes, and only once the chat is really gone, each is forgotten exactly
+as `/api/memory/forget` does it. One changed while the card waited is left alone
+and counted. The `202` then also carries `"forget": <how many>`.
+
+**`GET /api/conversations/clear?id=<one id>`** answers `{"ok", "id", "deleted",
+"waiting", "forgot", "not_forgot"}`: was this chat deleted, is its card still
+waiting, and how many facts went with it. No title and no words, so it answers
+while the lists are hidden. Desktop windows ask it before they carry a chat on.
+
+**A deleted chat stays deleted.** The PC remembers the id (only the id, 90 days)
+and keeps nothing more under it, so a window or a phone that still has the chat
+open, or an answer that was still running, cannot bring it back in History.
+Bringing the chat back from Recently deleted makes it an ordinary chat again.
+An app that sends no chat id is not affected, and neither is "Forget a time
+frame", whose own Undo joins old and new messages.
 
 The card's words are fixed (`clear_card_text`)
 and consequence-first: the conversation's title and message count as the PC has
@@ -39066,8 +39092,9 @@ message count, `conversations.clear.done`), never a title or a word.
 keeps its old shape - one conversation, the app's own confirm, no server card -
 and nothing here adds a bulk route, a cardless route, or a memory-clear route.
 Forgetting memory keeps its existing doors: `/api/memory/erase` (one fact),
-`/api/memory/forget`, and "Forget a time frame" with its own ONE card, preview
-and 10-minute Undo (section 64/79). A cleared chat and a forgotten fact are two
+`/api/memory/forget`, "Forget a time frame" with its own ONE card, preview
+and 10-minute Undo (section 64/79), and the facts ticked beside a delete
+(above). A cleared chat and a forgotten fact are two
 decisions; the History screen's own "delete the facts it taught" flow still
 starts with none ticked (section 79).
 

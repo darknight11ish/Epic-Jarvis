@@ -474,6 +474,51 @@ export function tellChatsGone(ids, storage = globalThis.localStorage) {
   }
 }
 
+/**
+ * What the PC says about ONE chat's delete (`chat_delete_state`, or
+ * `GET /api/conversations/clear?id=`). `known` is false for an older PC or an
+ * answer that cannot be read: then nothing is claimed either way.
+ */
+export function readDeleteState(v) {
+  const o = v && typeof v === "object" ? v : {};
+  const known = typeof o.deleted === "boolean";
+  const count = (n) => (Number.isInteger(n) && n > 0 ? n : 0);
+  return {
+    known,
+    deleted: known && o.deleted,
+    waiting: known && o.waiting === true,
+    forgot: count(o.forgot),
+    failed: count(o.not_forgot),
+  };
+}
+
+export const DELETE_ASK_MS = 3000;
+/** A card stops waiting after 15 minutes; a little more than that. */
+export const DELETE_ASK_MOST = 320;
+
+/**
+ * Ask until the approval card of one delete is settled. Resolves to the PC's
+ * answer - `deleted` true, or false when the card was denied or ran out - or
+ * to null when the PC cannot say. A read that fails is only asked again: "the
+ * PC did not answer" is never "deleted", and never "not deleted".
+ */
+export async function watchDelete(read, {
+  wait = () => new Promise((done) => setTimeout(done, DELETE_ASK_MS)), most = DELETE_ASK_MOST,
+} = {}) {
+  for (let i = 0; i < most; i += 1) {
+    await wait();
+    let got;
+    try {
+      got = readDeleteState(await read());
+    } catch {
+      continue;
+    }
+    if (!got.known) return null;
+    if (!got.waiting) return got;
+  }
+  return null;
+}
+
 /** The ids the Brain left, once, while fresh (a minute). */
 export function takeChatsGone(storage = globalThis.localStorage, freshMs = 60_000) {
   try {

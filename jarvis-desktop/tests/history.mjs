@@ -786,7 +786,8 @@ await check("there is no delete-all anywhere: not on the page, not in Rust", asy
   await page.close();
   assert.ok(!labels.some((l) => /all|everything|clear/i.test(l)), `a bulk control: ${labels}`);
   const rust = read("src-tauri/src/brain/history.rs");
-  assert.match(rust, /pub async fn brain_history_delete\(\s*app: AppHandle,\s*id: String,?\s*\)/);
+  // ONE chat's id, and the ids of facts ticked beside it (2027-01-02).
+  assert.match(rust, /pub async fn brain_history_delete\(\s*app: AppHandle,\s*id: String,\s*forget: Option<Vec<i64>>,?\s*\)/);
   assert.doesNotMatch(rust, /Vec<String>/, "a list of ids reaches a history command");
 });
 

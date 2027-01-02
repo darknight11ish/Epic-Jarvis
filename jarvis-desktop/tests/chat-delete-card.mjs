@@ -27,7 +27,9 @@ check("the Brain keeps the row and forgets nothing while the card waits", () => 
   const at = BRAIN.indexOf("out.waiting === true");
   assert.ok(at > 0, "the Brain does not read `waiting`");
   const branch = BRAIN.slice(at, BRAIN.indexOf("let forgot = 0;", at));
-  assert.match(branch, /deleteWaitingWords\(\)/);
+  assert.match(branch, /deleteWaitingWords\(/);
+  // The ticked facts went with the delete; the PC forgets them on the yes
+  // (chat-delete-facts.mjs). So this branch stops before the loop below.
   assert.match(branch, /return;/, "the waiting branch must stop before forgetting facts");
   assert.ok(!/brain_memory_forget|chats\.rows\s*=/.test(branch));
 });

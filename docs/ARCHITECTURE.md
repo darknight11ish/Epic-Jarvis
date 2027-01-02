@@ -2177,7 +2177,8 @@ was kept (docs/MEMORY-SCOREBOARD.md):
 - **"Facts this chat taught"** (`GET /api/memory/conversation-facts`): a
   read of the facts in use whose meta names that conversation, for
   History's Delete to offer forgetting them - none ticked, then the usual
-  "are you sure?", then the ordinary Forget, one fact per call.
+  "are you sure?". The desktop sends the ticked ids with the delete, and the PC
+  forgets them on the same approval card's yes (JARVIS-API sections 79, 184.6).
 
 **Never compress facts or transcripts** with a keep/drop token dropper
 (LLMLingua and relatives). They are negation-blind, and this store is
