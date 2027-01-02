@@ -330,7 +330,7 @@ def t_plain_copies_and_their_deletion():
     s = S.status(p, store_factory=fac)
     check("status says locked and names the plain copy", s["locked"] and s["plain_copies"], str(s))
     check("status says it in plain words", "plain cop" in s["message"], s["message"])
-    r = S.delete_plain_copies(p)
+    r = S.delete_plain_copies(p, store_factory=fac)
     check("the owner can delete the plain copy", r["ok"] and r["deleted"] == 1, str(r))
     check("no plain copy is left", S.plain_copies(p) == [])
     check("no word of memory is left outside the locked file",
@@ -340,6 +340,64 @@ def t_plain_copies_and_their_deletion():
     make_store(d2).add("one fact")
     r2 = S.delete_plain_copies(d2 / "memory.db")
     check("deleting is refused while memory is plain", not r2["ok"], str(r2))
+
+
+def t_plain_copies_are_kept_when_the_locked_file_does_not_open():
+    """The plain copy is the only way back from a lost key, so it is deleted
+    only after the locked file has been opened and has passed its own check."""
+    for why in ("the key is gone", "the key is another one", "the file is damaged"):
+        d, fac, shared = t_lock_hides_every_word()
+        p = d / "memory.db"
+        kept = [f.name for f in S.plain_copies(p)]
+        if why == "the key is gone":
+            shared.clear()
+        elif why == "the key is another one":
+            for k in list(shared):
+                shared[k] = base64.b64encode(b"\x07" * 32).decode()
+        else:
+            raw = bytearray(p.read_bytes())
+            half = len(raw) // 2
+            raw[half:half + 4096] = os.urandom(4096)
+            p.write_bytes(bytes(raw))
+        r = S.delete_plain_copies(p, store_factory=fac)
+        check(f"{why}: deleting the plain copy is refused", r["ok"] is False and r["deleted"] == 0, str(r))
+        check(f"{why}: the plain copy is still there",
+              kept and [f.name for f in S.plain_copies(p)] == kept)
+        check(f"{why}: and it says the copy was kept", "kept" in r["message"], r["message"])
+
+
+def t_a_file_someone_is_still_using_is_not_locked():
+    """Words that are still only in SQLite's side file (the -wal) belong to
+    somebody who has the file open: locking then would leave them out of the
+    kept plain copy."""
+    d = fresh("busywal")
+    p = d / "habits.db"
+    w = sqlite3.connect(str(p))
+    w.execute("PRAGMA journal_mode=WAL")
+    w.execute("create table habits(id text, text text)")
+    w.execute("insert into habits values('1', 'early')")
+    w.commit()
+    r = sqlite3.connect(str(p))             # a reader in the middle of a read
+    r.execute("BEGIN")
+    r.execute("select * from habits").fetchall()
+    w.execute("insert into habits values('2', ?)", (SECRET,))
+    w.commit()
+    _shared, fac = keystore()
+    try:
+        out = S.seal(p, store_factory=fac)
+        check("a file in use is not locked", out["ok"] is False and S.state(p) == "plain", str(out))
+        check("... and is tried again at the next start", out.get("retry") is True, str(out))
+        check("... and nothing of it is lost",
+              w.execute("select count(*) from habits").fetchone()[0] == 2)
+    finally:
+        r.close()
+        w.close()
+    out = S.seal(p, store_factory=fac)
+    check("once it is closed it locks", out["ok"] and S.state(p) == "locked", str(out))
+    kept = S.plain_copies(p)[0]
+    c = sqlite3.connect(str(kept))
+    check("the kept plain copy holds every row", c.execute("select count(*) from habits").fetchone()[0] == 2)
+    c.close()
 
 
 def t_backup_snapshot_of_a_locked_file():
@@ -607,7 +665,8 @@ TESTS = [t_the_key_is_read_from_windows_once, t_a_damaged_file_is_not_called_loc
          t_lock_hides_every_word, t_the_store_works_on_a_locked_file, t_fail_closed,
          t_swap_back_when_the_new_file_will_not_open,
          t_failure_before_the_swap_changes_nothing, t_unlock_gives_the_rows_back,
-         t_the_switch_is_off_by_default, t_plain_copies_and_their_deletion,
+         t_the_switch_is_off_by_default, t_plain_copies_and_their_deletion, t_plain_copies_are_kept_when_the_locked_file_does_not_open,
+         t_a_file_someone_is_still_using_is_not_locked,
          t_backup_snapshot_of_a_locked_file, t_backup_and_health_know_a_locked_file,
          t_the_other_private_files_lock_the_same_way,
          t_a_power_cut_while_locking_never_leaves_an_empty_file]

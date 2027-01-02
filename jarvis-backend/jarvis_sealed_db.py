@@ -38,7 +38,8 @@ THE RULES (the same ones chat history keeps)
     * THE PLAIN COPY IS KEPT until the owner says to delete it
       (`delete_plain_copies`), because leaving it is the only way a lost key is
       recoverable - and deleting it is the step that makes the lock real. The
-      status says so in plain words.
+      status says so in plain words. It is never deleted while the locked file
+      does not open with the key on this PC.
 
 A file is "locked" when it does not start with SQLite's well-known header: a
 SQLCipher file starts with random-looking bytes. That test needs no library and
@@ -461,6 +462,24 @@ def _checkpoint_and_close(path: Path) -> None:
         pass
 
 
+def _still_in_use(path: Path) -> bool:
+    """True when words are still waiting in SQLite's side file after
+    `_checkpoint_and_close`: somebody has the database open, and those words
+    would be missing from the plain copy the lock keeps."""
+    try:
+        return path.with_name(path.name + "-wal").stat().st_size > 0
+    except OSError:
+        return False
+
+
+def _keep_copy(src: Path, dest: Path) -> None:
+    """Copy `src` byte for byte and make sure it has reached the disk, so a
+    power cut cannot leave a kept copy that is only a name."""
+    shutil.copyfile(src, dest)
+    with open(dest, "r+b") as fh:
+        os.fsync(fh.fileno())
+
+
 def _load_vec(c) -> None:
     """The vector-search extension is per connection. Best effort: a file with
     no vec0 tables does not need it."""
@@ -543,6 +562,10 @@ def seal(path, *, store_factory: Optional[Callable] = None,
     _rm(tmp)
     try:
         _checkpoint_and_close(p)
+        if _still_in_use(p):
+            return {"ok": False, "changed": False, "retry": True,
+                    "message": "Nothing was changed: the file is in use (close Atlas "
+                               "and try again)."}
         # 1. a verified backup, by SQLite's own online backup
         src = sqlite3.connect(str(p), timeout=30)
         try:
@@ -574,7 +597,7 @@ def seal(path, *, store_factory: Optional[Callable] = None,
             _rm(tmp)
             return {"ok": False, "changed": False, "backup": str(backup),
                     "message": f"Nothing was changed: {why}."}
-        shutil.copyfile(p, plain_keep)   # the original, byte for byte, kept beside it
+        _keep_copy(p, plain_keep)        # the original, byte for byte, kept beside it
     except Locked:
         raise
     except (OSError, *db_errors()) as exc:
@@ -650,7 +673,7 @@ def unseal(path, *, store_factory: Optional[Callable] = None,
         for s in _sidecars(p):
             _rm(s)
         try:
-            shutil.copyfile(p, keep)     # a copy, so `p` is never missing
+            _keep_copy(p, keep)          # a copy, so `p` is never missing
             os.replace(tmp, p)
         except OSError as exc:
             _rm(keep)                # `p` itself was never moved
@@ -685,15 +708,44 @@ def plain_copies(path) -> list:
     return out
 
 
-def delete_plain_copies(path) -> dict:
+def opens(path, store_factory: Optional[Callable] = None) -> Optional[str]:
+    """None when the locked file at `path` opens with the key on this PC and
+    passes its own checks, else why not, in plain words. Read-only."""
+    p = Path(path)
+    try:
+        c = connect(p, store_factory=store_factory)
+        try:
+            _load_vec(c)
+            # The lock library's own check reads every page; it answers one row
+            # for each page that is wrong, and none when all is well.
+            if c.execute("PRAGMA cipher_integrity_check").fetchone():
+                return f"{_what(p)} is locked, but part of the file is damaged."
+            got = c.execute("PRAGMA integrity_check").fetchone()
+            if not got or str(got[0]) != "ok":
+                return f"{_what(p)} is locked, but the file did not pass its own check."
+        finally:
+            c.close()
+    except Locked as exc:
+        return str(exc)
+    except (OSError, *db_errors()) as exc:
+        return f"{_what(p)} is locked, but it could not be read ({type(exc).__name__})."
+    return None
+
+
+def delete_plain_copies(path, store_factory: Optional[Callable] = None) -> dict:
     """Overwrite then delete every plain copy. Only ever called on the owner's
-    say-so, and refuses while the live file is not locked (the copy would be
-    the only one left)."""
+    say-so. Refuses while the live file is not locked (the copy would be the
+    only one left), and while the locked file does not open and pass its own
+    check with the key on this PC (the copy would be the only way back)."""
     p = Path(path)
     if state(p) != "locked":
         return {"ok": False, "deleted": 0,
                 "message": f"{_what(p)} is not locked, so the plain copy is the only "
                            "copy and was kept."}
+    why = opens(p, store_factory)
+    if why:
+        return {"ok": False, "deleted": 0,
+                "message": f"{why} The plain copy may be the only way back, so it was kept."}
     n = 0
     for f in plain_copies(p):
         try:
