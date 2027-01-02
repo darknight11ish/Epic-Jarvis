@@ -144,8 +144,16 @@ def t_on_writes_them():
 def t_route():
     (TMP / "config.toml").write_text('\ufeff[intelligence]\ndefault_model = "qwen3:8b"\n', encoding="utf-8")
     sys.modules.pop("jarvis_models", None)
-    plain = {"lane": "qwen3:8b", "tainted": False, "degraded_from": None}
-    check("an ordinary local answer is usage", written(["route"], plain) == [])
+    plain = {"lane": "qwen3:8b", "gate": "complexity", "tainted": False, "degraded_from": None}
+    for gate in ("complexity", "unavailable", "checked", "manual"):
+        check(f"an ordinary local answer is usage: {gate}",
+              written(["route"], {**plain, "gate": gate}) == [])
+    for gate in ("private", "secret", "kind_never", "kind_route", "lockdown", "taint", "image", "file",
+                 "screen", "screenshot", "offer", "budget", "privacy", "escalate", "brand_new", "", None):
+        check(f"a route line kept here for a reason is written: {gate!r}",
+              written(["route"], {**plain, "gate": gate}) == ["route"])
+    check("a route line with no gate is written",
+          written(["route"], {k: v for k, v in plain.items() if k != "gate"}) == ["route"])
     for why, change in (("another lane", {"lane": "jarvis-escalate"}), ("tainted", {"tainted": True}),
                         ("moved lane", {"degraded_from": "jarvis-escalate"}),
                         ("no lane", {"lane": ""}), ("manual", {"lane": "manual"}),

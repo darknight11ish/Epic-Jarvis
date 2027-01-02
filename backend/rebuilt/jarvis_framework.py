@@ -715,12 +715,19 @@ USAGE_EVENTS = frozenset({
 })
 
 
+#: The router's reasons (its "gate") that only say "an easy question, no cloud
+#: to ask, a checked answer, or the lane you picked". Every other reason, a new
+#: one included, records why words were kept here or sent, so it is written.
+PLAIN_ROUTES = frozenset({"complexity", "unavailable", "checked", "manual"})
+
+
 def _stayed_here(detail: Optional[dict]) -> bool:
     """Is this "route" line only usage: an ordinary answer from this PC's own
-    model? One that went to another lane, was tainted or changed lane is a
-    record of where words went, so it is kept. Unsure means kept."""
+    model? One that went to another lane, was tainted, changed lane or was kept
+    here for a reason is a record of where words went, so it is kept. Unsure
+    means kept."""
     if not isinstance(detail, dict) or detail.get("tainted") is not False \
-            or detail.get("degraded_from"):
+            or detail.get("degraded_from") or detail.get("gate") not in PLAIN_ROUTES:
         return False
     lane = str(detail.get("lane") or "")
     if not lane or "cloud" in lane.lower():
