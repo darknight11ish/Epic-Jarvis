@@ -25471,6 +25471,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         _off_hint = _off_tool_hint(_newest_user_text(messages),
                                    enabled=set(offered_tools(enabled_tools)),
                                    raw=enabled_tools)
+        if not _off_hint:
+            _off_hint = _off_list_hint(_newest_user_text(messages),
+                                       offered_tools(enabled_tools))
         if _off_hint:
             convo = list(convo) + [{"role": "system", "content": _off_hint}]
     # SEVERAL REQUESTS IN ONE MESSAGE (2026-12-11): the quick path hands a message
@@ -25585,6 +25588,16 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # nothing (the desktop today, the HUD page, any older app) gets exactly
     # what it got before - see chat_body's own note on `per_turn`.
     think_per_turn = think_asked_for(request)
+    if think_per_turn and announce is not None:
+        # A press that cannot work is answered anyway, and says why.
+        try:
+            import jarvis_thinking
+            why_not = jarvis_thinking.why_not_thinking(
+                cur["model"], spoken=watch.spoken, ollama_url=cur["url"])
+            if why_not:
+                announce(why_not)
+        except Exception:
+            pass
     # What the model is shown (the short tool list, I06): `names` stays every
     # tool this turn ALLOWS - what a call is checked against - and `offer`
     # holds what each round SHOWS. With the short list off and no plug-in
@@ -28599,6 +28612,45 @@ def _off_tool_hint(owner_words: str, enabled=None, raw=None) -> str:
     except Exception:                                        # noqa: BLE001
         pass
     return ""
+
+
+_ABILITY_ASK = re.compile(
+    r"^\s*(?:hey atlas[,\s]+)?(?:can|could|are you able to|are you allowed to|"
+    r"would you be able to|do you have)\b", re.I)
+
+
+def _off_list_hint(owner_words: str, offered) -> str:
+    """For a "can you ...?" that no pattern above matched: the short list of
+    what is switched off, so the model does not have to guess (2027-01-02).
+    Added at the end of the prompt, on those turns only, so the cached start
+    of the prompt does not change. "" when the tool list cannot be read."""
+    try:
+        if not _ABILITY_ASK.search(str(owner_words or "")):
+            return ""
+        import jarvis_asks_first as AF
+        if AF.tools_enabled_read().get("why"):
+            return ""
+        import jarvis_settings_registry as R
+        offered = set(offered or ())
+        off = []
+        for tool, names in R.tool_targets().items():
+            if tool not in TOOLS or tool in offered:
+                continue
+            name = str((names or (tool,))[0])
+            name = name[4:] if name.startswith("the ") else name
+            name = name[:-5] if name.endswith(" tool") else name
+            if tool.startswith("github_"):
+                name = "GitHub"
+            if name not in off:
+                off.append(name)
+        if not off:
+            return ""
+        return ("Switched off on this PC right now: " + ", ".join(sorted(off)) + ". "
+                "Only if the owner's request needs one of these, say that it is "
+                "switched off and that Settings, What asks first, turns it on. Do "
+                "not say Atlas lacks it, and do not mention this list otherwise.")
+    except Exception:                                        # noqa: BLE001
+        return ""
 
 
 def _already_said_off(answer: str, line: str) -> bool:

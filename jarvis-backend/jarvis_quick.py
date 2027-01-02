@@ -13512,7 +13512,14 @@ _COLOUR_ASK = re.compile(
     r"(?: instead(?: of (?:the )?[a-z]+)?)?(?: please)?")
 
 
-#: "Change the font": neither app has a choice of font.
+#: "Change the theme", naming none (2027-01-02): it was answered with a line
+#: about Obsidian's themes.
+_THEME_ASK = re.compile(
+    r"(?:please )?(?:(?:change|switch|pick|choose) (?:the |my |your )?(?:colou?r )?themes?"
+    r"|(?:i want|use|pick|give me) (?:a )?(?:different|another|new) theme)(?: please)?")
+
+
+#: "Change the font", naming none or one this app does not have.
 _FONT_ASK = re.compile(
     r"(?:please )?(?:(?:change|switch) (?:the |my |your )?font(?: style| type| face)?"
     r"(?: to (?!(?:small|smaller|normal|large|larger|big|bigger|extra large|huge)\b).+)?"
@@ -13533,7 +13540,14 @@ def _app_setting(s: str) -> Optional[Intent]:
         import jarvis_settings_registry as R
     except Exception:
         return None
+    if _THEME_ASK.fullmatch(s):
+        return Intent("theme_ask", {})
     if _FONT_ASK.fullmatch(s):
+        # "change the font to system" names a real one: set it.
+        named = re.search(r" to (?:the )?(.+?)(?: font)?(?: please)?$", s)
+        value = R.app_setting("text_font").options().get(_squash(named.group(1))) if named else None
+        if value is not None:
+            return Intent("app_setting", {"key": "text_font", "value": value})
         return Intent("font_ask", {})
     m = _COLOUR_ASK.fullmatch(s)
     if m:
@@ -55150,10 +55164,14 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
                       + " the story look tool\" (reading your Story desk) or \"turn "
                       + way + " the story add tool\" (adding to it). Each is switched "
                       "on its own. Nothing changed yet.", "story_tool_which")
+    if n == "theme_ask":
+        return Result("Which theme? There are three: Reactor (dark), Daylight (light) "
+                      "and High contrast. Say \"use the daylight theme\", for example.",
+                      "theme_ask")
     if n == "font_ask":
-        return Result("Neither app has a choice of font. You can change the text "
-                      "size: say \"make the text bigger\" or \"make the text smaller\".",
-                      "font_ask")
+        return Result("There are three fonts: Atlas, System and Easy to read. Say \"use "
+                      "the easy to read font\", for example. For the size, say \"make the "
+                      "text bigger\".", "font_ask")
     if n == "colour_ask":
         return _run_colour_ask(f, peer, local, client_surface)
     if n == "app_setting":
@@ -61809,9 +61827,37 @@ def _run_changeable_overview() -> Result:
     return Result(said, "changeable_overview")
 
 
+#: Said instead of a guess when the owner's tool list cannot be read
+#: (2027-01-02): it read as "every tool switch is OFF".
+_TOOLS_UNREADABLE = ("I can't tell which tools are on right now: your settings file "
+                     "could not be read.")
+
+
+def _tools_unreadable() -> bool:
+    try:
+        import jarvis_asks_first as AF
+        return bool(AF.tools_enabled_read().get("why"))
+    except Exception:                                        # noqa: BLE001
+        return False
+
+
+def _tool_held_back(tool: str) -> bool:
+    """Listed on, but not offered to the model: its own switch is off (web
+    search), or something it needs is missing."""
+    try:
+        import jarvis_agent as AG
+        import jarvis_asks_first as AF
+        real = AF.real_tool(tool)
+        return real in AG.TOOLS and real not in AG.offered_tools({real})
+    except Exception:                                        # noqa: BLE001
+        return False
+
+
 def _run_tool_switches_on_off(f: dict) -> Result:
     import jarvis_settings_registry as R
     want = str(f.get("want") or "")
+    if _tools_unreadable():
+        return Result(_TOOLS_UNREADABLE, "tool_switches_on_off")
     on, off, err = [], [], []
     for tool, names in R.tool_targets().items():
         try:
@@ -61820,7 +61866,7 @@ def _run_tool_switches_on_off(f: dict) -> Result:
             err.append(tool)
             continue
         label = str((names or (tool,))[0])
-        (on if value else off).append(label)
+        (on if value and not _tool_held_back(tool) else off).append(label)
     if want == "on":
         if not on:
             return Result("Every tool switch is OFF right now, so the AI model is "
@@ -61842,10 +61888,17 @@ def _run_tool_switch_state(f: dict) -> Result:
     import jarvis_settings_registry as R
     tool = str(f.get("tool") or "")
     label = _toolq2_label(tool)
+    if _tools_unreadable():
+        return Result(_TOOLS_UNREADABLE, "tool_switch_state")
     try:
         value = R.reading_tool_now(tool)
     except Exception:
         value = None
+    if value and _tool_held_back(tool):
+        return Result(f"{label[:1].upper()}{label[1:]} is not working right now: it is "
+                      "in your list of tools, but its own switch is off or something it "
+                      f"needs is not set up. Say \"turn on {label}\" to try.",
+                      "tool_switch_state")
     state = "on" if value else "off"
     other = "off" if value else "on"
     # THE DUPLICATED WORD (2026-11-29, measured live): the label used to be the
