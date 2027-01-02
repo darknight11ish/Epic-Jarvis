@@ -128,7 +128,7 @@ BASE_IMAGE = "eclipse-temurin:17.0.21_9-jdk-noble"
 TEST_REVISION = 1
 TEST_BASE_IMAGE = "python:3.12.8-slim-bookworm"
 TEST_PACKAGES = ("numpy==2.5.3", "sherpa-onnx==1.13.8", "onnxruntime==1.30.0",
-                 "cryptography==50.0.1", "pyyaml==6.0.3", "pillow==13.0.0",
+                 "cryptography==50.0.1", "pyyaml==6.0.3", "pillow==13.1.0",
                  "fsrs==6.3.2", "img2pdf==0.6.3", "pikepdf==10.13.0.post1",
                  "sqlcipher3==0.6.5")
 #: The folder, inside `jarvis_github`'s scratch root, that holds one run's

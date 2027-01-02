@@ -1,0 +1,1 @@
+- **Newer versions of three outside parts with known security flaws:** the image library, a text cleaner and a Linux messaging part.
