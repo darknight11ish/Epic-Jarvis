@@ -997,14 +997,22 @@ private fun HomeNotice(state: HomeState, actions: HomeActions) {
         )
         return
     }
-    Notice(
-        text,
-        actions.onDismissNotice,
-        calm = problem == null && com.jarvis.client.net.AppSettingRoute.isAlreadyLine(text),
-        details = problem?.details,
-        actionLabel = problem?.button,
-        onAction = noticeAction(problem, actions),
-    )
+    // With the link down the top line already says the PC cannot be found, so
+    // this box said it a second time at length (the owner's phone, 2026-12-28).
+    // A failed question keeps one short line, for its "Try again".
+    val gone = problem != null && state.link != LinkState.CONNECTED &&
+        com.jarvis.client.localai.PhoneFallbackPolicy.pcUnreachable(problem.kind)
+    if (!gone || problem?.chat == true) {
+        Notice(
+            if (gone) problem!!.says else text,
+            actions.onDismissNotice,
+            calm = problem == null && com.jarvis.client.net.AppSettingRoute.isAlreadyLine(text),
+            details = if (gone) listOf(problem!!.fix, problem.details).filter { it.isNotBlank() }
+                .joinToString("\n") else problem?.details,
+            actionLabel = problem?.button,
+            onAction = noticeAction(problem, actions),
+        )
+    }
     // An offer, never a substitution: only when the PC cannot be reached. With
     // Local AI off it offers to set it up instead (localai/LocalAiOffer.kt).
     val context = LocalContext.current

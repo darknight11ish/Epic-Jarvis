@@ -142,7 +142,7 @@ internal fun UsageHistoryNoticeHost(wait: Boolean) {
     AlertDialog(
         onDismissRequest = { notice = null },
         title = { Text(VoiceStats.NOTICE_TITLE) },
-        text = { Text(r.explain + " " + VoiceStats.NOTICE_WHERE) },
+        text = { Text(VoiceStats.NOTICE_TEXT) },
         confirmButton = { TextButton(onClick = { notice = null }) { Text("Not now") } },
         dismissButton = {
             TextButton(onClick = {

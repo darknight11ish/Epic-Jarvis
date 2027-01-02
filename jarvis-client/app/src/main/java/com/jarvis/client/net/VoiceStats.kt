@@ -33,10 +33,13 @@ object VoiceStats {
         "Keep counts of how often this phone hears the wake phrase, how long it listens and the battery it uses? " +
             "Numbers only, never audio or words. They stay on this phone, and you can reset them or stop at any time."
 
-    /** Where to find the switches, said once in the first notice. */
-    const val NOTICE_WHERE =
-        "You can turn it on, off or delete it on the Brain screen, under \"$BUTTON\". " +
-            "This phone's wake word counts are off too; their switch is with the voice settings."
+    /**
+     * The whole first notice. Its own short words: the PC's longer explanation
+     * with a second paragraph after it was too long and said "off" twice.
+     */
+    const val NOTICE_TEXT =
+        "If you turn it on, your PC keeps numbers only, such as how long answers take. " +
+            "Never your words or audio. Change it any time on the Brain screen, under \"$BUTTON\"."
 
     /** The PC's opt-in switch and its own words for what is kept. */
     data class Recording(val on: Boolean, val waiting: Boolean, val explain: String)
