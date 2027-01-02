@@ -20,8 +20,10 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 
 ## Planned
 
+- [Less annoying to use](annoyance-review.md)
 - [A new look for Atlas](ui-overhaul.md)
 - [A page showing what can leave this PC](what-can-go-out.md)
+- [A switch for Chat only or Can act](chat-or-act.md)
 - [Atlas explains its recent changes, with a PC / phone filter](explains-own-changes.md)
 - [Atlas explains why something failed, and how to fix it](self-debugging.md)
 - [Atlas Live over one steady stream](live-stream-voice.md)
@@ -60,6 +62,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 - [Checklists you can export](exportable-checklists.md)
 - [Crash alerts](crash-alerts.md)
 - [Gemini-style tools hub with a clean look](gemini-style-tools.md)
+- [Make Atlas's modes clear and honest](modes-review.md)
 - [One plug-in that works in Atlas and DeepSeek Harness](dsh-plugin-bridge.md)
 - [Price finder](price-finder.md)
 - [The phone away from the PC, and coming back](phone-away-and-back.md)

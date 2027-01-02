@@ -1,6 +1,7 @@
 package com.jarvis.client.offline
 
 import com.jarvis.client.localai.LocalAiFlagStore
+import com.jarvis.client.net.FollowUpQueue
 import com.jarvis.client.net.Provenance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,6 +46,40 @@ class PcWaitTest {
         assertFalse(PcWaitRules.keeps(Provenance.TYPED, true, false, false))
         assertFalse(PcWaitRules.keeps(Provenance.TYPED, false, true, false))
         assertFalse(PcWaitRules.keeps(Provenance.TYPED, false, false, true))
+    }
+
+    @Test fun a_queued_message_is_saved_only_when_the_pc_is_out_of_reach() {
+        fun saves(
+            linkUp: Boolean = false, keepOn: Boolean = true, incognito: Boolean = false,
+            phoneOnly: Boolean = false, spoken: Boolean = false, provenance: String = Provenance.TYPED,
+        ) = PcWaitRules.savesQueued(linkUp, keepOn, incognito, phoneOnly, spoken, provenance)
+        assertTrue(saves())
+        assertFalse(saves(linkUp = true))
+        assertFalse(saves(keepOn = false))
+        assertFalse(saves(incognito = true))
+        assertFalse(saves(phoneOnly = true))
+        assertFalse(saves(spoken = true))
+        assertFalse(saves(provenance = Provenance.SHARED))
+    }
+
+    @Test fun a_taken_over_message_survives_the_app_closing() {
+        val store = MemStore()
+        val queue = FollowUpQueue()
+        queue.add("first", Provenance.TYPED)
+        queue.add("second", Provenance.TYPED)
+        assertEquals(2, list(store).takeOver(queue) { true })
+        assertTrue(queue.state.value.items.isEmpty())
+        assertEquals(listOf("first", "second"), list(store).state.value.items.map { it.text })
+    }
+
+    @Test fun a_full_list_leaves_the_rest_queued() {
+        val l = list()
+        repeat(PcWaitList.MAX_ITEMS - 1) { l.add("m$it", Provenance.TYPED) }
+        val queue = FollowUpQueue()
+        queue.add("fits", Provenance.TYPED)
+        queue.add("does not", Provenance.TYPED)
+        assertEquals(1, l.takeOver(queue) { true })
+        assertEquals(listOf("does not"), queue.state.value.items.map { it.text })
     }
 
     @Test fun add_refuses_empty_long_and_full() {

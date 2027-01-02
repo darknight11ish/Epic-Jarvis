@@ -769,8 +769,8 @@
    "phone": {
     "result": "partly",
     "date": "2027-01-02",
-    "source": "docs/FIELD-TEST-2027-01-02-PHONE.md",
-    "note": "Offline showed within seconds and cleared on reconnect, but the wording kept changing, choices were not explained and other screens showed no warning."
+    "source": "docs/FIELD-TEST-2027-01-02-PHONE-RECONNECT.md",
+    "note": "Waiting messages survived restarts and sent themselves, but one message was lost, some warnings stayed after reconnect, and wording still changed."
    }
   },
   "story-desk": {

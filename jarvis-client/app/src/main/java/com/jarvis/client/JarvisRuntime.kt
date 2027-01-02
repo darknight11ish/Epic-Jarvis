@@ -1980,6 +1980,30 @@ object JarvisRuntime {
     }
 
     /**
+     * Messages lined up behind an answer live only in memory. With the PC out
+     * of reach they move to the saved "Waiting for your PC" list
+     * ([com.jarvis.client.offline.PcWaitRules.savesQueued]), and say so.
+     */
+    private fun saveQueuedForPc() {
+        val app = appContext ?: return
+        if (!::chat.isInitialized || followUps.state.value.items.isEmpty()) return
+        val kept = pcWaitSettings(app)
+        val linkUp = _link.value == LinkState.CONNECTED
+        val incognito = chat.temporary.value
+        val phoneOnly = phoneOnlyNow()
+        val waits = { item: com.jarvis.client.net.FollowUpQueue.Item ->
+            com.jarvis.client.offline.PcWaitRules.savesQueued(
+                linkUp, kept.keep, incognito, phoneOnly, item.voice != null, item.provenance,
+            )
+        }
+        if (followUps.state.value.items.none(waits)) return
+        if (!pairingNow) pcWait.bind(JarvisRuntime.settings.host.value)
+        if (pcWait.takeOver(followUps, waits) > 0) {
+            setNotice(com.jarvis.client.offline.PcWaitWords.saved(kept.auto))
+        }
+    }
+
+    /**
      * The owner took a message off the waiting list: the answer on screen stops
      * saying it is kept for the PC (field test, 2027-01-02).
      */
@@ -4390,6 +4414,7 @@ object JarvisRuntime {
         if (restartJob?.isActive == true) return
         if (linkDownSince == 0L) linkDownSince = System.currentTimeMillis()
         _link.value = LinkState.RECONNECTING
+        saveQueuedForPc()
         // A new connection has confirmed nothing and refreshed nothing yet.
         refreshedSinceOpen = false
         openRefreshDone = false
@@ -4612,6 +4637,7 @@ object JarvisRuntime {
         flushResumePoint()
         if (linkDownSince == 0L) linkDownSince = System.currentTimeMillis()
         _link.value = LinkState.OFFLINE
+        saveQueuedForPc()
         _stale.value = true
         refreshedSinceOpen = false
         openRefreshDone = false
@@ -15770,6 +15796,7 @@ object JarvisRuntime {
 
     /** A message joined the list: if nothing is answering and the list is not held, start it. */
     fun kickFollowUps() {
+        saveQueuedForPc()
         if (!chat.streaming.value && followUps.beginRun()) scope.launch { drainFollowUps() }
     }
 
@@ -15820,6 +15847,7 @@ object JarvisRuntime {
                 voice.awaitIdle()
                 // A phone with no PC answers them itself.
                 if (!phoneOnlyNow() && (_link.value != LinkState.CONNECTED || _stale.value)) {
+                    saveQueuedForPc()
                     followUps.pause(com.jarvis.client.net.FollowUpQueue.Pause.OFFLINE)
                     return
                 }
