@@ -1384,6 +1384,15 @@ _SUM_WORDS = _re.compile(
     r"eighty|ninety|hundred|thousand|million|dozen)\b", _re.I)
 
 
+#: Asking how to do something, why something happens, or for help with the
+#: words is not asking Atlas to do it: no card for these (ask-me-first only).
+_ASKS_ABOUT = _re.compile(
+    r"^\W*(?:why|how\s+(?:do|can|should|would)\s+(?:i|you|we)|how\s+to|"
+    r"(?:can|could|will|would)\s+you\s+help\s+me\s+(?:to\s+)?(?:write|reply|respond|draft|word|phrase)|"
+    r"help\s+me\s+(?:to\s+)?(?:write|reply|respond|draft|word|phrase))\b", _re.I)
+_ACTS_ON_IT = ("send_email", "home_read")
+
+
 def tools_for_task(words, *, strict: bool = False) -> list:
     """The tools the owner's words say the task needs, in order, once each."""
     text = str(words or "")
@@ -1407,6 +1416,8 @@ def tools_for_task(words, *, strict: bool = False) -> list:
     if (_HOME_COMMAND.search(text) and not _HOME_QUESTION.match(text)
             and "home_read" in out):
         out.remove("home_read")
+    if strict and _ASKS_ABOUT.match(text):
+        out = [t for t in out if t not in _ACTS_ON_IT]
     return out
 
 
