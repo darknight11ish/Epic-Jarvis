@@ -22,6 +22,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 
 - [A new look for Atlas](ui-overhaul.md)
 - [A page showing what can leave this PC](what-can-go-out.md)
+- [A switch for Chat only or Can act](chat-or-act.md)
 - [Atlas explains its recent changes, with a PC / phone filter](explains-own-changes.md)
 - [Atlas explains why something failed, and how to fix it](self-debugging.md)
 - [Atlas Live over one steady stream](live-stream-voice.md)
