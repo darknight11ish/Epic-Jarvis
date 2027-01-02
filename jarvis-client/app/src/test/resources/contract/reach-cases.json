@@ -95,7 +95,7 @@
      {
       "rows": [
        {
-        "asks": "Yes, showing the question (the card does not name the company). \"Yes for this session\" lasts 2 hours",
+        "asks": "Yes, every time, showing the question (the card does not name the company)",
         "lockdown": "Stops it",
         "name": "One chat question to a cloud model",
         "offline": "Stops it",
@@ -113,7 +113,7 @@
         "why": "To talk to it for you"
        },
        {
-        "asks": "Each time, once per session, or never: your setting. Email or file results: a card every time",
+        "asks": "Yes, every time. Email or file results: a second card for each result",
         "lockdown": "Stops it",
         "name": "Atlas Live's cloud brain",
         "offline": "Stops it",
@@ -879,7 +879,7 @@
      {
       "rows": [
        {
-        "asks": "Yes, showing the question (the card does not name the company). \"Yes for this session\" lasts 2 hours",
+        "asks": "Yes, every time, showing the question (the card does not name the company)",
         "lockdown": "Stops it",
         "name": "One chat question to a cloud model",
         "offline": "Stops it",
@@ -897,7 +897,7 @@
         "why": "To talk to it for you"
        },
        {
-        "asks": "Each time, once per session, or never: your setting. Email or file results: a card every time",
+        "asks": "Yes, every time. Email or file results: a second card for each result",
         "lockdown": "Stops it",
         "name": "Atlas Live's cloud brain",
         "offline": "Stops it",
@@ -1659,7 +1659,7 @@
      {
       "rows": [
        {
-        "asks": "Yes, showing the question (the card does not name the company). \"Yes for this session\" lasts 2 hours",
+        "asks": "Yes, every time, showing the question (the card does not name the company)",
         "lockdown": "Stops it",
         "name": "One chat question to a cloud model",
         "offline": "Stops it",
@@ -1677,7 +1677,7 @@
         "why": "To talk to it for you"
        },
        {
-        "asks": "Each time, once per session, or never: your setting. Email or file results: a card every time",
+        "asks": "Yes, every time. Email or file results: a second card for each result",
         "lockdown": "Stops it",
         "name": "Atlas Live's cloud brain",
         "offline": "Stops it",
@@ -2467,7 +2467,7 @@
      {
       "rows": [
        {
-        "asks": "Yes, showing the question (the card does not name the company). \"Yes for this session\" lasts 2 hours",
+        "asks": "Yes, every time, showing the question (the card does not name the company)",
         "lockdown": "Stops it",
         "name": "One chat question to a cloud model",
         "offline": "Stops it",
@@ -2485,7 +2485,7 @@
         "why": "To talk to it for you"
        },
        {
-        "asks": "Each time, once per session, or never: your setting. Email or file results: a card every time",
+        "asks": "Yes, every time. Email or file results: a second card for each result",
         "lockdown": "Stops it",
         "name": "Atlas Live's cloud brain",
         "offline": "Stops it",
@@ -3659,7 +3659,7 @@
      {
       "rows": [
        {
-        "asks": "Yes, showing the question (the card does not name the company). \"Yes for this session\" lasts 2 hours",
+        "asks": "Yes, every time, showing the question (the card does not name the company)",
         "lockdown": "Stops it",
         "name": "One chat question to a cloud model",
         "offline": "Stops it",
@@ -3677,7 +3677,7 @@
         "why": "To talk to it for you"
        },
        {
-        "asks": "Each time, once per session, or never: your setting. Email or file results: a card every time",
+        "asks": "Yes, every time. Email or file results: a second card for each result",
         "lockdown": "Stops it",
         "name": "Atlas Live's cloud brain",
         "offline": "Stops it",

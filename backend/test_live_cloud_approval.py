@@ -66,6 +66,37 @@ LC._key_saved = HAS_KEY
 LC._money_why = FINE
 
 
+def test_every_send_asks_as_shipped():
+    """Batch 2 (2027-01-02): a tap every time, whatever an older file says."""
+    for rule in ("standing", "once_per_session"):
+        for tools in ("on_pc", "cloud_asks"):
+            settings(brain="free", approval=rule, tools=tools)
+            switch_on()
+            text = EASY if tools == "on_pc" else "search the web for news"
+            live(text)
+            d = choose(text)
+            check(f"0. {rule}, {tools}: still a tap", d.gate == "offer"
+                  and d.lane != LC.LIVE_LANE and not LC.cloud_tools_turn(), vars(d))
+            live(text)
+            choose(text, owner_said_yes=True)
+            live(text)
+            d = choose(text)
+            check(f"0. {rule}, {tools}: ...and again for the next question",
+                  d.gate == "offer", vars(d))
+        check(f"0. {rule} reads as a tap every time", LC.setting("approval") == "each_time")
+        check(f"0. {rule}: a plan asks",
+              LC.plan_turn(EASY, session="c-1", settings={"brain": "free", "approval": rule}
+                           )["needs_card"] is True)
+        check(f"0. {rule}: no session yes", LC.grant_session("c-1")[0] == 409
+              and not LC.session_yes("c-1"))
+        code, out = LC.set_option("approval", rule, gate_check=lambda *a, **k: True)
+        check(f"0. {rule} cannot be chosen, and says why",
+              code == 409 and "every" in out.get("error", "").lower(), out)
+    row = next(r for r in LC.state()["settings"] if r["id"] == "approval")
+    check("0. the apps are offered one choice", [c["id"] for c in row["choices"]] == ["each_time"],
+          row["choices"])
+
+
 def test_offer_has_a_button():
     for tools, text in (("on_pc", EASY), ("cloud_asks", "search the web for news")):
         settings(brain="free", approval="each_time", tools=tools)
@@ -77,6 +108,8 @@ def test_offer_has_a_button():
 
 
 def test_session_yes_ends_with_the_session():
+    # The once-per-session machinery, kept for the one cloud switch (batch 9).
+    LC.EVERY_SEND_ASKS = False
     settings(brain="free", approval="once_per_session")
     live()
     choose()
@@ -94,6 +127,7 @@ def test_session_yes_ends_with_the_session():
              for f in ast.walk(tree) if isinstance(f, ast.FunctionDef)]
     check("2. ... from both the start and the end of a session",
           sorted(n for n in calls if n) == [1, 1], str(calls))
+    LC.EVERY_SEND_ASKS = True
 
 
 def test_money_limit():

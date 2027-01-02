@@ -58,6 +58,11 @@ import jarvis_private_chat as PC  # noqa: E402
 import jarvis_presets as P  # noqa: E402
 import jarvis_router as R  # noqa: E402
 
+# Batch 2 (2027-01-02): as shipped every cloud send asks with a tap
+# (test_live_cloud_approval.py). The other approval choices are kept for the one
+# cloud switch, and the checks below that use them switch them on.
+LC.EVERY_SEND_ASKS = False
+
 FAILED, PASSED = [], []
 LC._key_saved = lambda pid: True
 # ...and a monthly money limit, which a free service needs too.

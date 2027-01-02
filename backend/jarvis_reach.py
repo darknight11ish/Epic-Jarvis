@@ -1867,8 +1867,8 @@ def outbound_groups() -> list:
             _f("One chat question to a cloud model", "The company you chose",
                "Your newest question and a fixed instruction. No history, memory, files or "
                "pictures", "For an answer the PC model cannot give",
-               "Yes, showing the question (the card does not name the company). \"Yes for this "
-               "session\" lasts 2 hours"),
+               "Yes, every time, showing the question (the card does not name the "
+               "company)"),
             _f("Chatbot conversation (by key, your ChatGPT plan, or its website)",
                "That company",
                "Your goal, Atlas's follow-ups and that conversation", "To talk to it for you",
@@ -1876,8 +1876,7 @@ def outbound_groups() -> list:
             _f("Atlas Live's cloud brain", "Groq or OpenRouter",
                "Your spoken question as text, and results of web, sums, timers and reminders. "
                "Email and file results only if you turn that on", "To answer in Live",
-               "Each time, once per session, or never: your setting. Email or file results: a "
-               "card every time"),
+               "Yes, every time. Email or file results: a second card for each result"),
             _f("Grade this better, cloud code review, mini agents' cloud help",
                "The named company", "The quiz answers, the code change or that piece of the job",
                "A second opinion", "A card every time, with the words"),
