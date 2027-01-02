@@ -1,0 +1,1 @@
+- **A step that runs out of room is tried again.** If the local model is cut off while writing a tool call, Atlas now asks once more with more room, and tells you plainly if it is cut off again.
