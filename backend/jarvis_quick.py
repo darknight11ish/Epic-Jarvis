@@ -19914,6 +19914,9 @@ _REMINDER_POPUP_RX = re.compile(
     r"\b(?:will|does|do)\s+(?:it|they|you)\b.*\b(?:pop\s*up|popup|show up|appear)\b")
 _REMINDER_SOUND_RX = re.compile(
     r"\b(?:ring|rings|ringing|sound|sounds|beep|beeps|noise|alert)\b")
+_REMINDER_SOUND_IT_RX = re.compile(
+    r"^(?:will|does|do|can|would)\s+(?:it|they|that|you)\s+"
+    r"(?:ring|beep|make\s+(?:a|any)\s+(?:sound|noise))\b")
 _REMINDER_NOTIFY_RX = re.compile(
     r"\b(?:system|windows|desktop|pc)\s+notifications?\b|"
     r"\b(?:do|does|will|can)\s+you\s+(?:show|send|display)\b.*\bnotifications?\b")
@@ -20239,7 +20242,12 @@ def _reminders_question(raw) -> Optional[Intent]:
         return Intent("reminder_howto", {"surface": "howto"})
     if _REMINDER_POPUP_RX.search(text):
         return Intent("reminder_popup", {"surface": "popup"})
-    if _REMINDER_SOUND_RX.search(text):
+    # "sound", "noise" and "alert" are everyday words (2027-01-01): without a
+    # reminder, timer or alarm named, only a short "will it ring?" is ours.
+    if _REMINDER_SOUND_RX.search(text) and (
+            _REMINDER_WORDS.search(text) or _REMINDER_SOUND_IT_RX.search(text)
+            # A face's own move ("turn the rings"): handed back below.
+            or _face_ring_move(text) is not None):
         return Intent("reminder_sound", {"surface": "sound"})
     if _REMINDER_NOTIFY_RX.search(text):
         return Intent("reminder_notify", {"surface": "notify"})
@@ -42806,15 +42814,17 @@ def _model_chat(s: str) -> Optional[Intent]:
                             (_K_MODEL_ANSWERED, "model_answerer")):
         if rx.fullmatch(s):
             return Intent(intent_name)
-    m = _K_MODEL_RELEASE.fullmatch(s)
-    if m:
-        return Intent("model_release", {"model": m.group(1)})
-    m = _K_MODEL_SPEED.fullmatch(s)
-    if m:
-        return Intent("model_speed", {"model": m.group(1)})
-    m = _K_MODEL_PROSCONS.fullmatch(s)
-    if m:
-        return Intent("model_pros_cons", {"model": m.group(1)})
+    # Only about a model this PC knows (2027-01-01): "pros and cons of an
+    # electric car" and "how fast is a cheetah" are ordinary questions, and
+    # answering them "I do not know a model called ..." took them from the model.
+    for rx, intent_name in ((_K_MODEL_RELEASE, "model_release"),
+                            (_K_MODEL_SPEED, "model_speed"),
+                            (_K_MODEL_PROSCONS, "model_pros_cons")):
+        m = rx.fullmatch(s)
+        if m:
+            ref = next((g for g in m.groups() if g), "")
+            if _resolve_model(ref):
+                return Intent(intent_name, {"model": ref})
     m = _K_MODEL_RECOMMEND.fullmatch(s)
     if m:
         return Intent("model_recommend", {"task": m.group(1) or m.group(2) or ""})
