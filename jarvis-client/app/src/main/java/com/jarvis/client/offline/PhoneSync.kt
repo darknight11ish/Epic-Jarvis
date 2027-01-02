@@ -144,10 +144,11 @@ class PhoneSyncList(
     }
 
     /**
-     * Says which PC is paired now. A different one gets the same as unpairing:
-     * what was waiting was for the old PC and is dropped, and nothing counts as
-     * copied, so My day goes to the new one. The same address written another
-     * way is the same PC. The first PC seen takes what is already listed.
+     * Says which PC is paired now. At another address nothing counts as
+     * copied, so My day goes to it. Everything else that was waiting is held:
+     * it may be the same PC under another name, or a different computer, so it
+     * goes only when the owner says. The same address written another way is
+     * the same PC. The first PC seen takes what is already listed.
      */
     fun bind(pc: String): Unit = synchronized(lock) {
         if (pc.isBlank()) return
@@ -156,8 +157,21 @@ class PhoneSyncList(
         when {
             old == pc -> Unit
             old == null || PairingKey.sameDesktop(old, pc) -> commit(s.copy(pc = pc))
-            else -> commit(State(pc = pc))
+            else -> commit(
+                State(
+                    pc = pc,
+                    items = s.items.filterNot { it.id.startsWith(DAY_PREFIX) }.map {
+                        it.copy(held = OTHER_PC, why = PhoneSyncWords.OTHER_PC, waiting = false, retry = false)
+                    },
+                ),
+            )
         }
+    }
+
+    /** The owner's "Send all here" for what was held because the address changed. */
+    fun sendHeldHere(): Unit = synchronized(lock) {
+        val s = _state.value
+        commit(s.copy(items = s.items.map { if (it.held == OTHER_PC) it.copy(held = null, why = null) else it }))
     }
 
     private fun commit(next: State) {
@@ -362,6 +376,7 @@ class PhoneSyncList(
         const val DAY_PREFIX = "day-"
         private const val MAX_AHEAD_DAYS = 365L
         private const val MAX_SENT = 2000
+        const val OTHER_PC = "other_pc"
         const val NOTE = "note"
         const val CHAT = "chat"
         const val MAX_ITEMS = 200
@@ -525,6 +540,8 @@ object PhoneSyncWords {
     const val OK = "OK"
     const val SEND_NOW = "Send now"
     const val TRY_AGAIN = "Try again"
+    const val SEND_HERE = "Send all to this PC"
+    const val OTHER_PC = "Kept for a PC at another address."
     const val DONT_SEND = "Don't send"
 
     private val ORDER = listOf("reminder", "repeating", "list_item", "alarm", "timer", "note", "chat")

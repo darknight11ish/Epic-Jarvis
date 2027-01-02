@@ -1966,6 +1966,7 @@ object JarvisRuntime {
         if (!com.jarvis.client.offline.PcWaitRules.surelyNotArrived(chat.problem.value?.kind)) return null
         if (!com.jarvis.client.offline.PcWaitRules.keeps(provenance, hasPicture, hasFile, hasShared)) return null
         if (incognito) return com.jarvis.client.offline.PcWaitWords.INCOGNITO
+        pcWait.bind(settings.host.value)
         return when (pcWait.add(message, provenance)) {
             com.jarvis.client.offline.PcWaitList.Add.ADDED -> com.jarvis.client.offline.PcWaitWords.saved(settings.auto)
             com.jarvis.client.offline.PcWaitList.Add.FULL -> com.jarvis.client.offline.PcWaitWords.FULL
@@ -2008,28 +2009,41 @@ object JarvisRuntime {
      */
     private suspend fun drainPcWait(firstId: Long?) {
         val app = appContext ?: return
+        pcWait.bind(settings.host.value)
         var pick = firstId
         while (true) {
             if (_link.value != LinkState.CONNECTED || _stale.value || chat.streaming.value || chat.temporary.value) return
             val item = (pick?.let { pcWait.takeById(it) } ?: pcWait.takeNextAuto(pcWaitSettings(app).auto)) ?: return
             pick = null
-            val answer = sendTypedChatNow(
-                item.text,
-                provenance = item.provenance,
-                shared = item.phoneAnswer?.let { com.jarvis.client.offline.PcWaitWords.check(it) },
-                fromPcWait = true,
-            )
-            if (answer.isNullOrBlank()) {
-                val kind = chat.problem.value?.kind
-                if (com.jarvis.client.offline.PcWaitRules.surelyNotArrived(kind)) {
-                    pcWait.putBack(item)
-                } else {
-                    pcWait.hold(
-                        if (kind == "connection_dropped") com.jarvis.client.offline.PcWaitList.Hold.UNSURE
-                        else com.jarvis.client.offline.PcWaitList.Hold.FAILED,
-                    )
+            var settled = false
+            try {
+                val answer = sendTypedChatNow(
+                    item.text,
+                    provenance = item.provenance,
+                    shared = item.phoneAnswer?.let { com.jarvis.client.offline.PcWaitWords.check(it) },
+                    fromPcWait = true,
+                )
+                settled = true
+                if (answer.isNullOrBlank()) {
+                    val kind = chat.problem.value?.kind
+                    if (com.jarvis.client.offline.PcWaitRules.surelyNotArrived(kind)) {
+                        pcWait.putBack(item)
+                    } else {
+                        pcWait.keepUnsent(
+                            item,
+                            if (kind == null || kind == "connection_dropped") {
+                                com.jarvis.client.offline.PcWaitList.Hold.UNSURE
+                            } else {
+                                com.jarvis.client.offline.PcWaitList.Hold.FAILED
+                            },
+                        )
+                    }
+                    return
                 }
-                return
+                pcWait.sent(item)
+            } finally {
+                // Cancelled or thrown mid-send: the PC may have it.
+                if (!settled) pcWait.keepUnsent(item, com.jarvis.client.offline.PcWaitList.Hold.UNSURE)
             }
         }
     }
@@ -15177,6 +15191,7 @@ object JarvisRuntime {
                 }
             }.getOrNull()
         } else {
+            pcWait.bind(settings.host.value)
             when (pcWait.add(offer.question, offer.provenance)) {
                 com.jarvis.client.offline.PcWaitList.Add.ADDED ->
                     com.jarvis.client.offline.PcWaitWords.saved(pcWaitSettings(app).auto)

@@ -50,6 +50,8 @@ class PcWaitList(
         val savedAt: Long,
         /** What the phone's model said, for the PC to check, or null. */
         val phoneAnswer: String? = null,
+        /** Kept while a PC at another address was paired: it waits for a tap. */
+        val otherPc: Boolean = false,
     )
 
     enum class Add { ADDED, EMPTY, FULL, TOO_LONG }
@@ -59,10 +61,20 @@ class PcWaitList(
     data class State(val items: List<Item> = emptyList(), val hold: Hold = Hold.NONE)
 
     @Serializable
-    private data class Saved(val next: Long = 1, val items: List<Item> = emptyList())
+    private data class Saved(
+        val next: Long = 1,
+        val items: List<Item> = emptyList(),
+        val hold: String = "NONE",
+        /** Handed to a send that has not finished. Found again after a crash. */
+        val inFlight: Item? = null,
+        /** The address of the PC the list was kept for. */
+        val pc: String? = null,
+    )
 
     private val lock = Any()
     private var nextId: Long = 1
+    private var inFlight: Item? = null
+    private var pc: String? = null
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
 
@@ -78,9 +90,36 @@ class PcWaitList(
     fun load(): Unit = synchronized(lock) {
         val saved = runCatching { store.read()?.let { JSON.decodeFromString(Saved.serializer(), it) } }.getOrNull()
             ?: return
-        val items = saved.items.filter { it.text.isNotBlank() }.take(MAX_ITEMS)
+        if (_state.value.items.isNotEmpty() || inFlight != null) return
+        pc = pc ?: saved.pc
+        // A send the app did not live to finish: the PC may or may not have
+        // it, so it comes back held and is never resent by itself.
+        val cut = saved.inFlight
+        val items = (listOfNotNull(cut) + saved.items).filter { it.text.isNotBlank() }.take(MAX_ITEMS + 1)
         nextId = maxOf(nextId, saved.next, (items.maxOfOrNull { it.id } ?: 0L) + 1)
-        if (_state.value.items.isEmpty()) _state.value = State(items)
+        val hold = when {
+            items.isEmpty() -> Hold.NONE
+            cut != null -> Hold.UNSURE
+            else -> Hold.entries.firstOrNull { it.name == saved.hold } ?: Hold.NONE
+        }
+        _state.value = State(items, hold)
+    }
+
+    /**
+     * Says which PC is paired now. At another address nothing kept goes by
+     * itself: it may be a different computer, and the owner's words stay on
+     * the phone until they tap Send. The same address written another way is
+     * the same PC.
+     */
+    fun bind(host: String): Unit = synchronized(lock) {
+        if (host.isBlank()) return
+        val old = pc
+        if (old == host) return
+        pc = host
+        val s = _state.value
+        val same = old == null || com.jarvis.client.data.PairingKey.sameDesktop(old, host)
+        if (!same) inFlight = inFlight?.copy(otherPc = true)
+        commit(if (same) s else s.copy(items = s.items.map { it.copy(otherPc = true) }))
     }
 
     fun add(text: String, provenance: String): Add = synchronized(lock) {
@@ -116,22 +155,27 @@ class PcWaitList(
         hit
     }
 
-    fun clear() = synchronized(lock) { commit(State()) }
+    fun clear() = synchronized(lock) {
+        inFlight = null
+        commit(State())
+    }
 
     /** Kept for longer than [MAX_AGE_MS]: it waits for the owner's tap. */
     fun stale(item: Item): Boolean = isStale(item, now())
 
     /**
-     * The next message to send by itself, removed as it is returned: null
-     * when sending by itself is off, the list is held, it is empty, or the
-     * first message is [stale] (order is kept, so nothing jumps past it).
+     * The next message to send by itself, taken off the list: null when
+     * sending by itself is off, the list is held, nothing is for this PC, or
+     * the first one that is is [stale] (order is kept, so nothing jumps past
+     * it). It stays on disk until [sent], [putBack] or [keepUnsent].
      */
     fun takeNextAuto(auto: Boolean): Item? = synchronized(lock) {
         val s = _state.value
         if (!auto || s.hold != Hold.NONE) return null
-        val first = s.items.firstOrNull() ?: return null
+        val first = s.items.firstOrNull { !it.otherPc } ?: return null
         if (stale(first)) return null
-        commit(s.copy(items = s.items.drop(1)))
+        inFlight = first
+        commit(s.copy(items = s.items - first))
         first
     }
 
@@ -139,15 +183,35 @@ class PcWaitList(
     fun takeById(id: Long): Item? = synchronized(lock) {
         val s = _state.value
         val hit = s.items.firstOrNull { it.id == id } ?: return null
+        val mine = hit.copy(otherPc = false)
+        inFlight = mine
         commit(State(items = s.items - hit, hold = Hold.NONE))
-        hit
+        mine
+    }
+
+    /** The PC answered it: gone for good. */
+    fun sent(item: Item): Unit = synchronized(lock) {
+        if (inFlight?.id != item.id) return
+        inFlight = null
+        commit(_state.value)
     }
 
     /** The send proved the PC never got it: back at the front, as it was. */
-    fun putBack(item: Item): Unit = synchronized(lock) {
+    fun putBack(item: Item): Unit = synchronized(lock) { restore(item, _state.value.hold) }
+
+    /**
+     * The send failed and the PC may have it: back at the front and the list
+     * held, so the words are not lost and nothing is sent twice by itself.
+     */
+    fun keepUnsent(item: Item, why: Hold): Unit = synchronized(lock) { restore(item, why) }
+
+    /** Only the message still out comes back: one cleared by unpairing stays gone. */
+    private fun restore(item: Item, hold: Hold) {
+        val out = inFlight ?: return
+        if (out.id != item.id) return
+        inFlight = null
         val s = _state.value
-        if (s.items.any { it.id == item.id }) return
-        commit(s.copy(items = (listOf(item) + s.items).take(MAX_ITEMS)))
+        commit(State(items = listOf(out) + s.items, hold = hold))
     }
 
     fun hold(why: Hold) = synchronized(lock) {
@@ -157,7 +221,8 @@ class PcWaitList(
 
     private fun commit(next: State) {
         _state.value = next
-        runCatching { store.write(JSON.encodeToString(Saved.serializer(), Saved(nextId, next.items))) }
+        val saved = Saved(nextId, next.items, next.hold.name, inFlight, pc)
+        runCatching { store.write(JSON.encodeToString(Saved.serializer(), saved)) }
     }
 
     companion object {
@@ -258,6 +323,7 @@ object PcWaitWords {
             "again when your PC is back."
 
     const val STALE = "Kept over a day ago, so it waits for your tap."
+    const val OTHER_PC = "Kept for a PC at another address. Tap Send only if this is the same PC."
     const val KEPT_NOTE = "Kept on this phone until sent or removed."
     const val INCOGNITO = "Not kept for later: this is an Incognito chat."
     const val INCOGNITO_WAIT = "Kept messages wait while Incognito is on. End it to send them."

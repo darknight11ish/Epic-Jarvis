@@ -1,0 +1,1 @@
+- **Messages kept for your PC stay until it answers them (2027-01-01).** A failed send no longer drops the message, and the pause survives a restart. At another PC address, what was waiting is held until you tap Send. Not tried on a phone.

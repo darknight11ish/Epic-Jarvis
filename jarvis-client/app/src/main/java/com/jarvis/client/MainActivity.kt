@@ -4056,7 +4056,9 @@ class MainActivity : FragmentActivity() {
                             val result = JarvisRuntime.handshake()
                             if (result is ApiResult.Ok) {
                                 connected = true
-                                // A different PC: what waited for the old one is dropped.
+                                // Another address: what waited for the old one
+                                // is held for the owner's tap.
+                                JarvisRuntime.pcWait.bind(JarvisRuntime.settings.host.value)
                                 JarvisRuntime.phoneSync.bind(JarvisRuntime.settings.host.value)
                                 JarvisRuntime.pairingNow = false
                                 busy = false
