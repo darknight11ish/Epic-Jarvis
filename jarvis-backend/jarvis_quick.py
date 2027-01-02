@@ -13514,9 +13514,11 @@ _COLOUR_ASK = re.compile(
 
 #: "Change the theme", naming none (2027-01-02): it was answered with a line
 #: about Obsidian's themes.
+_ON_DEVICE = r"(?: on (?:my|the|this) (?P<where>phone|pc|computer))?"
 _THEME_ASK = re.compile(
     r"(?:please )?(?:(?:change|switch|pick|choose) (?:the |my |your )?(?:colou?r )?themes?"
-    r"|(?:i want|use|pick|give me) (?:a )?(?:different|another|new) theme)(?: please)?")
+    r"|(?:i want|use|pick|give me) (?:a )?(?:different|another|new) theme)"
+    + _ON_DEVICE + r"(?: please)?")
 
 
 #: "Change the font", naming none or one this app does not have.
@@ -13535,20 +13537,32 @@ def _run_colour_ask(f: dict, peer, local, client_surface: Optional[str] = None) 
                   f"face's own colours, {where}.", "colour_ask")
 
 
+def _on_that_device(f: dict) -> str:
+    """Each app keeps its own look, so a change "on my phone" is made there."""
+    where = f.get("where")
+    if not where:
+        return ""
+    return (" Each app keeps its own, so say it to Atlas on your "
+            + ("phone." if where == "phone" else "PC."))
+
+
 def _app_setting(s: str) -> Optional[Intent]:
     try:
         import jarvis_settings_registry as R
     except Exception:
         return None
-    if _THEME_ASK.fullmatch(s):
-        return Intent("theme_ask", {})
+    m = _THEME_ASK.fullmatch(s)
+    if m:
+        return Intent("theme_ask", {"where": m.group("where") or ""})
     if _FONT_ASK.fullmatch(s):
         # "change the font to system" names a real one: set it.
-        named = re.search(r" to (?:the )?(.+?)(?: font)?(?: please)?$", s)
+        device = re.search(r" on (?:my|the|this) (phone|pc|computer)(?: please)?$", s)
+        named = re.search(r" to (?:the )?(.+?)(?: font| one)?(?: please)?$",
+                          s[:device.start()] if device else s)
         value = R.app_setting("text_font").options().get(_squash(named.group(1))) if named else None
-        if value is not None:
+        if value is not None and not device:
             return Intent("app_setting", {"key": "text_font", "value": value})
-        return Intent("font_ask", {})
+        return Intent("font_ask", {"where": device.group(1) if device else ""})
     m = _COLOUR_ASK.fullmatch(s)
     if m:
         return Intent("colour_ask", {"colour": m.group("colour")})
@@ -55166,12 +55180,13 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
                       "on its own. Nothing changed yet.", "story_tool_which")
     if n == "theme_ask":
         return Result("Which theme? There are three: Reactor (dark), Daylight (light) "
-                      "and High contrast. Say \"use the daylight theme\", for example.",
+                      "and High contrast. Say \"use the daylight theme\", for example."
+                      + _on_that_device(f),
                       "theme_ask")
     if n == "font_ask":
         return Result("There are three fonts: Atlas, System and Easy to read. Say \"use "
                       "the easy to read font\", for example. For the size, say \"make the "
-                      "text bigger\".", "font_ask")
+                      "text bigger\"." + _on_that_device(f), "font_ask")
     if n == "colour_ask":
         return _run_colour_ask(f, peer, local, client_surface)
     if n == "app_setting":
@@ -61895,10 +61910,13 @@ def _run_tool_switch_state(f: dict) -> Result:
     except Exception:
         value = None
     if value and _tool_held_back(tool):
-        return Result(f"{label[:1].upper()}{label[1:]} is not working right now: it is "
-                      "in your list of tools, but its own switch is off or something it "
-                      f"needs is not set up. Say \"turn on {label}\" to try.",
-                      "tool_switch_state")
+        own = {"web_search": "Its own switch, in Settings, Web search, is off.",
+               "web_archive": "Its own switch in Settings is off.",
+               "send_text_message": "It needs hands-free mode, which is off.",
+               "send_message": "It needs Messaging, which is off."}.get(
+                   tool, "Another switch is off, or something it needs is not set up.")
+        return Result(f"{label[:1].upper()}{label[1:]} is not working right now, although "
+                      f"it is in your list of tools. {own}", "tool_switch_state")
     state = "on" if value else "off"
     other = "off" if value else "on"
     # THE DUPLICATED WORD (2026-11-29, measured live): the label used to be the

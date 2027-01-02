@@ -41,6 +41,15 @@ check("a \"can you\" question is told what is off",
       "switched off" in got and "file" in got.lower(), got)
 check("...and a tool that is on is not in the list", "calculator" not in got.lower(), got)
 check("an ordinary question adds nothing", hint("what is the capital of France?", {"calculator"}) == "")
+listed({"calculator", "web_search", "send_text_message"})
+got = hint("can you look something up?", {"calculator"}, raw={"calculator", "web_search", "send_text_message"})
+check("a tool held by its own switch is not sent to What asks first",
+      "web search" not in got.lower() and "send text" not in got.lower(), got)
+AG._web_search_switched_off = lambda: True
+got = said("is web search on?")
+check("a held-back tool is not answered with \"turn on\"",
+      got is not None and "Say \"turn on" not in got and "Web search" in got, got)
+AG._web_search_switched_off = lambda: False
 listed(set(), why="could not be read")
 check("an unreadable list adds nothing", hint("can you rename that file?", {"calculator"}) == "")
 check("...and is not reported as every tool off",

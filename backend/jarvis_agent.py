@@ -25473,7 +25473,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                                    raw=enabled_tools)
         if not _off_hint:
             _off_hint = _off_list_hint(_newest_user_text(messages),
-                                       offered_tools(enabled_tools))
+                                       offered_tools(enabled_tools), enabled_tools)
         if _off_hint:
             convo = list(convo) + [{"role": "system", "content": _off_hint}]
     # SEVERAL REQUESTS IN ONE MESSAGE (2026-12-11): the quick path hands a message
@@ -28619,7 +28619,7 @@ _ABILITY_ASK = re.compile(
     r"would you be able to|do you have)\b", re.I)
 
 
-def _off_list_hint(owner_words: str, offered) -> str:
+def _off_list_hint(owner_words: str, offered, raw=None) -> str:
     """For a "can you ...?" that no pattern above matched: the short list of
     what is switched off, so the model does not have to guess (2027-01-02).
     Added at the end of the prompt, on those turns only, so the cached start
@@ -28632,9 +28632,13 @@ def _off_list_hint(owner_words: str, offered) -> str:
             return ""
         import jarvis_settings_registry as R
         offered = set(offered or ())
+        # A tool that is listed but held by its own switch (web search,
+        # hands-free, Messaging, a mode) is left out: "What asks first" would be
+        # the wrong place to send the owner.
+        raw = set(raw or ())
         off = []
         for tool, names in R.tool_targets().items():
-            if tool not in TOOLS or tool in offered:
+            if tool not in TOOLS or tool in offered or tool in raw:
                 continue
             name = str((names or (tool,))[0])
             name = name[4:] if name.startswith("the ") else name

@@ -46,6 +46,12 @@ for text, value in (("change the font to system", "system"),
     check(f"{text!r} sets it", i is not None and i.name == "app_setting"
           and i.f == {"key": "text_font", "value": value}, i)
 
+for text, name in (("change the theme on my phone", "theme_ask"),
+                   ("change the font to easy to read on my phone", "font_ask")):
+    i, reply = said(text)
+    check(f"{text!r} says to do it on the phone",
+          i is not None and i.name == name and "on your phone" in reply, reply or i)
+
 for text, key, value in (("use the daylight theme", "theme", "daylight"),
                          ("switch to dark mode", "theme", "reactor")):
     i = Q.match(text)
