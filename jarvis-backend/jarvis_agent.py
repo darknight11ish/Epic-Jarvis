@@ -1179,9 +1179,18 @@ def _browser_site_check(state, watch: "_TurnWatch") -> tuple:
 
 
 def _has_final_request(args) -> bool:
-    """True when a browser_control call asks for a final (form-sending) click."""
+    """True when a browser_control call asks for a final (form-sending) click,
+    or clicks something named like a payment - the plan marks that one final
+    whether or not the model did, so the same rules apply to it."""
     reqs = args.get("requests") if isinstance(args, dict) else None
-    return any(isinstance(r, dict) and r.get("final") for r in (reqs or []))
+    try:
+        from jarvis_web_tasks import is_payment_click
+    except ImportError:
+        def is_payment_click(_name):
+            return False
+    return any(isinstance(r, dict) and (r.get("final") or (
+        str(r.get("action") or "").strip() == "click" and is_payment_click(r.get("name"))))
+        for r in (reqs or []))
 
 
 def _form_review_refusal(args: dict, watch: "_TurnWatch") -> str:
