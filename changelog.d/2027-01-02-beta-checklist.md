@@ -1,0 +1,1 @@
+- **A "Ready for beta?" page on the Roadmap:** what has to be true before Atlas is called beta, and what passes today (4 of 33 lines). The PC's Roadmap screen now keeps line breaks, so long pages no longer run together into one block.
