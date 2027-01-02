@@ -84,6 +84,9 @@ def t_only_a_real_request_raises_a_card():
                        ("check my email", "email_check"),
                        ("are the lights on?", "home_read"),
                        ("what is the thermostat set to?", "home_read"),
+                       ("why are the lights still on?", "home_read"),
+                       ("why don't you send Sam an email saying I'm running late?", "send_email"),
+                       ("help me reply to Dana's email and send it", "send_email"),
                        ("how much is 12 times 9", "calculator")):
         got = WT.tools_for_task(said, strict=True)
         check(f"still asks: {said}", tool in got, got)

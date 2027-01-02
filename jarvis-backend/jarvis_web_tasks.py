@@ -1386,11 +1386,17 @@ _SUM_WORDS = _re.compile(
 
 #: Asking how to do something, why something happens, or for help with the
 #: words is not asking Atlas to do it: no card for these (ask-me-first only).
-_ASKS_ABOUT = _re.compile(
-    r"^\W*(?:why|how\s+(?:do|can|should|would)\s+(?:i|you|we)|how\s+to|"
+_HOW_OR_WORDS = (
+    r"how\s+(?:do|can|should|would)\s+(?:i|you|we)|how\s+to|"
     r"(?:can|could|will|would)\s+you\s+help\s+me\s+(?:to\s+)?(?:write|reply|respond|draft|word|phrase)|"
-    r"help\s+me\s+(?:to\s+)?(?:write|reply|respond|draft|word|phrase))\b", _re.I)
-_ACTS_ON_IT = ("send_email", "home_read")
+    r"help\s+me\s+(?:to\s+)?(?:write|reply|respond|draft|word|phrase)")
+#: "Why don't you send ..." is a request, and "... and send it" still sends.
+_NO_SEND = _re.compile(
+    r"^(?!.*\band\s+send\b)\W*(?:why(?!\s+(?:don'?t|not|can'?t|won'?t)\b)|" + _HOW_OR_WORDS
+    + r")\b", _re.I)
+#: "Why are the lights still on?" is answered by reading the home; "why do the
+#: lights flicker?" is about how things work.
+_NO_HOME = _re.compile(r"^\W*(?:why\s+(?:do|does)\b|(?:" + _HOW_OR_WORDS + r")\b)", _re.I)
 
 
 def tools_for_task(words, *, strict: bool = False) -> list:
@@ -1416,8 +1422,10 @@ def tools_for_task(words, *, strict: bool = False) -> list:
     if (_HOME_COMMAND.search(text) and not _HOME_QUESTION.match(text)
             and "home_read" in out):
         out.remove("home_read")
-    if strict and _ASKS_ABOUT.match(text):
-        out = [t for t in out if t not in _ACTS_ON_IT]
+    if strict and _NO_SEND.match(text) and "send_email" in out:
+        out.remove("send_email")
+    if strict and _NO_HOME.match(text) and "home_read" in out:
+        out.remove("home_read")
     return out
 
 

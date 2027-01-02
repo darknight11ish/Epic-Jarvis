@@ -1505,6 +1505,9 @@ pub fn mode_plan_for(
             "the update tool refused to answer ({})",
             output.status
         )),
+        Err(err) if err.kind() == std::io::ErrorKind::TimedOut => {
+            not_shown("the update tool took too long, so it was stopped")
+        }
         Err(err) => not_shown(&format!("the update tool could not be started: {err}")),
     }
 }
