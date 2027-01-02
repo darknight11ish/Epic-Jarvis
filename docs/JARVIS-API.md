@@ -36390,8 +36390,12 @@ Program targets are lowercase executable names (`notepad.exe`) - the name the
 desktop's own open/app-control code already resolves. Matching is
 case-insensitive, normalises `..` and separators, and resolves the candidate
 before comparing, so a symlink that leads into a protected folder is protected
-too. A damaged or missing store is **empty and safe**: no crash, no accidental
-protection, never "protect everything".
+too. A missing store is empty. A damaged one (unreadable, cut short, or holding
+a row that cannot be kept) is read from the last good copy
+(`protected-items.json.bak`), and `GET /api/protection` says so in `warning`
+(also put at the front of `change_card`, which both apps show). With no good
+copy, every path and program check refuses until the file is repaired or
+deleted.
 
 ### 171.2 The routes
 

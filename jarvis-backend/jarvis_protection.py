@@ -29,9 +29,9 @@ The request is "block access", which is only real if EVERY door asks. So the
 module exposes a small, boring API and the existing modules call it BEFORE they
 do anything (see ``ENFORCEMENT`` below). Protection WINS over every allow-list
 ("Folders Atlas may look in", app-control's list), over a chat request, and
-over any default tier - a tier ``auto`` read is still refused. A damaged or
-missing store is **empty and safe**: it never crashes, never blocks the
-feature's own settings, and never means "protect everything".
+over any default tier - a tier ``auto`` read is still refused. A missing store is
+empty. A damaged one is read from the last good copy, with a warning; with no
+copy left, everything it guards is refused until it is repaired.
 
 THE STORE
 
@@ -413,7 +413,7 @@ def program_keys(name) -> set:
 
 
 # ---------------------------------------------------------------------------
-#   The store - readable, versioned, and EMPTY AND SAFE when damaged
+#   The store - readable, versioned, and never quietly empty when damaged
 # ---------------------------------------------------------------------------
 
 
@@ -438,25 +438,80 @@ def _valid_item(raw) -> dict:
     return item
 
 
-def load() -> dict:
-    """The store as a dict. A missing, damaged or wrongly shaped file is EMPTY
-    and safe: no crash, no accidental protection, and never "protect
-    everything" - that is the contract's rule, not an accident."""
+#: Said wherever the list is damaged and no good copy of it is left.
+DAMAGED = ("Atlas's Protected from Atlas list file is damaged, so it cannot tell what "
+           "you protected and is not going to {what}. Repair or delete "
+           "protected-items.json in Atlas's settings folder on your PC.")
+#: Said when the file is damaged and the last good copy is standing in.
+FROM_COPY = ("Warning: your Protected from Atlas list file is damaged. Atlas is using "
+             "the last good copy of it. Check the list below.")
+
+
+def _backup_path() -> Path:
+    path = store_path()
+    return path.with_name(path.name + ".bak")
+
+
+def _parse(path):
+    """The entries in `path`, or None when the file is damaged: unreadable,
+    not JSON, the wrong shape, or holding even one row that cannot be kept."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))  # a Notepad BOM is fine
+    except Exception:                                       # noqa: BLE001
+        return None
+    rows = data.get("items") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        return None
+    clean = [_valid_item(entry) for entry in rows[:MAX_ITEMS]]
+    return clean if all(clean) else None
+
+
+def _keep_copy(path) -> None:
+    """The last good list, beside it. Best effort."""
+    try:
+        bak = _backup_path()
+        if not bak.exists() or bak.stat().st_mtime_ns < path.stat().st_mtime_ns:
+            tmp = bak.with_name(bak.name + ".tmp")
+            tmp.write_bytes(path.read_bytes())
+            os.replace(str(tmp), str(bak))
+    except OSError:
+        pass
+
+
+def _read() -> tuple:
+    """(entries, state): "ok", "missing", "copy" (damaged, the last good copy is
+    used) or "damaged" (nothing to go on, so everything is refused)."""
     path = store_path()
     try:
-        raw = path.read_text(encoding="utf-8")
-        data = json.loads(raw)
-    except Exception:                                       # noqa: BLE001
-        return {"version": STORE_VERSION, "items": []}
-    items = data.get("items") if isinstance(data, dict) else None
-    if not isinstance(items, list):
-        return {"version": STORE_VERSION, "items": []}
-    clean = []
-    for entry in items[:MAX_ITEMS]:
-        item = _valid_item(entry)
-        if item:
-            clean.append(item)
-    return {"version": STORE_VERSION, "items": clean}
+        path.stat()
+    except FileNotFoundError:
+        return [], "missing"
+    except OSError:
+        pass
+    got = _parse(path)
+    if got is not None:
+        _keep_copy(path)
+        return got, "ok"
+    got = _parse(_backup_path())
+    if got is not None:
+        return got, "copy"
+    return [], "damaged"
+
+
+def state() -> str:
+    return _read()[1]
+
+
+def load() -> dict:
+    """The store as a dict. A missing file is empty. A damaged one is read from
+    the last good copy; with no good copy it has no entries and `state()` is
+    "damaged", which the checks below refuse on."""
+    return {"version": STORE_VERSION, "items": _read()[0]}
+
+
+def _damaged_item(kind: str, target) -> dict:
+    return {"id": "", "kind": kind, "target": str(target), "mode": "blocked",
+            "damaged": True}
 
 
 def items() -> list:
@@ -468,12 +523,16 @@ def save(new_items: list) -> None:
     """Write the list atomically, human-readable, beside the other settings."""
     path = store_path()
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() and _parse(path) is None:
+        # Never write over the only sign of what was protected.
+        os.replace(str(path), str(path.with_name(path.name + ".damaged")))
     payload = {"version": STORE_VERSION,
                "items": [dict(i) for i in new_items[:MAX_ITEMS]]}
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(payload, indent=1, sort_keys=False) + "\n",
                    encoding="utf-8")
     os.replace(str(tmp), str(path))
+    _keep_copy(path)
 
 
 def public_item(item: dict) -> dict:
@@ -491,7 +550,10 @@ def path_checker(*, write: bool = False):
     entries resolved, ONCE. Reading it again for every file made a photo search
     of 2,000 files take 40 seconds with 30 entries. Make a new one for every
     operation, never keep one: an entry added later is not in it."""
-    table = [(item, _path_forms(item["target"])) for item in items()]
+    stored, how = _read()
+    if how == "damaged":
+        return lambda path: DAMAGED.format(what="change it" if write else "read it")
+    table = [(item, _path_forms(item["target"])) for item in stored]
     store = store_path()
     store_forms = (_path_forms(str(store)), _path_forms(str(store.parent)),
                    store.name.lower())
@@ -533,7 +595,10 @@ def matching_path_item(path) -> dict:
     candidates = _path_forms(path)
     if not any(candidates):
         return {}
-    return _covering(candidates, ((item, _path_forms(item["target"])) for item in items()))
+    stored, how = _read()
+    if how == "damaged":
+        return _damaged_item("file", path)
+    return _covering(candidates, ((item, _path_forms(item["target"])) for item in stored))
 
 
 def matching_program_item(name) -> dict:
@@ -541,7 +606,10 @@ def matching_program_item(name) -> dict:
     wanted = program_keys(name)
     if not wanted:
         return {}
-    for item in items():
+    stored, how = _read()
+    if how == "damaged":
+        return _damaged_item("program", name)
+    for item in stored:
         if item.get("kind") == "program" and (wanted & program_keys(item["target"])):
             return item
     return {}
@@ -602,6 +670,8 @@ def job_state(job_id) -> dict:
 
 
 def _sentence(item: dict, what: str) -> str:
+    if item.get("damaged"):
+        return DAMAGED.format(what=what)
     mode = item.get("mode")
     if mode == "blocked":
         return (f"{item.get('target')} is on your Protected from Atlas list as "
@@ -680,7 +750,7 @@ def blocked_programs() -> list:
 
 
 def has_blocked_programs() -> bool:
-    return bool(blocked_programs())
+    return state() == "damaged" or bool(blocked_programs())
 
 
 # ---------------------------------------------------------------------------
@@ -932,10 +1002,14 @@ def _error(code: int, message: str, **extra) -> tuple:
 
 def handle_get() -> tuple:
     """GET /api/protection - the list, in the PC's own words."""
-    got = items()
+    got, how = _read()
+    warning = {"copy": FROM_COPY,
+               "damaged": DAMAGED.format(what="open or act on anything")}.get(how, "")
     return 200, {"ok": True, "count": len(got),
                  "items": [public_item(i) for i in got],
-                 "modes": list(MODES), "change_card": CHANGE_CARD}
+                 "modes": list(MODES), "warning": warning,
+                 # Both apps already print change_card, so the warning shows there.
+                 "change_card": (warning + " " + CHANGE_CARD).strip()}
 
 
 def handle_add(body, *, from_this_pc: bool, known_programs=None) -> tuple:

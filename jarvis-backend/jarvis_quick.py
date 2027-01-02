@@ -27303,7 +27303,9 @@ def _run_honest_state(f: dict) -> Result:
                           "honest_state")
         items = list(body.get("items") or [])
         change = str(body.get("change_card") or "").strip()
-        if not items:
+        if not items and str(body.get("warning") or ""):
+            words = str(body.get("warning"))
+        elif not items:
             words = "Nothing is protected from Atlas right now."
         else:
             parts = []
