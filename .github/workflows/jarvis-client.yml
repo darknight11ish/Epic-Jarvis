@@ -1188,6 +1188,7 @@ jobs:
           size=$(du -h "jarvis-client/artifacts/$apk" | cut -f1)
           commit_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"
           built_at=$(date -u '+%Y-%m-%d %H:%M UTC')
+          built_day=$(date -u '+%-d %B %Y')
 
           # The one version number (VERSION at the top of the repository), with
           # this workflow's run number as the last part - the same number the
@@ -1285,33 +1286,44 @@ jobs:
           fi
           # The plain-words notes under changelog.d/ first; commit subjects only
           # when this build added none.
-          changes=$(python3 tools/gen_client_changes.py --rev "$range" --markdown 2>/dev/null | head -c 4000 || true)
+          changes=$(python3 tools/gen_client_changes.py --rev "$range" --markdown 2>/dev/null || true)
           if [ -z "$changes" ]; then
-            changes=$(git log --no-merges --pretty=format:'- %s' "$range" 2>/dev/null | head -c 4000 || true)
+            changes="Small behind-the-scenes improvements only."
           fi
-          if [ -z "$changes" ]; then
-            changes="(No commit subjects to list for this build.)"
+          known=$(awk '/^## /{on = ($0 == "## Android")} on && /^- /' docs/known-problems.md 2>/dev/null || true)
+          problems=()
+          if [ -n "$known" ]; then
+            problems=("## Known problems" "" "$known" "")
           fi
 
-          # Short and plain. Only main publishes here; the notes still name
-          # the branch, so an old release can be told apart. The rotation
-          # banner, when the flag is present, is always the first line.
+          # Short and plain. Only main publishes here. The rotation banner,
+          # when the flag is present, is always the first line. The phone reads
+          # the "- " lines under "What's changed" (UpdateCheck.changesIn).
           notes=$(printf '%s\n' \
             "${rotation[@]}" \
-            "**Atlas for Android $version** - from \`$GITHUB_REF_NAME\`, commit [\`$short\`]($commit_url), built $built_at." \
+            "## Download for Android: [$apk]($apk_url) ($size)" \
+            "" \
+            "Open this page on the phone and tap that file, then allow the install. It goes over your old copy and keeps your settings." \
+            "" \
+            "**Already have Atlas?** The app tells you when a newer version is here. The other files below are for the app; you do not need them." \
+            "" \
+            "**Atlas for Android $version**, the current version, built $built_day. It passed its tests and was installed and started on a test phone." \
             "" \
             "## What's changed" \
             "" \
             "$changes" \
             "" \
-            "**Install:** open this page on the phone and tap \`$apk\` ($size), or from the PC: \`adb install -r $apk\`" \
+            "${problems[@]}" \
+            "<details><summary>For checking the download, and install errors</summary>" \
             "" \
-            "**Checked before publishing:** the tests passed, and this exact file was installed on an Android emulator and started." \
+            "From \`$GITHUB_REF_NAME\`, commit [\`$short\`]($commit_url), built $built_at. From a PC: \`adb install -r $apk\`" \
             "" \
-            "**Verify the download:** APK SHA-256 \`$file_sha\`; signing certificate SHA-256 \`$cert_sha\` (lowercase 64-hex, no colons)." \
+            "APK SHA-256 \`$file_sha\`; signing certificate SHA-256 \`$cert_sha\` (lowercase 64-hex, no colons)." \
             "" \
-            "If installing says \`INSTALL_FAILED_UPDATE_INCOMPATIBLE\`, the copy on the phone was signed with a different key (builds from before 19 Sep 2026 were). Uninstall it once, install this one, and pair again. Do not uninstall to get past this for any later build - tell the Claude session instead.")
-          title="Atlas for Android $version ($GITHUB_REF_NAME @ $short)"
+            "If installing says \`INSTALL_FAILED_UPDATE_INCOMPATIBLE\`, the copy on the phone was signed with a different key (builds from before 19 Sep 2026 were). Uninstall it once, install this one, and pair again. Do not uninstall to get past this for any later build." \
+            "" \
+            "</details>")
+          title="Atlas for Android $version - current, built $built_day"
 
           # Replace the old build WITHOUT a moment of having none. The old
           # way deleted the release first and then created the new one, so a
@@ -1333,7 +1345,7 @@ jobs:
             rid=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id)
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$rid" \
               -f target_commitish="$GITHUB_SHA" >/dev/null
-            gh release edit "$TAG" --prerelease --title "$title" --notes "$notes"
+            gh release edit "$TAG" --prerelease=false --latest=false --title "$title" --notes "$notes"
             gh release view "$TAG" --json assets --jq '.assets[].name' | while IFS= read -r old; do
               # Keep the new APK, its manifest and the notes; everything else on the
               # rolling release is the previous build and goes.
@@ -1343,11 +1355,23 @@ jobs:
             done
           else
             gh release create "$TAG" "jarvis-client/artifacts/$apk" "jarvis-client/artifacts/$manifest" "${extra[@]}" \
-              --prerelease \
+              --latest=false \
               --target "$GITHUB_SHA" \
               --title "$title" \
               --notes "$notes"
           fi
+
+          # Plain names for the files on the page (the app fetches by file name).
+          rid=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id)
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$rid/assets?per_page=100" \
+              --jq '.[] | [.id, .name] | @tsv' | while IFS=$'\t' read -r id name; do
+            case "$name" in
+              *.apk) label="1. TAP THIS: Atlas for Android (.apk)" ;;
+              *) label="Used by the app, not needed: $name" ;;
+            esac
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$id" -f label="$label" >/dev/null \
+              || echo "::warning::Could not label $name."
+          done
 
           echo "Published: $(gh release view "$TAG" --json url --jq .url)"
 

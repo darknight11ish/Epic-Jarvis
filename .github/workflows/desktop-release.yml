@@ -100,6 +100,9 @@ jobs:
         with:
           # The token is not left in the checkout for the build to read.
           persist-credentials: false
+          # Full history: "What changed" lists what is new since the build
+          # that is on the release page now.
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
@@ -281,18 +284,24 @@ jobs:
         if: steps.plan.outputs.publish == 'true'
         env:
           VERSION: ${{ steps.plan.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           # No MSI in latest.json (2026-12-19): updates always use the per-user
           # NSIS installer, so no update can bring back an all-users copy, the
           # thing the installer offered to uninstall mid-update
           # (jarvis-desktop/src-tauri/src/machine_install.rs).
-          # "What changed?", from the repository's own changelog (2026-10-26).
-          # This is the SAME text the chat answers read back through
-          # jarvis_quick.py, so the two cannot say different things.
+          # "What changed?", from the repository's own change notes (2026-10-26),
+          # since the build that is live now. This is the SAME text the chat
+          # answers read back through jarvis_quick.py, and the release page.
+          since=()
+          prev=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .target_commitish 2>/dev/null || true)
+          if [ -n "$prev" ] && [ "$prev" != "$GITHUB_SHA" ] && git cat-file -e "${prev}^{commit}" 2>/dev/null; then
+            since=(--since "$prev")
+          fi
           notes=$(node scripts/release-notes.mjs \
-            --version "$VERSION" --commit "$GITHUB_SHA" --branch "$GITHUB_REF_NAME")
-          printf '%s\n' "$notes" > dist/notes.txt
+            --version "$VERSION" --commit "$GITHUB_SHA" --branch "$GITHUB_REF_NAME" "${since[@]}")
+          printf '%s\n' "$notes" > notes.txt
           node scripts/updater-manifest.mjs \
             --version "$VERSION" \
             --commit "$GITHUB_SHA" \
@@ -314,20 +323,48 @@ jobs:
         run: |
           set -euo pipefail
           short="${GITHUB_SHA::7}"
-          # The same notes `latest.json` carries (the notes file was written by
-          # the step above), then the three lines that only belong on the
-          # release page. One source, so the page and the app cannot disagree.
-          changes=$(cat dist/notes.txt)
+          file="jarvis-desktop_${VERSION}_x64-setup.exe"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/$file"
+          # The same notes `latest.json` carries, with the headings made into
+          # headings. One source, so the page and the app cannot disagree.
+          changes=$(sed -e '1,2d' \
+            -e 's/^New$/**New**\n/' -e 's/^Fixed$/**Fixed**\n/' \
+            -e 's/^Known problems$/## Known problems\n/' notes.txt)
           notes=$(printf '%s\n' \
+            "## Download for Windows: [$file]($url)" \
+            "" \
+            "Run that one file. If Windows says it \"protected your PC\", click **More info**, then **Run anyway**." \
+            "" \
+            "**Already have Atlas?** Open Settings, Updates, press **Check now**, then **Install**. Atlas never installs an update on its own." \
+            "" \
+            "The other files below are for the app's own updates. You do not need them." \
+            "" \
+            "**Atlas Desktop $VERSION**, built $(date -u '+%-d %B %Y')." \
+            "" \
+            "## What's changed" \
+            "" \
             "$changes" \
             "" \
-            "Already installed and signed? Settings -> Updates -> Check now, then Install. Atlas never installs an update on its own." \
+            "<details><summary>For checking the download</summary>" \
             "" \
-            "First time, or your copy says updates are not set up: download \`jarvis-desktop_${VERSION}_x64-setup.exe\` below and run it once." \
+            "Built from commit [\`$short\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA). The app refuses an update whose signature does not match the key it was built with." \
             "" \
-            "Every installer here is signed; the app refuses a download whose signature does not match the key it was built with. This tag is rolling.")
+            "</details>")
           TITLE="Jarvis Desktop - latest ($VERSION)" NOTES="$notes" DIST=dist \
             bash scripts/publish-release.sh
+          # Plain names for the files on the page. Only the label changes: the
+          # app fetches them by file name, which stays.
+          rid=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id)
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$rid/assets?per_page=100" \
+              --jq '.[] | [.id, .name] | @tsv' | while IFS=$'\t' read -r id name; do
+            case "$name" in
+              *-setup.exe) label="1. DOWNLOAD THIS: Windows installer (.exe)" ;;
+              *.msi) label="Other installer (.msi), not needed" ;;
+              *) label="Used by the app, not needed: $name" ;;
+            esac
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$id" -f label="$label" >/dev/null \
+              || echo "::warning::Could not label $name."
+          done
           echo "Published: $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url --jq .url)"
 
       - name: Explain a failed publish

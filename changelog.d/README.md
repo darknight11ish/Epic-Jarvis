@@ -14,6 +14,11 @@ used to go into `CHANGELOG.md`:
 - **The phone's Galaxy gets a read-only "at a glance" band (2026-10-23).** What changed, and one honest limit.
 ```
 
+The bold title is what the release pages and the update screens show, so write it
+in plain words, as one whole phrase. It is listed under **Fixed** when it reads
+like a fix ("no longer", "fixed", "again"...), otherwise under **New**. Start the
+title with `Fixed:` or `New:` to decide it yourself.
+
 The date in the name decides the order. Do **not** edit `CHANGELOG.md` from a
 feature pull request.
 

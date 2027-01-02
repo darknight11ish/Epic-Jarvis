@@ -1,0 +1,1 @@
+- **2027-01-02 — Release pages:** both pages list New, Fixed and Known problems since the previous build, in whole lines, with the file to download first; known problems are kept by hand in `docs/known-problems.md`; the Android release is a full release, not Pre-release, and the rolling tags, file names and signing stay as they were.
