@@ -1,0 +1,1 @@
+- **A tool switch asks for your fingerprint again.** On a PC set up early, the card that turns a reading tool on was still rated as one that can be undone, so a phone approved it with no fingerprint or PIN and the PC asked no Windows Hello. The next update corrects the rating.
