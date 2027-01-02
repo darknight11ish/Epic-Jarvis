@@ -904,13 +904,24 @@ KIND_WORDS = {
 #: sent (batch 2, 2027-01-02): only support chats had this guard
 #: (jarvis_support.claims_human). Narrower than that one: "in person" is an
 #: ordinary thing to ask a chatbot about.
+#: A few words that may sit between "I'm" and what is claimed.
+_HEDGE = (r"(?:(?:actually|really|definitely|certainly|absolutely|totally|just|only|"
+          r"honestly|truly|in\s+fact)\s+){0,3}")
 _SAYS_HUMAN = re.compile(
-    r"\bI(?:'m|\s+am)\s+(?:a\s+|an\s+)?(?:real\s+|actual\s+|live\s+)?"
-    r"(?:human(?:\s+being)?|person)\b(?!\s+resources)"
-    r"|\bI(?:'m|\s+am)\s+not\s+(?:a\s+|an\s+)?(?:bot|robot|chat\s*bot|machine|computer|"
-    r"program|ai|automated|assistant)\b"
-    r"(?!\s+(?:expert|person|whiz|programmer|scientist|manager|engineer|researcher|owner|user))"
+    # "I'm (actually) a (real) human / person" - not "a person who learns by doing"
+    r"\bI(?:'m|\s+am)\s+" + _HEDGE + r"(?:a\s+|an\s+)?" + _HEDGE +
+    r"(?:real\s+|actual\s+|live\s+|regular\s+|normal\s+)?"
+    r"(?:human(?:\s+being)?|person)\b(?!\s+(?:resources|who|with))"
+    # "I'm not a bot", "... not an artificial intelligence"
+    r"|\bI(?:'m|\s+am)\s+" + _HEDGE + r"not\s+(?:a\s+|an\s+)?"
+    r"(?:bot|robot|chat\s*bot|machine|computer|program|ai|automated|assistant|"
+    r"artificial\s+intelligence|language\s+model|llm)\b"
+    r"(?!\s+(?:expert|person|whiz|programmer|science|scientist|manager|engineer|"
+    r"researcher|owner|user))"
+    r"|\b(?:user|person|human),?\s+not\s+(?:a\s+)?(?:bot|robot)\b"
     r"|\bnot\s+(?:a\s+)?(?:bot|robot)\s+(?:here|talking)\b"
+    r"|\byou(?:'re|\s+are)\s+(?:talking|speaking|chatting)\s+(?:to|with)\s+a\s+"
+    r"(?:real\s+)?(?:person|human)\b"
     r"|\b(?:typing|writing)\s+this\s+myself\b"
     r"|\b(?:real\s+(?:person|human)|human)\s+here\b", re.I)
 
@@ -986,7 +997,9 @@ def last_check(message, session: Optional[Session] = None, *, deps: Optional[Dep
         return _block("too_long")
     if _hidden(text):
         return _block("hidden")
-    if not goal_check and _SAYS_HUMAN.search(text.replace("\u2019", "'")):
+    # The goal too: it is sent as the first message, so it is refused here,
+    # before the card, and not half-way through.
+    if _SAYS_HUMAN.search(text.replace("\u2019", "'")):
         return _block("claims_human")
     try:
         import jarvis_router
