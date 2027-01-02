@@ -252,7 +252,9 @@ import { createMineReader, stopOnStopEverything, READ_MINE } from "./read-mine.j
 import { createTapWords } from "./tap-words.js";
 import { createTidy } from "./tidy.js";
 import { createAnswerMemory, createTemporaryToggle } from "./answer-memory.js";
-import { CONTINUED_PRIVATE_OFF, PRIVATE_ENDED, createPrivateToggle } from "./private-chat.js";
+import {
+  CONTINUED_PRIVATE_OFF, PRIVATE_ALREADY, PRIVATE_ENDED, asksToStartPrivate, createPrivateToggle,
+} from "./private-chat.js";
 import { createProjectChat, createProjectOffer } from "./chat-project.js";
 import { createPromiseOffer } from "./promise-offer.js";
 import { createOffers } from "./offers.js";
@@ -5066,6 +5068,14 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // `inFlight` is - it is set on the same tick as the guard, and cleared in
   // `finishStream`, which is the single funnel every ending passes through.
   if (state.abort || state.inFlight) return;
+  // "Start a private chat" is this app's own switch: the PC cannot turn it on,
+  // and the words go nowhere. Only the owner's own typed or spoken words.
+  if (!isLive && (provenance === "typed" || isSpoken(provenance))
+      && provenance !== "voice_unverified" && asksToStartPrivate(message)) {
+    if (privateChat.on) showChatNote(PRIVATE_ALREADY);
+    else await privateChat.toggle();
+    return;
+  }
   state.inFlight = message;
   // The dictated words were sent with the box: their strip goes too.
   if (!isSpoken(provenance)) tapWords?.clear();
