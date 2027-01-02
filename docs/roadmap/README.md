@@ -11,6 +11,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 - [Default apps, and directions with several stops](default-apps.md)
 - [Floating icon, side panel and pictures-in-picture](floating-icon.md)
 - [One backup section, one recovery code](backups-one-code.md)
+- [The phone on its own, and losing the PC](phone-on-its-own.md)
 - [Risk and confidence marks](risk-and-confidence.md)
 - [Test story mode properly](story-mode-testing.md)
 - [This roadmap inside Atlas](roadmap-in-atlas.md)
