@@ -76,6 +76,8 @@ import zipfile
 from pathlib import Path
 from typing import Any, Optional
 
+import jarvis_safe_file as SF
+
 #: The gate action the copy is decided under. `jarvis_skills.install()` raises
 #: it and `jarvis_skill_menu` names the same one: the shipped action for
 #: "changes the running program's own code", tier "ask". No new action, no new
@@ -307,6 +309,8 @@ def read_ledger() -> dict:
     except FileNotFoundError:
         return {"schema": SCHEMA, "packs": {}, "note": ""}
     except Exception as exc:
+        SF.problem(path)            # keeps a copy and tells the owner, once
+        SF.unread(path)             # and the next save is refused, not written over it
         return {"schema": SCHEMA, "packs": {},
                 "note": (f"the pack ledger at {path} could not be read "
                          f"({type(exc).__name__}), so it was treated as empty. "
@@ -323,10 +327,7 @@ def _write_ledger(data: dict) -> bool:
     """Write the ledger atomically. False is an answer: the caller says so."""
     path = ledger_path()
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(path.name + ".tmp")
-        tmp.write_text(json.dumps(data, indent=2, sort_keys=True), "utf-8")
-        os.replace(tmp, path)
+        SF.write_json(path, data, indent=2, sort_keys=True)
         return True
     except Exception:
         return False

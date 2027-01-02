@@ -605,11 +605,16 @@ def folders() -> list:
 def _save(items: list) -> None:
     with _S_LOCK:
         p = settings_path()
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_name(p.name + ".tmp")
-        tmp.write_text(json.dumps({"folders": items, "changed": time.time()}, indent=1),
-                       encoding="utf-8")
-        os.replace(tmp, p)
+        # Imported here: this file also runs alone, as `python -I`, to read one
+        # document, where nothing beside it can be imported.
+        import jarvis_safe_file as SF
+        # Unlike the other lists, a damaged one here MAY be replaced: the page
+        # has already said so and asked for the folders again (_DAMAGED). What
+        # was there is kept beside it first, and the owner told.
+        if load()["why"] and not SF.problem(p):
+            SF.keep_copy(p, p.read_bytes())     # readable, but not as a list of folders
+        SF.write_bytes(p, json.dumps({"folders": items, "changed": time.time()},
+                                     indent=1).encode("utf-8"))
 
 
 #: Folder names that are Windows' or the programs', never the owner's own files.
@@ -744,6 +749,10 @@ def _finish(pid: str, outcome: str, why: str = "") -> None:
 def _add_now(path: str) -> None:
     with _S_LOCK:
         st = load()
+        if st["why"] and st["why"] != _DAMAGED:
+            # Not damaged, only held by something else: starting from empty
+            # here would drop every folder already on the list.
+            raise OSError(st["why"])
         if st["why"]:
             items = []
         else:

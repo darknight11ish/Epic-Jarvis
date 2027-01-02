@@ -523,6 +523,7 @@
   "jarvis_router": "core",
   "jarvis_routines": "core",
   "jarvis_rules": "core",
+  "jarvis_safe_file": "floor",
   "jarvis_sandbox_exec": "core",
   "jarvis_sayable": "core",
   "jarvis_schedule": "core",

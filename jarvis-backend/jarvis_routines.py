@@ -51,6 +51,8 @@ import time
 from pathlib import Path
 from typing import Callable, Optional
 
+import jarvis_safe_file as SF
+
 try:
     import jarvis_framework as fw
 except Exception:  # pragma: no cover - shipped beside it on the PC
@@ -121,7 +123,7 @@ def _load() -> dict:
     or damaged file reads as ON with no routines; a damaged row is skipped."""
     out = {"enabled": True, "routines": []}
     try:
-        doc = json.loads(file_path().read_text(encoding="utf-8"))
+        doc = SF.read_json(file_path())
     except Exception:
         return out
     if not isinstance(doc, dict):
@@ -149,10 +151,9 @@ def _load() -> dict:
 def _save(doc: dict) -> None:
     p = file_path()
     try:
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_name(p.name + ".tmp")
-        tmp.write_text(json.dumps(doc), encoding="utf-8")
-        os.replace(tmp, p)
+        SF.write_json(p, doc)
+    except SF.DamagedFile as exc:
+        raise Refused(str(exc))
     except OSError as exc:
         raise Refused("Your routines could not be saved (%s)." % type(exc).__name__)
 

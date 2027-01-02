@@ -47,8 +47,6 @@ from __future__ import annotations
 
 import dataclasses
 import ipaddress
-import json
-import os
 import re
 import sys
 import threading
@@ -56,6 +54,8 @@ import time
 import urllib.parse
 from pathlib import Path
 from typing import Callable, Optional
+
+import jarvis_safe_file as SF
 
 import jarvis_chatbot as CB
 import jarvis_chatbot_web as W
@@ -200,7 +200,7 @@ def _clean(entry) -> Optional[dict]:
 
 def load() -> list:
     try:
-        got = json.loads(path().read_text(encoding="utf-8"))
+        got = SF.read_json(path()) or {}
         rows = [_clean(e) for e in got.get("sites", [])]
     except Exception:
         return []
@@ -213,13 +213,8 @@ def load() -> list:
 
 
 def _save(rows: list) -> None:
-    p = path()
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
     keep = ("name", "start_url", "input", "send", "reply", "taught_on", "checked")
-    tmp.write_text(json.dumps({"sites": [{k: r[k] for k in keep} for r in rows]}, indent=1)
-                   + "\n", encoding="utf-8")
-    os.replace(tmp, p)
+    SF.write_json(path(), {"sites": [{k: r[k] for k in keep} for r in rows]}, indent=1)
 
 
 def find(word: str) -> Optional[dict]:

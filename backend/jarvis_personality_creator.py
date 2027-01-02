@@ -92,6 +92,8 @@ import urllib.request
 from pathlib import Path
 from typing import Callable, Optional
 
+import jarvis_safe_file as SF
+
 #: The LAST-RESORT loopback address, used only when neither `jarvis_hud` nor the
 #: environment can say which lane the chat is on. The lane itself is never
 #: copied here: `_hud_lane_url()` asks `jarvis_model_lanes._hud_ollama_url()`,
@@ -711,7 +713,7 @@ def _brief_clear() -> None:
 
 def _read_all() -> dict:
     try:
-        doc = json.loads(_drafts_path().read_text(encoding="utf-8"))
+        doc = SF.read_json(_drafts_path())
         drafts = doc.get("drafts") if isinstance(doc, dict) else None
         return drafts if isinstance(drafts, dict) else {}
     except Exception:                                          # noqa: BLE001
@@ -738,12 +740,8 @@ def _prune(drafts: dict, now: float) -> dict:
 def _write_all(drafts: dict) -> bool:
     with _lock():
         try:
-            path = _drafts_path()
-            path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = path.with_name(path.name + ".tmp")
-            tmp.write_text(json.dumps({"version": 1, "drafts": drafts},
-                                      ensure_ascii=False), encoding="utf-8")
-            os.replace(tmp, path)
+            SF.write_json(_drafts_path(), {"version": 1, "drafts": drafts},
+                          ensure_ascii=False)
             return True
         except Exception:                                      # noqa: BLE001
             return False

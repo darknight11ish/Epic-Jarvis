@@ -32,11 +32,12 @@ from __future__ import annotations
 
 import json
 import os
-import tempfile
 import time
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urlsplit  # parsing a path, not a network call
+
+import jarvis_safe_file as SF
 
 try:  # the framework module, when it is there (the real backend, not a suite)
     import jarvis_framework as fw
@@ -2101,7 +2102,7 @@ def _state_path() -> Path:
 def _load() -> dict:
     """The records, or {} - a missing or broken file is not an error here."""
     try:
-        raw = json.loads(_state_path().read_text(encoding="utf-8"))
+        raw = SF.read_json(_state_path())
     except Exception:
         return {}
     return raw if isinstance(raw, dict) else {}
@@ -2111,12 +2112,7 @@ def _save(records: dict) -> bool:
     """Write the records, atomically. True when they are on disk."""
     path = _state_path()
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".tutorials-", suffix=".json")
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
-            json.dump(records, f, indent=1, sort_keys=True)
-            f.write("\n")
-        os.replace(tmp, path)
+        SF.write_json(path, records, indent=1, sort_keys=True)
         return True
     except Exception:
         return False

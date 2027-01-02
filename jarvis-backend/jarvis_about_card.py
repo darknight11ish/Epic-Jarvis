@@ -60,6 +60,8 @@ import threading
 import time
 from pathlib import Path
 
+import jarvis_safe_file as SF
+
 FILE_NAME = "about-card.json"
 
 #: About 1,000 tokens of plain sentences at about four characters a token.
@@ -142,7 +144,7 @@ def is_local_only(section) -> bool:
 def load() -> dict:
     """The stored state, or the empty one when the file is missing or damaged."""
     try:
-        raw = json.loads(path().read_text(encoding="utf-8"))
+        raw = SF.read_json(path())
     except Exception:  # noqa: BLE001 - absent or damaged is "no card"
         return _empty()
     if not isinstance(raw, dict):
@@ -187,12 +189,7 @@ def _norm_line(x) -> dict | None:
 
 def _save(state: dict) -> bool:
     try:
-        target = path()
-        target.parent.mkdir(parents=True, exist_ok=True)
-        tmp = target.with_suffix(".tmp")
-        tmp.write_text(json.dumps(state, ensure_ascii=False, indent=1),
-                       encoding="utf-8")
-        os.replace(tmp, target)
+        SF.write_json(path(), state, ensure_ascii=False, indent=1)
         return True
     except Exception:  # noqa: BLE001
         return False

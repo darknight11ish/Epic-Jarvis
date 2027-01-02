@@ -56,6 +56,8 @@ import threading
 import time
 from pathlib import Path
 
+import jarvis_safe_file as SF
+
 WARM = "warm"
 PLAIN = "plain"
 MANNERS = (WARM, PLAIN)
@@ -480,7 +482,7 @@ def follow_up_of(text, today=None) -> dict | None:
 
 def _read_follow() -> list:
     try:
-        data = json.loads(follow_path().read_text(encoding="utf-8"))
+        data = SF.read_json(follow_path())
         items = data.get("items") if isinstance(data, dict) else None
     except Exception:
         return []
@@ -497,13 +499,10 @@ def _write_follow(items: list) -> bool:
     try:
         p = follow_path()
         if not items:
-            if p.exists():
+            if p.exists() and not SF.problem(p):
                 p.unlink()
             return True
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"items": items[-FOLLOW_MAX_ITEMS:]}), encoding="utf-8")
-        os.replace(tmp, p)
+        SF.write_json(p, {"items": items[-FOLLOW_MAX_ITEMS:]})
         return True
     except Exception:
         return False

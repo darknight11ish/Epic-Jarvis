@@ -79,6 +79,8 @@ from pathlib import Path
 from typing import Callable, Optional
 from urllib.parse import urlsplit
 
+import jarvis_safe_file as SF
+
 try:
     import jarvis_framework as fw
 except Exception:  # pragma: no cover - shipped beside it on the PC
@@ -511,7 +513,7 @@ def _stored_values() -> dict:
     a risk. The switches only: never DOZING."""
     out = {s.id: s.default for s in SWITCHES}
     try:
-        doc = json.loads(settings_path().read_text(encoding="utf-8"))
+        doc = SF.read_json(settings_path())
     except Exception:
         return out
     if isinstance(doc, dict):
@@ -580,7 +582,7 @@ def values() -> dict:
 
 def _stored_meta() -> dict:
     try:
-        doc = json.loads(settings_path().read_text(encoding="utf-8"))
+        doc = SF.read_json(settings_path())
         return doc if isinstance(doc, dict) else {}
     except Exception:
         return {}
@@ -600,17 +602,13 @@ def _save(key: str, on: bool) -> dict:
         cur = _stored_values()
         cur[key] = bool(on)
         p = settings_path()
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_name(p.name + ".tmp")
         now = time.time()
         # When each switch was last chosen: the old "Keep the animal still"
         # carry-over needs to know about Still ONLY, not any other switch.
         when = _stored_meta().get("when")
         when = dict(when) if isinstance(when, dict) else {}
         when[key] = now
-        tmp.write_text(json.dumps({"switches": cur, "changed": now, "when": when}, indent=1),
-                       encoding="utf-8")
-        os.replace(tmp, p)
+        SF.write_json(p, {"switches": cur, "changed": now, "when": when}, indent=1)
         return values()
 
 
@@ -653,7 +651,7 @@ def set_switch(key: str, on) -> tuple:
     try:
         now = _save(key, on)
     except Exception as exc:
-        return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
+        return 500, {"ok": False, "error": SF.why(exc)}
     _audit("animal.switch", {"key": key, "on": on})
     try:                                    # they found it: jarvis_offers need not ask
         import jarvis_offers

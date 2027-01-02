@@ -2424,6 +2424,7 @@ $SHIPPED = @(
     'jarvis_sqlite.py'           # the one connection class that CLOSES when its `with` block ends, shared by
                                  # jarvis_schedule.py, jarvis_goals.py and jarvis_projects.py (2026-10-08; the
                                  # WinError 32 "schedule.json is in use" failure, fixed by hand three times)
+    'jarvis_safe_file.py'        # the one careful read and save for small settings files: a damaged one is kept, never saved over (2027-01-01)
     'jarvis_schedule.py'         # schedule.patch: the one scheduler - timers, alarms, reminders, the to-do list
     'jarvis_quick.py'            # schedule.patch: timers and reminders answered without the AI model
     # PR-S2 (2026-11-30): the ONE "Coming up" read (schedule-upcoming.patch)

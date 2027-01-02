@@ -97,6 +97,8 @@ from pathlib import Path
 from typing import Callable, NamedTuple, Optional
 from urllib.parse import parse_qs, urlsplit
 
+import jarvis_safe_file as SF
+
 import jarvis_money_parse as M
 
 PATH = "/api/spending"
@@ -326,10 +328,7 @@ def _audit(event: str, detail: dict) -> None:
 
 
 def _write_json(path: Path, obj) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.replace(tmp, path)
+    SF.write_json(path, obj, ensure_ascii=False, indent=1)
 
 
 # --------------------------------------------------------------------------
@@ -727,7 +726,7 @@ def load_profiles() -> dict:
     about again - never guessed). Every profile comes back cleaned, its label
     included: a label saved in plain by an older build is hidden here too."""
     try:
-        doc = json.loads(profiles_path().read_text(encoding="utf-8"))
+        doc = SF.read_json(profiles_path())
         items = doc.get("profiles") if isinstance(doc, dict) else None
         if not isinstance(items, dict):
             return {}
@@ -1795,6 +1794,7 @@ def save_rules(items) -> list:
 
 
 def reset_rules() -> None:
+    SF.problem(categories_path())           # a damaged list is copied before it goes
     try:
         categories_path().unlink()
     except FileNotFoundError:
@@ -3297,7 +3297,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         try:
             code, out = handle_get(route, parse_qs(parts.query), *_peer_local(self))
         except Exception as exc:
-            code, out = 503, {"available": False, "error": type(exc).__name__}
+            code, out = 503, {"available": False, "error": SF.said(exc)}
         return self._send(code, out)
 
     def do_POST(self):
@@ -3313,7 +3313,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         try:
             code, out = handle_post(route, body, *_peer_local(self))
         except Exception as exc:
-            code, out = 503, {"available": False, "error": type(exc).__name__}
+            code, out = 503, {"available": False, "error": SF.said(exc)}
         return self._send(code, out)
 
     do_GET._jarvis_spending = True

@@ -771,7 +771,7 @@ SUBSYSTEMS = (
                    "environment a child program inherits.",
         "modules": (
             "jarvis_sqlite", "jarvis_owned_tables", "jarvis_local_http",
-            "jarvis_child_env",
+            "jarvis_child_env", "jarvis_safe_file",
         ),
         "paths": ("backend/rebuilt/jarvis_events.py",
                   "backend/rebuilt/jarvis_framework.py",
@@ -779,7 +779,8 @@ SUBSYSTEMS = (
         "key_modules": ("jarvis_sqlite", "jarvis_owned_tables", "jarvis_local_http",
                         "jarvis_child_env"),
         "tests": ("backend/test_sqlite_close_guard.py", "backend/test_local_http.py",
-                  "backend/test_local_calls_no_proxy.py", "backend/test_events_pump.py", "backend/test_rebuilt.py"),
+                  "backend/test_local_calls_no_proxy.py", "backend/test_events_pump.py", "backend/test_rebuilt.py",
+                  "backend/test_safe_file.py"),
         "docs": ("docs/ARCHITECTURE.md", "backend/README.md"),
     },
     {

@@ -86,6 +86,8 @@ import time
 from pathlib import Path
 from typing import Callable, Optional
 
+import jarvis_safe_file as SF
+
 try:                                                  # beside the framework, in use
     import jarvis_framework as fw
 except Exception:                                     # pragma: no cover - tests, bare checkout
@@ -232,7 +234,7 @@ def state_path() -> Path:
 
 def _load() -> dict:
     try:
-        raw = json.loads(state_path().read_text(encoding="utf-8"))
+        raw = SF.read_json(state_path())
         if isinstance(raw, dict):
             custom = raw.get("custom") if isinstance(raw.get("custom"), dict) else {}
             active = raw.get("active") if isinstance(raw.get("active"), dict) else None
@@ -251,11 +253,7 @@ def _load() -> dict:
 
 
 def _save(data: dict) -> None:
-    path = state_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
-    os.replace(tmp, path)
+    SF.write_json(state_path(), data, indent=1)
     _publish()
 
 
@@ -1212,6 +1210,9 @@ def handle_post(body) -> tuple:
     click is the owner's yes; a model switch still raises its own card."""
     if not isinstance(body, dict):
         return 400, {"ok": False, "error": "expected a JSON object"}
+    bad = SF.problem(state_path())
+    if bad:                                 # before a mode changes any setting
+        return 503, {"ok": False, "error": bad}
     action = str(body.get("action") or "")
     name = str(body.get("name") or "")[:40]
     if action == "start":
@@ -1283,6 +1284,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
             return _send(self, 400, {"ok": False, "error": "expected a JSON object"})
         try:
             return _send(self, *handle_post(body))
+        except SF.DamagedFile as exc:
+            return _send(self, 503, {"ok": False, "error": str(exc)})
         except Exception as exc:                  # noqa: BLE001 - said, not hidden
             return _send(self, 503, {"ok": False, "error": type(exc).__name__})
 
