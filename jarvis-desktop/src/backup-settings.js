@@ -130,6 +130,7 @@ const el = {
   now: $("bk-now"),
   last: $("bk-last"),
   warn: $("bk-warn"),
+  notInside: $("bk-not-inside"),
   card: $("bk-card"),
   autoRow: $("bk-auto-row"),
   autoLine: $("bk-auto-line"),
@@ -371,6 +372,8 @@ function paintOne(lastBackup) {
   el.autoRow.hidden = el.oneRow.hidden = el.extras.hidden = !one;
   el.programRow.hidden = !one || backups.length === 0;
   el.permissionsRow.hidden = el.programRow.hidden;
+  el.notInside.textContent = String((view && view.not_inside) || "");
+  el.notInside.hidden = !el.notInside.textContent;
   el.shrunkRow.hidden = !(one && one.data_shrunk);
   el.shrunk.disabled = busy;
   const hiddenCheck = Boolean(one && (one.hidden || []).includes("code_check"));
@@ -847,6 +850,8 @@ async function doPreview(name, code, out, getStories) {
           "which a restore does not touch.");
         if (getStories) getStories.hidden = false;
       }
+      // What no backup holds yet, in the PC's own words (2027-01-01).
+      if (resp.not_inside) warns.push(String(resp.not_inside));
       out.textContent = `Made ${when(resp.created_at)}. ${dbs ? dbs + ". " : ""}` +
         `${counts.settings_files || 0} settings files, ${counts.notes_files || 0} notes.` +
         (warns.length ? ` ${warns.join(" ")}` : "");

@@ -13484,6 +13484,34 @@ One `.jbak` file: a zip archive, encrypted, holding -
   back the older program**; the restore card says so in plain words and
   points at `apply-patches.ps1` for getting later updates back.
 
+**Not inside yet, and said so** (2027-01-01). Eight kinds of things the owner
+made or keeps are in no backup: apps Atlas built, custom voices, websites he
+taught Atlas, his privacy-removal details, saved cloud lessons, call
+recordings, audio episodes and pictures Atlas made. Whether a backup should hold
+them is his choice and is not made, so nothing new goes in. What changed is that
+each backup names the ones this PC really has: `counts.not_inside` (a list of
+plain names), the `message`, `not_inside` in `GET /api/backup` (PC only) and in
+the restore preview (a whole sentence), and the restore card. It never makes a
+backup count as incomplete. `OPTIONAL_KINDS` in `jarvis_backup.py` is the one
+table: custom voices, taught websites and the privacy details are built and
+tested and need only `"on": True` (they travel under `addons/<id>/`, and voices
+and taught websites come back only with the permission tick). The other five are
+not ready, each with its reason in the table: too big for the one file held in
+memory (they need a separate file, like the stories), or, for cloud lessons,
+locked with a key a backup may not carry. Every other folder a module keeps has
+a written reason in `NOT_BACKED_UP_PATHS`, and `test_backup.py` fails for a new
+folder or nested file with neither.
+
+**A lost key is noticed** (2027-01-01). `study.db` and `health.db` go in only
+when their key really opens the copy beside it, as the chat history already did;
+otherwise they are left out and named. The decks and the medical record make a
+new key only while they hold nothing. A backup that left a store out because of
+its key stops all removing of complete older backups until a backup has that
+store again, says so once in a notice, and the Backups page points at an older
+backup. A restore tests the keys too: a store no key here opens is left as it is
+on this PC (`applied.stores_refused`), and a key that does not open its file is
+never written.
+
 **Never backed up**, on purpose (rule 3): the pairing token and every API
 key (Exa, Tavily, Brave, DeepSeek, GitHub, ...) - all of them live in Windows
 Credential Manager under their own target names, never in a settings
@@ -13836,8 +13864,11 @@ limit beside the pass. To prove a backup opens, open it on the PC with its code
   accepted it because the alternative was a run the phone could never finish.
 - **Restoring while Atlas is running can fail** if another part of the
   backend holds the database file open in a way Windows will not let this
-  request replace; the restore fails cleanly (the safety backup already
-  made is still there) rather than half-apply. On success the answer says
+  request replace. Since 2027-01-01 it waits a few seconds for each file, asks
+  about every file before touching the first, and, when one stays in use, says
+  "Nothing was restored: <file> was in use ... Restart Atlas ... and try again"
+  (`failed_busy`), not the alarm for a half-done restore. The safety backup
+  already made is still there. On success the answer says
   to restart Atlas so every part of it uses the restored data.
 - **Not run on Windows.** The Windows Hello prompt for this card is the
   same approval-gap machinery §32.5 already says is untested on Windows.

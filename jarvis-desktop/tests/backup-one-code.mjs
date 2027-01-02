@@ -276,6 +276,16 @@ await check("vanished data and the three-monthly code check", async () => {
 
 await browser.close(); close();
 
+await check("what no backup holds is shown in the PC's own words, and only when there is some", async () => {
+  const words = "Not in your backups: custom voices. Copy anything you want to keep safe yourself.";
+  let page = await open(view({ one_code: one(), not_inside: words }));
+  assert.equal((await page.locator("#bk-not-inside").innerText()).trim(), words);
+  await page.close();
+  page = await open(view({ one_code: one() }));
+  assert.equal(await page.locator("#bk-not-inside").isHidden(), true);
+  await page.close();
+});
+
 await check("every new command is registered, allowed and declared", async () => {
   const lib = read("src-tauri/src/lib.rs");
   const build = read("src-tauri/build.rs");

@@ -27,6 +27,14 @@ plug-ins, and saved yeses for scheduled jobs and project sharing are left out.
 Repeating jobs (other than plain alarms and reminders) and reminders that run
 something come back paused, and unfinished background jobs are cancelled.
 
+Since 2027-01-01 each backup also says what it does **not** hold, when this PC has
+it: apps Atlas built, custom voices, taught websites, privacy-removal details,
+cloud lessons, call recordings, audio episodes and made pictures. Nothing new is
+carried until he chooses (`OPTIONAL_KINDS` in `jarvis_backup.py`). If the key to
+the study decks, the medical record or the chats is lost, no complete older backup
+is removed until it is back. Do not retire the two older tasks before that choice:
+one of them is today the only copy of some of these.
+
 ## The gap, measured
 
 Your personal data lives in `C:\Users\alex\.openjarvis\`, and **19 SQLite

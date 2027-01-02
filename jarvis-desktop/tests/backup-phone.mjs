@@ -371,11 +371,11 @@ await check("CONTROL: the phone says the write happens on the press, and never b
 
 /* ── Preview: what the backup does NOT have is said here too ────────────── */
 
-async function previewOf(counts) {
+async function previewOf(counts, more = {}) {
   const page = await open({
     prepared: null,
     backups: [{ name: "jarvis-backup-20261024-031500.jbak", at: AT, size: 4096 }],
-    preview: { ok: true, created_at: AT, counts },
+    preview: { ok: true, created_at: AT, counts, ...more },
   });
   const row = page.locator("#bk-list li").first();
   await row.locator("input").fill(CODE);
@@ -411,6 +411,12 @@ await check("Preview names a database the backup left out, and a chat history it
     assert.match(said, /are NOT in this backup/, said);
     assert.deepEqual(errors, [], errors.join("\n"));
   });
+
+await check("Preview says what no backup holds, in the PC's own words", async () => {
+  const words = "Not in this backup: call recordings. Copy anything you want to keep safe yourself.";
+  const { said } = await previewOf({ databases: {} }, { not_inside: words });
+  assert.ok(said.includes(words), said);
+});
 
 await check("CONTROL: a preview of a complete backup says only what went in", async () => {
   const { said, errors } = await previewOf({
