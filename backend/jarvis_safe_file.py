@@ -119,7 +119,11 @@ def _bytes(path: Path) -> Optional[bytes]:
     for n in range(_TRIES):
         try:
             raw = path.read_bytes()
-            return None if blank(raw) else raw
+            if not blank(raw):
+                return raw
+            if raw:
+                _tell_hollow(path)
+            return None
         except FileNotFoundError:
             return None
         except PermissionError:
@@ -127,6 +131,18 @@ def _bytes(path: Path) -> Optional[bytes]:
                 raise
             time.sleep(_PAUSE)
     return None                                       # pragma: no cover
+
+
+def _tell_hollow(path: Path) -> None:
+    """A file that has a size but nothing in it: start it fresh, but say so once."""
+    with _LOCK:
+        if _TOLD.get(str(path), (None,))[0] == b"":
+            return
+        words = (f"Your settings file {path.name} (in the folder {path.parent}) had nothing "
+                 f"left in it, which can happen after a power cut. Atlas is starting it fresh. "
+                 f"An earlier backup may still have your settings (Settings, Backups).")
+        _TOLD[str(path)] = (b"", words)
+    _tell(words)
 
 
 def _parse(raw: bytes, kind):

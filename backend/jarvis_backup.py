@@ -1767,7 +1767,13 @@ def _settings_bytes(path: Path) -> tuple:
     except OSError:
         return None, SNAPSHOT_FAILED
     if raw is None:
-        return None, ""
+        # Nothing in it. Bytes that are all zeros or spaces are what a power cut
+        # leaves, so the older backups that hold the real file are kept.
+        try:
+            hollow = path.stat().st_size > 0
+        except OSError:
+            hollow = False
+        return None, SETTINGS_DAMAGED if hollow else ""
     return (raw, "") if SF._parse(raw, object)[1] else (None, SETTINGS_DAMAGED)
 
 

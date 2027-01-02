@@ -644,11 +644,7 @@ def _is_moved_file(folder: str, path: Path) -> bool:
 
 def _moved_files(name: str, folder: str, store: Optional[Path]) -> Optional[list]:
     """[(digest, link in the store, real file)] for one moved model, with None for
-    the file when a link does not check out. None when its manifest cannot be read.
-
-    An ordinary file in the store, with the same file still in the move folder,
-    is a model downloaded again after a removal that could not finish: that
-    leftover is listed too, and held to the same checks afterwards."""
+    the file when a link does not check out. None when its manifest cannot be read."""
     found = manifests(store) if store else None
     wanted = full_name(name).lower()
     blobs = next((b for n, b in (found or {}).items() if full_name(n).lower() == wanted), {})
@@ -661,9 +657,6 @@ def _moved_files(name: str, folder: str, store: Optional[Path]) -> Optional[list
         link, real = _blob_file(store / "blobs", digest), _blob_file(Path(folder), digest)
         if link.is_symlink():
             sure = _is_moved_file(folder, real) and _same_path(os.path.realpath(link), real)
-            out.append((digest, link, real if sure else None))
-        elif os.path.lexists(real):
-            sure = link.is_file() and _is_moved_file(folder, real)
             out.append((digest, link, real if sure else None))
     return out
 
@@ -695,8 +688,8 @@ def _users_of_files(store: Path) -> Optional[dict]:
 
 def _clear_moved(name: str, folder: str, files: Optional[list], store: Optional[Path],
                  deps: Deps) -> str:
-    """After Ollama removed `name`: delete its real files and forget the move,
-    unless one of them is still there: then the note stays, for another try.
+    """After Ollama removed `name`: delete its real files and forget the move.
+    A file that cannot be removed is said so, with its folder.
     Returns the sentence that says what happened."""
     users = _users_of_files(store) if store else None
     gone, kept, left, freed = 0, set(), 0, 0
@@ -726,14 +719,17 @@ def _clear_moved(name: str, folder: str, files: Optional[list], store: Optional[
                     f"files were safe to delete, so it left them in {folder}.")
     try:
         record = _read_moves(deps)
-        if not left and files is not None:
+        if files is not None:
             for old in [n for n in record if full_name(n).lower() == full_name(name).lower()]:
                 record.pop(old)
         # Whoever still uses a file on the fast drive takes over the record, so
         # removing it or moving it back still finds that file.
         have = {full_name(n).lower() for n in record}
         for other in kept:
-            if full_name(other).lower() not in have:
+            # Only a model that really points into that folder is "moved".
+            if full_name(other).lower() not in have and any(
+                    link.is_symlink() for d, link, _r in files or []
+                    if other in (users or {}).get(d, ())):
                 record[other] = folder
         _save_moves(deps, record)
     except (OSError, ValueError):

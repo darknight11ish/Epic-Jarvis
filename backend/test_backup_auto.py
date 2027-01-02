@@ -1097,7 +1097,10 @@ def t_a_damaged_settings_file_holds_like_a_lost_key():
         A.run("auto", force=True)
         check("repaired, it is carried again", not A.let_go() and not A.held()
               and "settings/modes.json" in T.zf_names(B.build_archive()[0]))
-        for raw in (b"", b" \n", b"\0" * 90):
+        (conf / "modes.json").write_bytes(b"\0" * 90)
+        check("zeros left by a power cut hold the older backups",
+              B.build_archive()[1].get("damaged_settings") == ["modes.json"])
+        for raw in (b"",):
             (conf / "modes.json").write_bytes(raw)
             check("a file with nothing in it is no damage", not B.build_archive()[1].get(
                 "damaged_settings"))

@@ -655,10 +655,11 @@ def _cards_clock(st: dict, now: float) -> float:
     It starts at the yes, whose question showed the owner the PC's date, and
     moves on only by the steps between daily clean-ups. A longer step is a clock
     that jumped or a PC that was off; nothing here can tell which, so it counts
-    as no time at all. Time off therefore only makes cards go later."""
+    as one day. Time off therefore only makes cards go later."""
     step = now - st["cards_seen"]
-    if 0 < step <= CLOCK_STEP:
-        st["cards_at"] = int(max(st["cards_at"], min(now, st["cards_at"] + step)))
+    if step > 0:
+        counted = step if step <= CLOCK_STEP else DAY
+        st["cards_at"] = int(max(st["cards_at"], min(now, st["cards_at"] + counted)))
     st["cards_seen"] = int(now)
     return min(now, float(st["cards_at"]))
 

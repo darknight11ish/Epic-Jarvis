@@ -145,11 +145,12 @@ def t_damaged_files_are_never_saved_over():
         for how, raw in (("full of zeros", b"\0" * len(good)), ("emptied", b""),
                          ("only spaces", b" \r\n\t ")):
             TOLD.clear()
+            SF._TOLD.pop(str(p), None)
             p.write_bytes(raw)
             said = _save(act)
             check(f"{what}, {how}: nothing to lose, so it saves again",
                   not said and not SF.blank(p.read_bytes()) and len(copies(p)) == kept
-                  and not TOLD, (said, TOLD))
+                  and len(TOLD) == (1 if raw else 0), (said, TOLD))
         p.write_bytes(good)
         check(f"{what}: once repaired it saves again",
               _save(act) == "" and p.read_bytes() != b"")

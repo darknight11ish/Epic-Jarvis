@@ -454,14 +454,16 @@ try:
     out = w.remove("a:1")
 finally:
     Path.unlink = real_unlink
-check("a real file that will not go keeps the note of the move",
+check("a real file that will not go is said, with its folder",
       w.real(A).exists() and not w.real(SHARED).exists()
-      and set(D.moves(w.deps())) == {"a:1", "b:1"}, (out, D.moves(w.deps())))
+      and "left them in" in out["said"] and list(D.moves(w.deps())) == ["b:1"],
+      (out, D.moves(w.deps())))
+# Downloaded again elsewhere: the fast copy may be another store's, so it stays.
 w.add("a:1", [A, SHARED])
 out = w.remove("a:1")
-check("... so removing it again, once downloaded again, finishes the job",
-      out["state"] == "done" and not w.real(A).exists() and list(D.moves(w.deps())) == ["b:1"]
-      and w.real(B).read_bytes() == B, (out, D.moves(w.deps())))
+check("... and a fresh download removed again leaves that fast copy alone",
+      out["state"] == "done" and w.real(A).exists() and w.real(B).read_bytes() == B,
+      (out, D.moves(w.deps())))
 
 w = World({"a:1": [A], "b:1": [B]}, moved=["a:1"])
 D._moves_path(w.deps()).write_text("{broken", "utf-8")

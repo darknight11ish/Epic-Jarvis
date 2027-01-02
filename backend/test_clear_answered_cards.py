@@ -129,7 +129,7 @@ def t_a_clock_that_jumped():
     fresh()
     now = time.time()
     card("new", "approved", 1)
-    card("old", "approved", 89.5)
+    card("old", "approved", 88)
     settings()
     check("a clock two years ahead deletes no newer card, run after run",
           [L.clear_old_cards(now + 730 * DAY) for _ in range(5)] == [0] * 5
