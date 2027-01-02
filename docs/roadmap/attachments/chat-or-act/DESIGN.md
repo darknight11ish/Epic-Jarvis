@@ -1,7 +1,20 @@
 # Chat only / Look only / Can act: design (2027-01-02)
 
 Nothing is built. Pictures are beside this file: `1-two-way.png`, `2-three-levels.png`,
-`3-switched-down.png`, `4-tidy-dashboard.png`. Read from `origin/main` at `8c7fdee51`.
+`3-switched-down.png`, `4-tidy-dashboard.png`, `5-setting-and-question.png`. Read from `origin/main` at `8c7fdee51`.
+
+## Mark's choices (2027-01-02)
+
+He answered "All of the above" to all three questions:
+
+1. **Levels:** both switch styles are built; a setting picks which one shows. It starts on three levels.
+2. **Plain commands** ("set a timer"): both behaviours exist; a setting picks. It starts on obeying the switch.
+3. **Scheduled tasks:** Atlas asks each time you switch down: keep them running, or pause them.
+
+Settled by me, to change if wrong: nothing scheduled means no question; until it is answered the tasks
+keep running; "pause" includes reminders and alarms, and the question lists them; paused tasks resume on
+Can act, and ones missed meanwhile are shown as missed, not run late. The two settings are changed by a
+tap only, never by voice or by the AI model. On two-way, a saved Look only becomes Chat only.
 
 ## The one rule
 
@@ -40,7 +53,7 @@ same place modes use. The switch goes there too.
 6. **Chat only is not up to date.** No web search: answers come from what the model already knows.
 7. **Each switch costs one slower reply** (the model re-reads the tool list). Not measured.
 
-## How it behaves (starting choices; the three questions may change them)
+## How it behaves
 
 | Thing | When you switch down |
 | --- | --- |
@@ -50,8 +63,8 @@ same place modes use. The switch goes there too.
 | A card already waiting | The card stays. A yes does not run it while the level is too low; the level is checked again at the moment of running |
 | A job in the middle of running | Stops before its next step that the level does not allow |
 | One-job and one-hour GitHub windows, web-search approval | GitHub windows end (they do not come back). Web-search approval stays on Look only, ends on Chat only |
-| Scheduled tasks, including ones approved ahead | Keep running, and the screen says how many (question 3) |
-| Watchers, briefings, GitHub re-run and merge shortcuts | Same as scheduled tasks |
+| Scheduled tasks, including ones approved ahead | Atlas asks: keep running (the screen says how many) or pause until Can act |
+| Watchers, briefings, GitHub re-run and merge shortcuts | Same answer as scheduled tasks |
 | Buttons you press yourself (Coming up, Settings) | Unchanged. The switch limits Atlas, not you |
 | Stop, cancel, "no" on a card | Always work |
 | Memory and learning | Unchanged; they have their own switches |
