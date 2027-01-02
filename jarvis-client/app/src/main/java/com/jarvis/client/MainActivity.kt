@@ -6802,7 +6802,7 @@ class MainActivity : FragmentActivity() {
             val pcDown by com.jarvis.client.offline.PcDown.now.collectAsState()
             if (pcDown.card && paired && !phoneOnlyMode) {
                 com.jarvis.client.ui.PcDownCard(
-                    reason = LinkWords.statusLine(linkDetail),
+                    reason = com.jarvis.client.offline.PcDownWords.why(linkDetail, LinkWords.statusLine(linkDetail)),
                     vpnLine = vpnLine,
                     keepOn = run {
                         com.jarvis.client.offline.PcWaitSettings.changes.collectAsState().value

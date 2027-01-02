@@ -22,6 +22,14 @@ class PcDownTest {
     }
 
     @Test
+    fun theWordingHoldsStillWhileThePcCannotBeReached() {
+        listOf(null, "Your PC isn't answering.", "This device can't find your PC by its name.", "Stream ended after 9ms")
+            .forEach { assertEquals(PcDownWords.NO_REACH, PcDownWords.steady(it, "x")) }
+        assertEquals("key refused", PcDownWords.steady("Token refused", "key refused"))
+        assertEquals("problem", PcDownWords.why("Server said 502", "problem"))
+    }
+
+    @Test
     fun theCardOpensEachDropAndClosingItKeepsTheBanner() {
         PcDown.back()
         PcDown.openCard()

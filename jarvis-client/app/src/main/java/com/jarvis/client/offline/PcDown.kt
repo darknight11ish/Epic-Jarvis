@@ -50,6 +50,24 @@ object PcDownWords {
     fun since(time: String): String = "Since $time. $TAP"
 
     const val CARD_TITLE = "Atlas can't reach your PC"
+    const val NO_REACH = "Can't reach your PC"
+    const val WHY = "It may be off or asleep, or Tailscale or Meshnet may be off. Checks has the details."
+
+    /**
+     * One steady sentence while the PC cannot be reached. The stream's reason
+     * changes from attempt to attempt ("can't find it by its name", "isn't
+     * answering", "Offline"), which reads as several different problems. A PC
+     * that answered and said no keeps its own words ([plain]).
+     */
+    fun steady(detail: String?, plain: String): String =
+        if (answered(detail)) plain else NO_REACH
+
+    /** What the card says under its title. */
+    fun why(detail: String?, plain: String): String = if (answered(detail)) plain else WHY
+
+    private fun answered(detail: String?): Boolean =
+        detail == "Token refused" || detail == "This server has no event stream" ||
+            detail?.startsWith("Server said ") == true
     const val KEEP_TITLE = "Keep my messages"
     const val KEEP_ON = "On. A typed message is kept on this phone for your PC. Incognito chats are not kept."
     const val KEEP_OFF = "Off. Turn it on to keep typed messages for your PC."
