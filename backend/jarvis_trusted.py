@@ -875,7 +875,9 @@ MERGE_CARD = (
     "skipped), and GitHub says it can merge. That includes changes Atlas "
     "pushed to your pull requests, but not a batch Atlas combined, which "
     "waits for your own merge card. It works while no app is open, and each merge is listed in your "
-    "news. A project with weak tests can merge a broken change.\n\n"
+    "news. A project with weak tests can merge a broken change. In Atlas's "
+    "own project only release notes, roadmap pages and pictures in the docs "
+    "merge this way.\n\n"
     "You can turn it off at any time, and it stops at once.\n\n"
     "Repository: {repo}")
 

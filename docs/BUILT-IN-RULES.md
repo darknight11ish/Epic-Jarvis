@@ -53,7 +53,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **No locked box, no code checks.** When I fix code and run its tests, the tests only run inside my locked box on your PC: a sealed copy with no internet. If the box is not set up, I do not run them. After three failed tries on one job I stop. (Building an Android app still follows your locked box setting.)  
   *Who and when:* It came from the plan for Atlas fixing itself, 30 December 2026.  
   *Change it:* Set the box up once on the PC: python jarvis_code_box.py prepare.
-- **I never change or merge my own safety files.** In my own project I never change the approval gate, the rules, the locked box, the cloud review, the instructions file, the test setup or the automatic checks on GitHub. A pull request that changes one is never merged by itself: you merge it.  
+- **I never change or merge my own safety files.** In my own project I never change the approval gate, the rules, the locked box, the cloud review, the instructions file, the test setup or the automatic checks on GitHub. A pull request that changes one is never merged by itself: you merge it. In fact only release notes, roadmap pages and pictures in the docs ever merge by themselves there.  
   *Who and when:* It came from the plan for Atlas fixing itself, 30 December 2026.  
   *Change it:* There is no switch for it. Changing it means changing Atlas itself.
 - **Live before your voice is trained is limited.** Atlas Live needs your voice trained first, unless you turn on "Use Atlas Live without voice training". Then I can't tell who is speaking: it starts from a button, the phone must be unlocked, and by voice I only add timers, reminders and to-dos, or cancel a timer. Web searches, lights, plugs and fans ask on a card. Nothing goes to an online AI.  
@@ -131,6 +131,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## What changed, newest first
 
+- 1 January 2027, I never change or merge my own safety files: Only a short list of harmless files merges by itself.
 - 31 December 2026, Nothing about how you use Atlas is recorded unless you turn it on: You ruled that all analytics logging is opt-in: nothing is recorded until you turn it on.
 - 30 December 2026, Keys are kept secret: The promise about logs was made accurate: the scrubbers are a safety net, not a guarantee.
 - 30 December 2026, Atlas never approves its own requests: You let the phone read and scroll your listed apps without a card when you ask. You can have it ask every time.

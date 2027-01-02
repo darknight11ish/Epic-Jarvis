@@ -1,0 +1,1 @@
+- Updates and access are tighter: only sealed releases are checked or run, a failed release keeps the old download, Atlas merges by itself far less, removing your last phone ends the old shared key, and "accept any voice" can no longer approve a card.
