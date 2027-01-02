@@ -224,6 +224,9 @@ object SignedApproval {
      */
     const val REFUSAL_SECOND_YES = "second_confirmation"
 
+    /** A card whose words were cut short, which nobody may approve. */
+    const val REFUSAL_CUT_OFF = "too_long"
+
     /** The PC's own words for it. */
     const val FIRST_YES =
         "That is your first yes. Approve the card once more to confirm - nothing has been approved yet."
@@ -235,7 +238,7 @@ object SignedApproval {
         return word?.takeIf {
             it == REFUSAL_PC_ONLY || it == REFUSAL_NO_APPROVAL_KEY ||
                 it == REFUSAL_NO_SIGNATURE || it == REFUSAL_BAD_SIGNATURE ||
-                it == REFUSAL_SECOND_YES
+                it == REFUSAL_SECOND_YES || it == REFUSAL_CUT_OFF
         }
     }
 
@@ -246,6 +249,7 @@ object SignedApproval {
         REFUSAL_NO_SIGNATURE -> NOT_ACCEPTED
         REFUSAL_BAD_SIGNATURE -> OFFER_BAD_WORDS
         REFUSAL_SECOND_YES -> FIRST_YES
+        REFUSAL_CUT_OFF -> CardDetail.CUT_OFF_LINE
         else -> null
     }
 

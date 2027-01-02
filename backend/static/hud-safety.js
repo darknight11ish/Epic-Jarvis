@@ -208,7 +208,8 @@ export function applyApprovalControls(card, { held = false, descId = "", words =
     if (descId) yes.setAttribute("aria-describedby", descId);
     no.disabled = false; // Deny is never held: stopping only makes Atlas do less.
   } else if (yes.dataset && yes.dataset.safetySet === "1") {
-    if (!cutoff) yes.disabled = false;
+    // A heavy card's own wait (hud-card-extras.js) is not this rail's to end.
+    if (!cutoff && yes.dataset.heavyWait !== "1") yes.disabled = false;
     yes.title = yes.dataset.safetyTitle || "";
     if (yes.dataset.safetyDesc) yes.setAttribute("aria-describedby", yes.dataset.safetyDesc);
     else yes.removeAttribute("aria-describedby");

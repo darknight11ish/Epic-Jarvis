@@ -3405,6 +3405,10 @@ await check("the HUD holds the mic's command, its reads, chat and mark - and ans
       // this set is NOT is as load-bearing as what it is: no amend, no
       // bulk, nothing the card's own two buttons do not need.
       "hud-approvals",
+      // The owner's "show the same on every card view" (2027-01-01): a note
+      // kept with one card (answers nothing), and the form picture's one read.
+      "hud-card-notes",
+      "form-review",
       // The Memory tab's ONE Keep (owner's ruling, 2026-11-09: "Keep on plain
       // facts only"): the Brain's own `brain_memory_decide`, one integer id and
       // one bool, held on a stale link in Rust. It can keep ONE plain new fact
@@ -3526,10 +3530,10 @@ await check("the HUD holds the mic's command, its reads, chat and mark - and ans
   const writeish = cap.permissions.filter((name) => [
     "hud-layout-write", "hud-approvals", "focus-presets", "hud-voice", "hud-schedule",
     "hud-calendar", "hud-history", "hud-personalities", "hud-cloud-escalate", "hud-faces",
-    "hud-lane",
+    "hud-lane", "hud-card-notes",
   ].includes(name));
   assert.deepEqual(writeish.sort(),
-    ["focus-presets", "hud-approvals", "hud-calendar", "hud-cloud-escalate", "hud-faces",
+    ["focus-presets", "hud-approvals", "hud-calendar", "hud-card-notes", "hud-cloud-escalate", "hud-faces",
       "hud-history", "hud-lane", "hud-layout-write", "hud-personalities", "hud-schedule",
       "hud-voice"],
     "the HUD window gained a write command beyond its own layout, Reminders, the calendar's one event, ONE chat's pin/file/delete, the wording-only personality switch, the cloud escalate switch, the face models picker and the lane's own start");

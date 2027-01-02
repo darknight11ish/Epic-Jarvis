@@ -9540,6 +9540,7 @@ object JarvisRuntime {
         }
         // Approve only, never Deny: a yes to something this app cannot show
         // is not a yes (net/VersionMatch.kt).
+        if (approve && item.cutOff) return com.jarvis.client.net.CardDetail.CUT_OFF_LINE
         if (approve && item.unknownFields.isNotEmpty()) {
             return com.jarvis.client.net.VersionMatch.CARD_PAUSED
         }

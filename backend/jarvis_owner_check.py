@@ -2154,6 +2154,16 @@ def card_was_cut(row) -> bool:
     return False
 
 
+def needs_two_yeses(row) -> bool:
+    """Did the owner ask for two yeses for this card (or for the one it stands
+    in for)? The same reading `approve_check` makes."""
+    extras = _approval_extras(row.get("action"))
+    if extras["confirmations"] >= 2:
+        return True
+    later = stands_in_for(row)
+    return bool(later) and _approval_extras(later)["confirmations"] >= 2
+
+
 def approve_check(body, *, peer, local=None, pending: Callable[[], list] = None,
                   own=None, device=None) -> Optional[tuple]:
     """What must happen before the owner's own /api/approve handler records

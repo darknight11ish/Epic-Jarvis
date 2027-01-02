@@ -2904,7 +2904,8 @@ apps security audit (M3 and L5, the owner's decisions of 2026-09-25):
   where Windows Hello is asked first and `heavy-approve.js`'s delay-and-scroll
   gate applies; `decide_approval` refuses an Approve from the widget in Rust as
   well. Deny works from the widget, as from the phone's. An email's card
-  (`send_email`, 2026-09-25) is approved in the Atlas bar only, lock or not:
+  (`send_email`, 2026-09-25) is never approved from the widget, lock or not (the
+  Atlas bar and, since the owner's 2026-10-16 ask, the HUD window show all of it):
   the widget shows one line of a card, and an email is approved after reading
   all of it (`commands.rs` `waiting_email`, `widget.js`). **Notes too** (the
   owner's decision of 2026-09-26): with App lock on, the widget offers no

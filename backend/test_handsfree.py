@@ -876,6 +876,46 @@ def t_the_routes_answer_one_card_at_a_time():
     _off()
 
 
+def t_a_two_yes_card_takes_yes_then_confirm():
+    """One word never approves it: "yes", then "confirm" on another clip."""
+    import jarvis_owner_check as oc
+    _on()
+    kept = oc._approval_extras
+    oc._approval_extras = lambda action: {"confirmations": 2, "windows_hello": False}
+    try:
+        cid = "two1"
+        rec = _Ordered(True)
+        gate = _Gate([row(cid)])
+        HF.read_out(gate.rows[0], gate=gate)
+
+        def say(word, clip):
+            rec.set_heard(word, None)
+            return HF.answer(cid, clip, RATE, gate=gate, decide=rec.decide,
+                             stamp=rec.stamp, transcribe=rec.transcribe,
+                             verify=rec.verify, has_print=lambda: True,
+                             read_wav=_wav)
+
+        def decided():
+            return [c for c in rec.calls if c[0] == "decide"]
+
+        code, out = say("yes", CLIP)
+        check("the first yes asks for a confirm",
+              out["decision"] == "again" and out["say"] == HF.SAID_NOW_CONFIRM, out)
+        say("confirm", CLIP)
+        check("the same recording twice is not two yeses", not decided(), rec.calls)
+        say("yes", CLIP + "AAAA")
+        check("a second 'yes' is not a confirm", not decided(), rec.calls)
+        code, out = say("confirm", CLIP + "BBBB")
+        check("'confirm' approves it", out["decision"] == "approved", out)
+    finally:
+        oc._approval_extras = kept
+    said = HF.warnings_said({"replaces": True, "replaces_note": "This replaces your memory",
+                             "hidden_bytes": [{"label": "x"}],
+                             "cost": {"estimate_usd": 0.003, "monthly_usd": 1.14, "cap_usd": 10}})
+    for words in ("replaces your memory", "hidden characters", "0.003", "10.00"):
+        check("the read-out says " + words, words in said, said)
+
+
 def t_the_module_adds_no_second_way_to_change_anything():
     tree = ast.parse((HERE / "jarvis_handsfree.py").read_text(encoding="utf-8"))
     imported = set()

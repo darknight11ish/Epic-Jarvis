@@ -4100,7 +4100,7 @@ async function decideApproval(approved, optionId = null) {
       ? "That card is not waiting any more — it was answered, or the request that asked has finished. Nothing ran from this tap."
       // "Nothing was approved. Windows Hello is not set up ..." (lock/rules.rs
       // not_approved_words) already says what happened and what to do.
-      : /^Nothing was approved\./.test(message) ? message
+      : /^(Nothing was approved\.|That is your first yes)/.test(message) ? message
       : `${message} — nothing was decided. Try again.`;
     // Release the latch. It exists to stop a SECOND decision racing a
     // successful first one; a decision that never reached the server is not a

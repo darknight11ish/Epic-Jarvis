@@ -45960,6 +45960,16 @@ whatever the card's risk and whatever the small-card setting says:
 | a device key, no signature | `403 {"owner_check": "no_signature"}` |
 | no approval key, the shared key, or an unknown caller | `403 {"owner_check": "no_approval_key"}` |
 | first of two yeses | `202 {"ok": false, "owner_check": "second_confirmation", "first_yes": true}` |
+| the card is too long to show whole | `409 {"owner_check": "too_long"}`, from this PC too |
+
+A 202 here is **not** an approval: a client keeps the card and asks again. A
+spoken answer to a card that needs two yeses takes two: "yes" answers
+`200 {"ok": false, "decision": "again", "card_state": "pending"}`, then the
+word "confirm" on a new recording approves it (a tap on Approve also counts as
+the second). A spoken yes never approves a card that is too long to show whole
+(`403`, `decision: "refused"`, `card_state: "pending"`); a spoken no still
+denies it. The read-out also says when a card replaces something, holds hidden
+characters, or costs money.
 
 `pc_only` is no longer answered to an approval. Routes that were PC only to
 *ask* for something (restore a backup, turn GitHub mode on, loosen what asks
