@@ -137,11 +137,19 @@ def backup_state(now: Optional[float] = None) -> dict:
         st = B.status_view()
         at, whole = st.get("last_backup_at"), (st.get("verify") or {}).get("ok") is True
         if whole:
-            # A daily run that found nothing new writes no file, but it did
-            # check that the newest one still holds everything.
-            with contextlib.suppress(Exception):
-                import jarvis_backup_auto as A
-                at = max(float(at or 0), float(A._last_good()))
+            import jarvis_backup_auto as A
+            if not A.readable():
+                raise ValueError("the backup records cannot be read")
+            name, auto = st.get("last_backup_name"), A.load()
+            if name in (auto.get("incomplete") or []):
+                return {"ok": False, "at": None, "said": (
+                    "Your newest backup is missing something, so it does not count here. Open "
+                    "Settings, Backups on your PC to see what. Then you can lock a file.")}
+            # A daily run that found nothing new writes no file, but it did check
+            # that its last one still holds everything. That says nothing about
+            # any other file, or a folder chosen since.
+            if name and (auto.get("last_file") or [None])[0] == name:
+                at = max(float(at or 0), float(A._past(auto.get("last_ok_at"), now) or 0))
     except Exception:                                      # noqa: BLE001
         return {"ok": False, "at": None, "said": (
             "Atlas could not check your backups, so nothing can be locked yet. Open "

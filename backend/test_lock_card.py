@@ -286,11 +286,19 @@ def _with_backup(**kw):
     else:
         def status_view():
             return {"last_backup_at": time.time() - kw["age"] if "age" in kw else None,
+                    "last_backup_name": "newest.jbak",
                     "verify": {"ok": kw.get("whole", True)}}
     fake.status_view = status_view
     sys.modules["jarvis_backup"] = fake
     auto = types.ModuleType("jarvis_backup_auto")
-    auto._last_good = lambda: time.time() - kw["checked"] if "checked" in kw else 0.0
+    auto.readable = lambda: not kw.get("state_unreadable")
+    auto.load = lambda: {
+        "last_ok_at": time.time() - kw["checked"] if "checked" in kw else None,
+        "last_file": [kw.get("checked_file", "newest.jbak"), 1, "x"],
+        "incomplete": kw.get("incomplete", [])}
+    auto._past = lambda v, now: v if v is not None and v <= now + 600 else None
+    auto._last_good = lambda: max(time.time() - kw["checked"] if "checked" in kw else 0.0,
+                                  time.time() - kw["age"] if "age" in kw else 0.0)
     sys.modules["jarvis_backup_auto"] = auto
 
 
@@ -307,6 +315,16 @@ def t_a_backup_comes_first():
                              ("a cut-short file, with a good run recorded",
                               {"age": 60, "whole": False, "checked": 60}, False),
                              ("an old backup", {"age": 4 * day}, False),
+                             ("a fresh backup that is missing something",
+                              {"age": 60, "checked": 60, "incomplete": ["newest.jbak"]}, False),
+                             ("an old one, with a check of some other file",
+                              {"age": 9 * day, "checked": 60, "checked_file": "gone.jbak"}, False),
+                             ("a check dated in the future",
+                              {"age": 9 * day, "checked": -40 * day}, False),
+                             ("backup records that cannot be read",
+                              {"age": 60, "state_unreadable": True}, False),
+                             ("a fresh backup, an older one missing something",
+                              {"age": 60, "incomplete": ["older.jbak"]}, True),
                              ("backups that cannot be read", {"raises": True}, False),
                              ("a fresh backup", {"age": 2 * day}, True),
                              ("an older file a daily run has just checked",
