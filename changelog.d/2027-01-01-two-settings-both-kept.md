@@ -1,1 +1,0 @@
-- **Two settings saved at the same moment are now both kept.** One used to be lost although both said "saved". A note typed after a heading in the main settings file (like `[tools]  # my note`) no longer breaks the next change either: Atlas checks the new file before it replaces the old one. Not yet tried on the PC.

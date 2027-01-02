@@ -1,1 +1,0 @@
-- **A damaged settings file is no longer wiped by the next save.** If a power cut or a bad edit damages your standing rules, routines, modes, taught websites, check-in list, about-you card, widgets or similar, Atlas now keeps the file and a dated copy, refuses to save over it, and tells you once. Saves also wait until they are really on the disk. Not yet tried on the PC.
