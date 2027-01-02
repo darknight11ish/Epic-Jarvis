@@ -70,6 +70,12 @@ object PhoneOnlyWords {
     const val TALK_NOT_NOW = "Not now"
     const val DONE = "Done"
     const val OFFLINE_NOW_ON = "Offline is now on. Atlas won't use the internet unless you say so."
+    const val OFFLINE_NOW_ON_DOWNLOADING =
+        "Offline is now on. The download you started carries on; nothing else uses the internet unless you say so."
+
+    /** What the end of set-up says: a download the person started is named when it carries on. */
+    fun offlineNowOn(downloading: Boolean): String =
+        if (downloading) OFFLINE_NOW_ON_DOWNLOADING else OFFLINE_NOW_ON
 
     const val HOME_LINE = "Just this phone · what works here"
     const val NO_MODEL = "I can do timers, alarms, reminders, lists and notes. To chat, add a model in Local AI."

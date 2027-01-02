@@ -104,9 +104,18 @@ class PhoneOnlyTest {
         val paired = activity.substringAfter("paired = true\n").substringBefore("if (!replacing)")
         assertTrue("adding a PC ends phone-only", paired.contains("JarvisRuntime.choosePhoneOnly(false)"))
         val setUp = activity.substringAfter("PhoneOnlySetUpScreen(").substringBefore("return@JarvisTheme")
-        assertTrue("Offline goes on at the end of set-up", setUp.contains("PhoneOfflineAndroid.setOn(this@MainActivity, true)"))
+        assertTrue("Offline goes on at the end of set-up", setUp.contains(".setOnKeepingDownloads(this@MainActivity)"))
+        val switch = File(main, "offline/PhoneOfflineAndroid.kt").readText()
+        assertTrue(switch.substringAfter("fun setOnKeepingDownloads(").substringBefore("\n    }").contains("setOn(context, true)"))
         assertTrue("a screen that needs a PC says so", activity.contains("nav.current.reach() == com.jarvis.client.ui.Reach.NEEDS_PC"))
         val home = File(main, "ui/screens/HomeScreen.kt").readText()
         assertTrue("no red link warning on Home", home.contains("state.phoneOnly -> chrome.textMid to com.jarvis.client.offline.PhoneOnlyWords.HOME_LINE"))
+    }
+    @Test
+    fun `the end of set-up says a started download carries on`() {
+        assertEquals(PhoneOnlyWords.OFFLINE_NOW_ON, PhoneOnlyWords.offlineNowOn(downloading = false))
+        val said = PhoneOnlyWords.offlineNowOn(downloading = true)
+        assertTrue(said.startsWith("Offline is now on."))
+        assertTrue(said.contains("The download you started carries on"))
     }
 }

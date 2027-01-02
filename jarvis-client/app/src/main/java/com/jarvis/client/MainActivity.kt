@@ -3434,8 +3434,10 @@ class MainActivity : FragmentActivity() {
         //
         // minSdk is 33, so POST_NOTIFICATIONS exists on every device that can
         // install this app — no version guard needed here.
-        LaunchedEffect(paired) {
-            if (!paired || askedForNotifications) return@LaunchedEffect
+        // "Just this phone" has reminders too, so it asks once set-up is done.
+        val alone = !paired && phoneOnlyChosen && phoneOnlySetUp
+        LaunchedEffect(paired, alone) {
+            if ((!paired && !alone) || askedForNotifications) return@LaunchedEffect
             if (PlatformReadiness.notificationsGranted(this@MainActivity)) return@LaunchedEffect
             askedForNotifications = true
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -3938,10 +3940,12 @@ class MainActivity : FragmentActivity() {
                     onDone = {
                         // Offline goes on at the end of set-up (the design's
                         // starting position for a phone with no PC).
-                        com.jarvis.client.offline.PhoneOfflineAndroid.setOn(this@MainActivity, true)
+                        // A download the person started during set-up carries on.
+                        val downloading = com.jarvis.client.offline.PhoneOfflineAndroid
+                            .setOnKeepingDownloads(this@MainActivity)
                         JarvisRuntime.phoneOnlySetUpDone(true)
                         phoneOnlySetUp = true
-                        JarvisRuntime.setNotice(com.jarvis.client.offline.PhoneOnlyWords.OFFLINE_NOW_ON)
+                        JarvisRuntime.setNotice(com.jarvis.client.offline.PhoneOnlyWords.offlineNowOn(downloading))
                         nav.resetTo(Screen.HOME)
                     },
                     modifier = root,
