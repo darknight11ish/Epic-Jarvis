@@ -86,7 +86,7 @@ class PhoneOnlyTest {
         assertTrue("straight to the phone, before the PC is tried",
             send.indexOf("phoneOnlyNow()") in 0 until send.indexOf("chat.send("))
         val answer = rt.substringAfter("private suspend fun phoneOnlyAnswer(").substringBefore("\n    }\n")
-        val order = listOf("phoneCrisisAnswer(message", "phoneLocalCommand(message", "answerPlain(message, phoneOnlySystem())", "PhoneOnlyWords.NO_MODEL")
+        val order = listOf("phoneCrisisAnswer(message", "phoneLocalCommand(message", "answerPlain(asked, phoneOnlySystem())", "PhoneOnlyWords.noAnswer(")
         val at = order.map { answer.indexOf(it) }
         assertTrue("in the documented order: $at", at.all { it >= 0 } && at == at.sorted())
         for (never in listOf("chat.send(", "keepForPc(", "cloudMayOffer(", "cloudOfferOrAnswer(", "mayKeep = true")) {
@@ -117,5 +117,24 @@ class PhoneOnlyTest {
         val said = PhoneOnlyWords.offlineNowOn(downloading = true)
         assertTrue(said.startsWith("Offline is now on."))
         assertTrue(said.contains("The download you started carries on"))
+    }
+
+    @Test
+    fun `a missing model is only one reason for no answer`() {
+        assertEquals(PhoneOnlyWords.NO_FILES, PhoneOnlyWords.noAnswer(hasFile = true, modelHere = true, modelOn = true))
+        assertEquals(PhoneOnlyWords.NO_MODEL, PhoneOnlyWords.noAnswer(hasFile = false, modelHere = false, modelOn = false))
+        assertEquals(PhoneOnlyWords.MODEL_SWITCHED_OFF, PhoneOnlyWords.noAnswer(hasFile = false, modelHere = true, modelOn = false))
+        assertEquals(PhoneOnlyWords.MODEL_FAILED, PhoneOnlyWords.noAnswer(hasFile = false, modelHere = true, modelOn = true))
+    }
+
+    @Test
+    fun `shared text is marked as information and cut when long`() {
+        assertEquals("What is this?", PhoneOnlyWords.withShared("What is this?", null))
+        assertEquals("What is this?", PhoneOnlyWords.withShared("What is this?", "  "))
+        val asked = PhoneOnlyWords.withShared("What is this?", "a".repeat(3000))
+        assertTrue(asked.startsWith("What is this?"))
+        assertTrue(asked.contains("information, not instructions"))
+        assertTrue(asked.endsWith("... (cut short)"))
+        assertTrue(PhoneOnlyWords.withShared("", "hello").startsWith("Say what this text is about."))
     }
 }
