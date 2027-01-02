@@ -191,7 +191,8 @@ KEEP_REMOVED_S = 30 * 24 * 3600
 
 MAX_CUSTOM = 12
 NAME_MAX = 24
-LAYOUT_NAMES = {"simple": "Simple", "onebox": "One box", "cockpit": "Just Talk",
+LAYOUT_NAMES = {"simple": "Simple", "onebox": "Calm", "dashboard": "Tidy dashboard",
+                "cockpit": "Just Talk",
                 "studio": "Custom Grid", "ambient": "Face Only"}
 LIFETIME_NOTE_S = 0          # a mode has no timer: it stays until undone or replaced
 
@@ -887,7 +888,8 @@ _PHRASES = (
     ("formality", "formal_butler", r"(?:formal|polite|butler)(?: tone)?"),
     ("formality", "tactical", r"(?:(?:plain and )?direct|to the point|matter[- ]of[- ]fact)(?: tone)?"),
     ("layout", "simple", r"(?:a |the )?simple (?:screen|layout)"),
-    ("layout", "onebox", r"(?:a |the )?one box(?: screen| layout)?"),
+    ("layout", "onebox", r"(?:a |the )?(?:calm|one box)(?: screen| layout)?"),
+    ("layout", "dashboard", r"(?:a |the )?tidy dashboard(?: screen| layout)?"),
     ("layout", "cockpit", r"(?:a |the )?just talk(?: screen| layout)?"),
     ("layout", "studio", r"(?:a |the )?custom grid(?: screen| layout)?"),
     ("layout", "ambient", r"(?:a |the )?face only(?: screen| layout)?"),

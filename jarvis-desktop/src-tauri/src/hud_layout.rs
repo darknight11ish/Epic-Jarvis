@@ -80,7 +80,14 @@ pub const MAX_USER_NAME: usize = 60;
 pub const MAX_DOCUMENT_BYTES: usize = 64 * 1024;
 /// The built-in HUD layouts a saved layout may name as its base (H3). Keep in
 /// step with `PRESETS` in `jarvis-desktop/src/hud-layout.js`.
-pub const BUILT_IN_PRESETS: &[&str] = &["simple", "onebox", "cockpit", "studio", "ambient"];
+pub const BUILT_IN_PRESETS: &[&str] = &[
+    "simple",
+    "onebox",
+    "dashboard",
+    "cockpit",
+    "studio",
+    "ambient",
+];
 /// Old preset ids still accepted on the save road (JS maps them on load):
 /// "focus" (renamed 2026-10-22) and the four near-copies retired on 2026-11-30.
 /// Refusing one would throw away an owner's saved layout.
@@ -406,6 +413,67 @@ pub fn choose(
     }
 }
 
+/// Set once the owner's screen has been moved to Calm (2027-01-02).
+const CALM_MOVED_KEY: &str = "hud_calm_moved";
+/// The id and name the previous arrangement is kept under, if it was changed.
+const OLD_SCREEN_ID: &str = "custom-my-old-screen";
+const OLD_SCREEN_NAME: &str = "My old screen";
+
+fn built_in(id: &str) -> Option<serde_json::Value> {
+    let contract: serde_json::Value =
+        serde_json::from_str(include_str!("../../../contract/hud-presets.json")).ok()?;
+    let mut doc = contract["presets"]
+        .as_array()?
+        .iter()
+        .find(|preset| preset["id"] == id)?
+        .clone();
+    doc["user_presets"] = serde_json::json!([]);
+    doc["updated_at"] = serde_json::json!(0);
+    sanitise(&doc).ok()
+}
+
+/// The owner's choice of 2027-01-02: Calm is the screen Atlas opens with. The
+/// document to save, ONCE, for a PC that has never saved a layout or is on the
+/// old everyday screen (Just Talk, id "cockpit"); `None` leaves it alone.
+/// Nothing is lost: saved layouts travel along, and an everyday screen the
+/// owner had rearranged is kept as "My old screen".
+pub fn calm_move(current: Option<&serde_json::Value>) -> Option<serde_json::Value> {
+    let mut calm = built_in("onebox")?;
+    let Some(current) = current else {
+        return Some(calm);
+    };
+    if current["id"] != "cockpit" {
+        return None;
+    }
+    let mut kept = current["user_presets"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    let stock = built_in("cockpit")?;
+    let keys = ["shell_template", "density", "default_stage_tab", "cards"];
+    let changed = keys.iter().any(|key| current[*key] != stock[*key]);
+    if changed && kept.len() < MAX_USER_PRESETS {
+        if kept.iter().any(|entry| entry["id"] == OLD_SCREEN_ID) {
+            return None;
+        }
+        let mut old = serde_json::json!({
+            "id": OLD_SCREEN_ID,
+            "name": OLD_SCREEN_NAME,
+            "base_preset": "cockpit",
+        });
+        for key in keys {
+            old[key] = current[key].clone();
+        }
+        kept.push(old);
+    } else if changed {
+        // No room to keep the old arrangement, so do not replace it.
+        return None;
+    }
+    calm["user_presets"] = serde_json::Value::Array(kept);
+    calm["updated_at"] = current["updated_at"].clone();
+    sanitise(&calm).ok()
+}
+
 /// Read the saved layout (appearance-class: no card, no backend, no token).
 #[tauri::command]
 pub fn get_hud_layout(app: AppHandle) -> LayoutAnswer {
@@ -417,7 +485,27 @@ pub fn get_hud_layout(app: AppHandle) -> LayoutAnswer {
     };
     let saved = store.get(STORE_KEY);
     let last_good = store.get(LAST_GOOD_KEY);
-    choose(saved.as_ref(), last_good.as_ref())
+    let answer = choose(saved.as_ref(), last_good.as_ref());
+    if store.get(CALM_MOVED_KEY).is_some() {
+        return answer;
+    }
+    let moved = calm_move(answer.layout.as_ref());
+    store.set(CALM_MOVED_KEY, serde_json::Value::Bool(true));
+    if let Some(calm) = &moved {
+        store.set(LAST_GOOD_KEY, calm.clone());
+        store.set(STORE_KEY, calm.clone());
+    }
+    // A store that cannot be written tries the move again next time.
+    if store.save().is_err() {
+        return answer;
+    }
+    match moved {
+        Some(calm) => LayoutAnswer {
+            layout: Some(calm),
+            source: "saved".to_string(),
+        },
+        None => answer,
+    }
 }
 
 /// Save a validated layout. A document that fails validation is REFUSED and
@@ -640,11 +728,11 @@ mod tests {
     }
 
     #[test]
-    fn the_contract_mirror_has_the_five_presets_and_they_all_validate() {
+    fn the_contract_mirror_has_every_preset_and_they_all_validate() {
         let text = include_str!("../../../contract/hud-presets.json");
         let doc: serde_json::Value = serde_json::from_str(text).unwrap();
         let presets = doc["presets"].as_array().unwrap();
-        assert_eq!(presets.len(), 5);
+        assert_eq!(presets.len(), 6);
         let ids: Vec<&str> = presets
             .iter()
             .map(|preset| preset["id"].as_str().unwrap())
@@ -652,7 +740,17 @@ mod tests {
         // Simple is the first row (the owner's ask of 2026-11-10), not the
         // default - `DEFAULT_PRESET_ID` stays Cockpit in the JS so an old or
         // unreadable document is not re-pointed.
-        assert_eq!(ids, ["simple", "onebox", "cockpit", "studio", "ambient"]);
+        assert_eq!(
+            ids,
+            [
+                "simple",
+                "onebox",
+                "dashboard",
+                "cockpit",
+                "studio",
+                "ambient"
+            ]
+        );
         assert_eq!(ids, BUILT_IN_PRESETS);
         for preset in presets {
             sanitise(preset).unwrap_or_else(|e| panic!("{}: {e}", preset["id"]));
@@ -814,5 +912,24 @@ mod tests {
         doc["theme"] = serde_json::json!("paper");
         let clean = sanitise(&doc).unwrap();
         assert!(clean.get("theme").is_none(), "theme was copied through");
+    }
+
+    #[test]
+    fn the_one_move_to_calm_loses_nothing() {
+        // A fresh PC opens on Calm.
+        assert_eq!(calm_move(None).unwrap()["id"], "onebox");
+        // The untouched everyday screen moves, with nothing extra kept.
+        let stock = built_in("cockpit").unwrap();
+        let moved = calm_move(Some(&stock)).unwrap();
+        assert_eq!(moved["id"], "onebox");
+        assert_eq!(moved["user_presets"], serde_json::json!([]));
+        // A rearranged one is kept as "My old screen".
+        let mut changed = stock.clone();
+        changed["density"] = serde_json::json!("spacious");
+        let moved = calm_move(Some(&changed)).unwrap();
+        assert_eq!(moved["user_presets"][0]["name"], "My old screen");
+        assert_eq!(moved["user_presets"][0]["density"], "spacious");
+        // Any other chosen layout is left alone.
+        assert!(calm_move(Some(&built_in("studio").unwrap())).is_none());
     }
 }

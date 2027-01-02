@@ -124,13 +124,13 @@ await check("Everything opens by click, offers the way on, and Escape closes it"
   await page.click("#hud-onebox-door");
   assert.equal(await menuOpen(), true, "the click did not open the menu");
   const rows = await menuRows();
-  for (const want of ["Talk", "Waiting for you", "Today and reminders", "Speed",
-    "AI Mode and personality", "Edit this layout"]) {
+  for (const want of ["Talk", "Waiting for you", "Reminders", "Speed and system health",
+    "AI mode and personality", "Switch to Tidy dashboard", "Edit this screen"]) {
     assert.ok(rows.includes(want), `the menu has no "${want}" row: ${JSON.stringify(rows)}`);
   }
   // A browser tab has no desktop shell, so no row that needs one is offered:
   // the Brain window and the Settings gear exist only in the app.
-  for (const shellOnly of ["Open Brain", "Settings"]) {
+  for (const shellOnly of ["Brain window", "Settings"]) {
     assert.equal(rows.includes(shellOnly), false,
       `a browser page offers "${shellOnly}", which only the desktop app has`);
   }
@@ -153,7 +153,7 @@ await check("Ctrl+K opens and closes it, and the arrows move", async () => {
 
 await check("a side card's row opens its drawer", async () => {
   await page.click("#hud-onebox-door");
-  await page.getByRole("menuitem", { name: "Today and reminders" }).click();
+  await page.getByRole("menuitem", { name: "Reminders", exact: true }).click();
   await page.waitForTimeout(500);
   assert.equal(await menuOpen(), false, "the menu stayed open");
   assert.equal(await shown(page, "rail-right"), true, "the drawer did not open");
@@ -181,7 +181,7 @@ await check("AI Mode and personality opens the one Presets menu", async () => {
 
 await check("editing the layout puts the full header back", async () => {
   await page.click("#hud-onebox-door");
-  await page.getByRole("menuitem", { name: "Edit this layout" }).click();
+  await page.getByRole("menuitem", { name: "Edit this screen" }).click();
   await page.waitForFunction(
     () => document.body.getAttribute("data-hud-edit") === "on", null, { timeout: 5000 });
   await page.waitForTimeout(300);

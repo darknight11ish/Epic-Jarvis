@@ -4670,11 +4670,14 @@ H1 of the editable-HUD design, Gemini rulings 23-28; `jarvis-desktop/src/hud-lay
 `contract/hud-presets.json`, `src-tauri/src/hud_layout.rs`). The big HUD
 window is a 1280x820 widescreen WebView2 cockpit whose named regions
 (`header`, `left_rail`, `stage_top`, `stage_main`, `right_rail`) and card ids
-exist only there. The five built-in layouts - **Simple** (the owner's
-2026-11-10 ask: the top row, essentials only), **One box** (2026-11-30: the
-face, the latest exchange and the ask box, with an **Everything** menu on
-Ctrl+K), **Just Talk** (`cockpit`, the default), **Custom Grid** (`studio`) and
-**Face Only** (`ambient`) - are therefore desktop-only data, mirrored in
+exist only there. The built-in layouts - **Simple** (the owner's
+2026-11-10 ask: the top row, essentials only), **Calm** (`onebox`, the screen
+Atlas opens with since 2027-01-02: the face, the latest exchange and the ask
+box, with one **Menu** on Ctrl+K), **Tidy dashboard** (`dashboard`, 2027-01-02:
+the chat beside waiting cards, calendar and coming up, with the same Menu),
+**Just Talk** (`cockpit`, still what an unreadable saved layout falls back to),
+**Custom Grid** (`studio`) and **Face Only** (`ambient`) - are therefore
+desktop-only data, mirrored in
 `contract/hud-presets.json` for the desktop's own Rust and tests. Four
 near-copies were retired on 2026-11-30 (`quiet`, `minimal`, `telemetry`,
 `second_brain`); a saved layout naming one opens as its replacement

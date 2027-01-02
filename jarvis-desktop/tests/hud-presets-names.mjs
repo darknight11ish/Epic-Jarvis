@@ -70,7 +70,8 @@ async function check(name, fn) {
  *  (2026-11-30). The ids are the contract's; only the words are new. */
 const NAMES = {
   simple: "Simple",
-  onebox: "One box",
+  onebox: "Calm",
+  dashboard: "Tidy dashboard",
   cockpit: "Just Talk",
   studio: "Custom Grid",
   ambient: "Face Only",
@@ -87,8 +88,8 @@ const OLD_LABELS = ["Cockpit", "Studio", "Ambient", "Command Center", "Quiet Des
 
 await check("the five internal ids are the contract's own five", () => {
   const ids = P.LAYOUT_CHOICES.map((row) => row.id);
-  assert.equal(ids.length, 5, `the table lists ${ids.length} layouts, not five`);
-  assert.equal(new Set(ids).size, 5, `an id is listed twice: ${JSON.stringify(ids)}`);
+  assert.equal(ids.length, 6, `the table lists ${ids.length} layouts, not six`);
+  assert.equal(new Set(ids).size, 6, `an id is listed twice: ${JSON.stringify(ids)}`);
   assert.deepEqual(ids, CONTRACT.presets.map((p) => p.id),
     `the table's ids are not the layout contract's, in order: ${JSON.stringify(ids)}`);
   assert.deepEqual(ids, L.PRESETS.map((p) => p.id),
@@ -105,8 +106,8 @@ await check("the five internal ids are the contract's own five", () => {
 await check("the five plain-words names are drawn once each, and no renamed id is its old label", () => {
   const rows = P.LAYOUT_CHOICES;
   assert.deepEqual(rows.map((row) => row.name),
-    ["Simple", "One box", "Just Talk", "Custom Grid", "Face Only"]);
-  assert.equal(new Set(rows.map((row) => row.name)).size, 5,
+    ["Simple", "Calm", "Tidy dashboard", "Just Talk", "Custom Grid", "Face Only"]);
+  assert.equal(new Set(rows.map((row) => row.name)).size, 6,
     "two layouts share one display name");
   for (const row of rows) {
     assert.equal(row.name, NAMES[row.id], `${row.id} is named "${row.name}"`);
@@ -122,7 +123,7 @@ await check("the five plain-words names are drawn once each, and no renamed id i
   // model and the menu cannot drift into "Simple Mode" in one place only.
   assert.equal(L.presetInfo("simple").label, "Simple");
   assert.equal(P.layoutDisplayName("simple"), "Simple");
-  assert.equal(L.presetInfo("onebox").label, "One box");
+  assert.equal(L.presetInfo("onebox").label, "Calm");
 });
 
 await check("each subtitle is one short line saying what the layout is for", () => {
@@ -272,7 +273,7 @@ await check("the real page draws the five plain names, Simple first, not the int
         current: Boolean(row.querySelector(".hud-edit-pane-tag")),
       };
     }));
-    assert.equal(drawn.length, 5, `the page drew ${drawn.length} layouts, not five`);
+    assert.equal(drawn.length, 6, `the page drew ${drawn.length} layouts, not six`);
     assert.deepEqual(drawn.map((row) => row.id),
       L.PRESETS.map((preset) => preset.id),
       `the page did not draw the built-ins in the registry's order: ${JSON.stringify(drawn.map((r) => r.id))}`);

@@ -154,8 +154,10 @@ import { call } from "./invoke-budget.js";
 export const LAYOUT_CHOICES = Object.freeze([
   { id: "simple", name: "Simple",
     subtitle: "Chat, voice and approvals with no side panels." },
-  { id: "onebox", name: "One box",
-    subtitle: "One question box. Everything else in one menu." },
+  { id: "onebox", name: "Calm",
+    subtitle: "Atlas, the chat box and Stop. One menu." },
+  { id: "dashboard", name: "Tidy dashboard",
+    subtitle: "Chat beside panels for waiting and coming up." },
   { id: "cockpit", name: "Just Talk",
     subtitle: "Chat and voice front and center." },
   { id: "studio", name: "Custom Grid",
@@ -818,32 +820,57 @@ function el(doc, tag, className, text) {
 }
 
 /**
- * ONE BOX's [Everything] menu (the owner's pick of 2026-11-30). The One box
- * layout hides every control but Stop and this one, so this menu is the way to
- * all of them. It invents nothing: each row PRESSES a control the page already
- * has (so a row obeys every guard that control has), and a row whose control
- * is missing or hidden is not drawn. Ctrl+K opens and closes it, in One box
- * only and never while Edit HUD is on.
+ * THE MENU of the two tidy layouts, Calm (`onebox`) and Tidy dashboard
+ * (2027-01-02; it began as One box's [Everything] menu, 2026-11-30). Those
+ * layouts keep only Stop and a few things on screen, so this menu is the way to
+ * the rest. It invents nothing: each row PRESSES a control the page already has
+ * (so a row obeys every guard that control has), and a row whose control is
+ * missing or hidden is not drawn. Ctrl+K opens and closes it, in these two
+ * layouts only and never while Edit HUD is on.
  */
 export const ONEBOX_MENU_ID = "hud-onebox-menu";
+export const MENU_LAYOUTS = Object.freeze(["onebox", "dashboard"]);
 
-/** The menu's rows, in order. `null` is a divider. `drawer` opens the right
- *  drawer first, where those cards live in this layout. */
-const ONEBOX_ROWS = Object.freeze([
-  { label: "Talk", press: '[data-hud-nav="talk"]' },
-  { label: "Past conversations", press: "#hud-history-open" },
-  { label: "Memory Map", press: '[data-hud-nav="galaxy"]' },
-  { label: "Memory Map options", press: "#stage-bar-galaxy-options", view: "brain" },
-  { label: "Waiting for you", press: '[data-hud-nav="today"]', drawer: true },
-  { label: "Today and reminders", press: '[data-hud-nav="reminders"]', drawer: true },
-  { label: "Speed", press: '[data-hud-nav="telemetry"]', drawer: true },
-  null,
-  { label: "Attach a file", press: "#attach-pick" },
-  { label: "AI Mode and personality", presets: true },
-  { label: "Open Brain", press: "#hud-open-brain-door", shell: true },
-  { label: "Settings", press: "#hud-settings-door" },
-  { label: "All controls", press: "#left-toggle" },
-  { label: "Edit this layout", press: "#hud-edit-toggle" },
+/** The menu's groups and rows, in order. `drawer` opens the right drawer first,
+ *  where those cards live in Calm. `home` draws the owner's own main-screen
+ *  shortcuts there (the tiles these two layouts do not show). */
+const MENU_GROUPS = Object.freeze([
+  { title: "Chat", rows: [
+    { label: "New conversation", press: "#new-chat" },
+    { label: "Past conversations", press: "#hud-history-open" },
+    { label: "Chat about a project", chatOptions: true, press: "#project-pick" },
+    { label: "Attach a file", press: "#attach-pick" },
+    { label: "Talk live", press: "#rail-live" },
+    { label: "Open the small Atlas bar", press: "#hud-open-bar" },
+    { label: "New chat window", press: "#hud-new-chat-window" },
+    { label: "Open a chat window", press: "#hud-open-chat-window" },
+  ] },
+  { title: "Your day", rows: [
+    { home: true },
+    { label: "Calendar", press: "#rail-calendar-open" },
+    { label: "Reminders", press: '[data-hud-nav="reminders"]', drawer: true },
+    { label: "Waiting for you", press: '[data-hud-nav="today"]', drawer: true },
+  ] },
+  { title: "Memory", rows: [
+    { label: "Memory map", press: '[data-hud-nav="galaxy"]' },
+    { label: "Memory map options", press: "#stage-bar-galaxy-options", view: "brain" },
+    { label: "Memory map in the Brain window", press: "#rail-galaxy-map" },
+    { label: "Brain window", press: "#hud-open-brain-door", shell: true },
+  ] },
+  { title: "Atlas", rows: [
+    { label: "AI mode and personality", presets: true },
+    { label: "Model", press: "#chip-model-door" },
+    { label: "Faces", press: "#rail-faces" },
+    { label: "Settings", press: "#hud-settings-door" },
+  ] },
+  { title: "This screen", rows: [
+    { label: "Talk", press: '[data-hud-nav="talk"]' },
+    { label: "Speed and system health", press: '[data-hud-nav="telemetry"]', drawer: true },
+    { label: "All controls", press: "#left-toggle" },
+    { switchTo: "dashboard", from: "onebox", label: "Switch to Tidy dashboard" },
+    { switchTo: "onebox", from: "dashboard", label: "Switch to Calm" },
+    { label: "Edit this screen", press: "#hud-edit-toggle" },
+  ] },
 ]);
 
 export function mountOneBoxMenu(options = {}) {
@@ -860,11 +887,12 @@ export function mountOneBoxMenu(options = {}) {
   const menu = el(doc, "div", "hud-onebox-menu");
   menu.id = ONEBOX_MENU_ID;
   menu.setAttribute("role", "menu");
-  menu.setAttribute("aria-label", "Everything");
+  menu.setAttribute("aria-label", "Menu");
   menu.hidden = true;
   doc.body.appendChild(menu);
 
-  const active = () => doc.documentElement.getAttribute("data-hud-preset") === "onebox"
+  const layoutId = () => doc.documentElement.getAttribute("data-hud-preset");
+  const active = () => MENU_LAYOUTS.includes(layoutId())
     && doc.body.getAttribute("data-hud-edit") !== "on";
 
   function close(giveFocusBack) {
@@ -877,6 +905,20 @@ export function mountOneBoxMenu(options = {}) {
 
   function run(row) {
     close(false);
+    if (row.switchTo) {
+      win.dispatchEvent(new CustomEvent("jarvis:hud-layout-choose", { detail: { id: row.switchTo } }));
+      return;
+    }
+    if (row.chatOptions) {
+      // A second press puts the row away again.
+      if (doc.body.getAttribute("data-hud-chatopts") === "on") {
+        doc.body.removeAttribute("data-hud-chatopts");
+        return;
+      }
+      doc.body.setAttribute("data-hud-chatopts", "on");
+      doc.querySelector(row.press)?.focus();
+      return;
+    }
     if (row.presets) {
       win.dispatchEvent(new CustomEvent("jarvis:hud-presets-open", { detail: { anchor: door } }));
       return;
@@ -893,26 +935,45 @@ export function mountOneBoxMenu(options = {}) {
     }
   }
 
+  /** The rows one entry stands for on this page, right now. */
+  function rowsFor(row) {
+    if (row.home) {
+      return [...doc.querySelectorAll('#hud-home-cards [data-home-command="open"]')]
+        .map((button) => ({
+          label: button.closest("[data-home-card-tile]")?.querySelector("h3")?.textContent
+            || button.getAttribute("data-home-card"),
+          element: button,
+        }))
+        // Settings has its own row under Atlas.
+        .filter((entry) => entry.label !== "Settings");
+    }
+    if (row.shell && !shellPresent) return [];
+    if (row.from && row.from !== layoutId()) return [];
+    if (row.view === "brain" && !doc.getElementById("brain")?.classList.contains("on")) return [];
+    if (row.press) {
+      const target = doc.querySelector(row.press);
+      if (!target || target.hidden) return [];
+    }
+    return [row];
+  }
+
   function render() {
     menu.textContent = "";
-    for (const row of ONEBOX_ROWS) {
-      if (!row) {
-        const rule = el(doc, "div", "");
-        rule.setAttribute("role", "separator");
-        menu.appendChild(rule);
-        continue;
+    for (const group of MENU_GROUPS) {
+      const rows = group.rows.flatMap(rowsFor);
+      if (!rows.length) continue;
+      const box = el(doc, "div", "hud-menu-group");
+      box.setAttribute("role", "group");
+      box.setAttribute("aria-label", group.title);
+      box.appendChild(el(doc, "div", "hud-menu-title", group.title));
+      for (const row of rows) {
+        const item = el(doc, "button", "", row.label);
+        item.type = "button";
+        item.setAttribute("role", "menuitem");
+        item.addEventListener("click", () => (row.element ? (close(false), row.element.click()) : run(row)));
+        box.appendChild(item);
       }
-      if (row.shell && !shellPresent) continue;
-      if (row.view === "brain" && !doc.getElementById("brain")?.classList.contains("on")) continue;
-      if (row.press) {
-        const target = doc.querySelector(row.press);
-        if (!target || target.hidden) continue;
-      }
-      const item = el(doc, "button", "", row.label);
-      item.type = "button";
-      item.setAttribute("role", "menuitem");
-      item.addEventListener("click", () => run(row));
-      menu.appendChild(item);
+      menu.appendChild(box);
     }
   }
 

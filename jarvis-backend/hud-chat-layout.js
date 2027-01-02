@@ -40,7 +40,7 @@ export const CHAT_VERBS = Object.freeze(["move", "size", "hide", "show", "undo",
 /** The whole layouts chat may switch to: the built-in ids (`hud-presets.js`'s
  * LAYOUT_CHOICES, `contract/hud-presets.json`) and the words chat says back. */
 export const CHAT_LAYOUTS = Object.freeze({
-  simple: "Simple", onebox: "One box", cockpit: "Just Talk", studio: "Custom Grid", ambient: "Face Only",
+  simple: "Simple", onebox: "Calm", dashboard: "Tidy dashboard", cockpit: "Just Talk", studio: "Custom Grid", ambient: "Face Only",
 });
 
 /** How many changes of its own chat remembers for Undo. */
