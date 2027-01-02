@@ -1,0 +1,1 @@
+- **Web addresses that hide a home-network address are refused.** Some unusual IPv6 address forms could spell this PC or your home network in a way the safety check for feeds and watched pages did not recognise. They are now refused.

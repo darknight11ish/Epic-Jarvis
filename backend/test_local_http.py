@@ -353,6 +353,22 @@ def t_a_nat64_address_is_judged_as_the_ipv4_it_carries():
           LH._is_private(LH._as_address("64:ff9b::5db8:d822")) is False)
 
 
+def t_ipv6_forms_that_hide_an_ipv4_address_are_refused():
+    """2027-01-02 (checked against a competitor's security notices): 6to4,
+    Teredo and older forms can spell this PC or the home network as an IPv6
+    address that looked public to the check."""
+    for addr in ("2002:7f00:1::", "2002:c0a8:101::1", "2001::1", "2001:0:4136:e378::1",
+                 "::7f00:1", "::ffff:0:7f00:1", "64:ff9b:1::a00:1", "fec0::1",
+                 "100::1", "2001:2::1", "3fff::1",
+                 "2606:4700::5efe:7f00:1", "2606:4700::200:5efe:c0a8:101"):
+        check(f"[{addr}] is refused",
+              LH.private_fetch_problem(f"http://[{addr}]/feed") != "")
+    for addr in ("2606:4700:4700::1111", "2001:4860:4860::8888",
+                 "2606:4700::5efe:5db8:d822"):
+        check(f"[{addr}] (public) is still allowed",
+              LH.private_fetch_problem(f"http://[{addr}]/feed") == "")
+
+
 def t_private_fetch_problem_checks_every_resolved_address():
     import socket as _socket
     original = _socket.getaddrinfo
@@ -506,6 +522,7 @@ if __name__ == "__main__":
                t_an_ipv4_mapped_dns_answer_is_judged_as_ipv4,
                t_ranges_that_are_not_a_destination_are_refused,
                t_a_nat64_address_is_judged_as_the_ipv4_it_carries,
+               t_ipv6_forms_that_hide_an_ipv4_address_are_refused,
                t_public_urlopen_checks_the_address_it_connects_to,
                t_public_urlopen_connects_to_the_checked_address,
                t_news_and_page_watch_fetch_through_public_urlopen):
