@@ -1586,6 +1586,7 @@ class ChatSession(
         if (question.isBlank() || answer.isBlank()) return
         _problem.value = null
         _error.value = null
+        _question.value = question
         _reply.value = answer
         _thread.update {
             ChatHistory.addToThread(it, ChatHistory.asking(question, Provenance.TYPED, null, picture = picture), answer)
@@ -1675,8 +1676,62 @@ class ChatSession(
         if (_reply.value == from) _reply.value = to
     }
 
+    /** The phone's own model at work ([showPhoneWorking]); [cancel] stops it. */
+    private var phoneWork: kotlinx.coroutines.Job? = null
+
+    /**
+     * The phone's own model is working on [question]: it is shown with the
+     * working line and a Stop, instead of vanishing until the whole answer is
+     * ready. [showPhoneAnswer] puts the answer in its place.
+     */
+    fun showPhoneWorking(question: String, work: kotlinx.coroutines.Job) {
+        phoneWork = work
+        _problem.value = null
+        _error.value = null
+        _cloudOffer.value = null
+        _cloudCard.value = null
+        clearAnswerExtras()
+        _question.value = question
+        _reply.value = ""
+        _waiting.value = PHONE_WORKING
+        _streaming.value = true
+    }
+
+    /** [work] has ended, however it ended. */
+    fun phoneWorkDone(work: kotlinx.coroutines.Job) {
+        if (phoneWork !== work) return
+        phoneWork = null
+        if (call == null) {
+            _streaming.value = false
+            _waiting.value = null
+        }
+    }
+
+    /** What belonged to the answer before this one, and must not sit under the next. */
+    private fun clearAnswerExtras() {
+        _turnId.value = null
+        _answerAt.value = null
+        _tableId.value = null
+        _visualId.value = null
+        _undoIds.value = emptyList()
+        _answerNote.value = null
+        _usedIds.value = emptyList()
+        _crisis.value = false
+        _openSettings.value = null
+        _menuChange.value = null
+        _screenshotChange.value = null
+        _appSettingChange.value = null
+        _screenActions.value = emptyList()
+        _callRecordDirective.value = null
+        _defaultAppsRequest.value = null
+        _fileUnder.value = null
+        _topicPick.value = null
+        _topicsLeftOut.value = 0
+    }
+
     /** Interrupts generation. Safe to call when nothing is in flight. */
     fun cancel() {
+        phoneWork?.cancel()
         call?.cancel()
         call = null
         _streaming.value = false
@@ -1987,6 +2042,9 @@ class ChatSession(
 
     private companion object {
         const val TAG = "JarvisChat"
+
+        /** The working line while the phone's own model answers. */
+        const val PHONE_WORKING = "Thinking on this phone…"
 
         /** What each `: jarvis-status` word means on screen. */
         val WAITING = mapOf(

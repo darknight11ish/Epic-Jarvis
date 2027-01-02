@@ -1081,6 +1081,8 @@ fun SettingsScreen(
                 MenuFrame(menus, "settings.appearance-card") {
                     Section("Appearance") {
                         Plate {
+                            com.jarvis.client.ui.PcDownSettings(androidx.compose.ui.platform.LocalContext.current)
+                            Gap(16)
                             Text(
                                 "Theme, the reactor's face, the animal options, and how it all looks.",
                                 style = MaterialTheme.typography.bodySmall,

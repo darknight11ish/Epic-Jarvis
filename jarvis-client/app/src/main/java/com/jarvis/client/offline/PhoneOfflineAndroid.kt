@@ -78,6 +78,20 @@ object PhoneOfflineAndroid {
         }
     }
 
+    /**
+     * Turns Offline on at the end of "Just this phone" set-up without stopping
+     * a model download the person had already started there. Only that running
+     * download carries on; a new one asks as usual.
+     *
+     * @return whether a download is still running.
+     */
+    fun setOnKeepingDownloads(context: Context): Boolean {
+        val model = com.jarvis.client.modeldl.ModelDownloadAndroid.keepRunning()
+        val speech = com.jarvis.client.modeldl.SpeechModelDownload.keepRunning()
+        setOn(context, true)
+        return model || speech
+    }
+
     @Volatile private var next: Pair<PhoneOffline.Pass, Long>? = null
 
     /** Keeps the owner's one yes for the job their tap starts next (a minute at most). */

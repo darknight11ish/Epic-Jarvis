@@ -3434,8 +3434,10 @@ class MainActivity : FragmentActivity() {
         //
         // minSdk is 33, so POST_NOTIFICATIONS exists on every device that can
         // install this app — no version guard needed here.
-        LaunchedEffect(paired) {
-            if (!paired || askedForNotifications) return@LaunchedEffect
+        // "Just this phone" has reminders too, so it asks once set-up is done.
+        val alone = !paired && phoneOnlyChosen && phoneOnlySetUp
+        LaunchedEffect(paired, alone) {
+            if ((!paired && !alone) || askedForNotifications) return@LaunchedEffect
             if (PlatformReadiness.notificationsGranted(this@MainActivity)) return@LaunchedEffect
             askedForNotifications = true
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -3938,10 +3940,12 @@ class MainActivity : FragmentActivity() {
                     onDone = {
                         // Offline goes on at the end of set-up (the design's
                         // starting position for a phone with no PC).
-                        com.jarvis.client.offline.PhoneOfflineAndroid.setOn(this@MainActivity, true)
+                        // A download the person started during set-up carries on.
+                        val downloading = com.jarvis.client.offline.PhoneOfflineAndroid
+                            .setOnKeepingDownloads(this@MainActivity)
                         JarvisRuntime.phoneOnlySetUpDone(true)
                         phoneOnlySetUp = true
-                        JarvisRuntime.setNotice(com.jarvis.client.offline.PhoneOnlyWords.OFFLINE_NOW_ON)
+                        JarvisRuntime.setNotice(com.jarvis.client.offline.PhoneOnlyWords.offlineNowOn(downloading))
                         nav.resetTo(Screen.HOME)
                     },
                     modifier = root,
@@ -4208,6 +4212,7 @@ class MainActivity : FragmentActivity() {
             // The live activity panel (ui/ActivityPanelView.kt): a small pill in
             // its own row above the screen while Atlas works, and the panel it
             // opens. Opening a card from it is the same path as the waiting line.
+            com.jarvis.client.ui.PcDownFrame(paired && !phoneOnlyMode, this@MainActivity) {
             com.jarvis.client.ui.ActivityPanelHost(
                 pending = pending,
                 onOpenCard = { id ->
@@ -6796,6 +6801,34 @@ class MainActivity : FragmentActivity() {
                 still = stillAnimal,
                 reduced = calmMotion,
             )
+            }
+            }
+            val pcDown by com.jarvis.client.offline.PcDown.now.collectAsState()
+            if (pcDown.card && paired && !phoneOnlyMode) {
+                com.jarvis.client.ui.PcDownCard(
+                    reason = com.jarvis.client.offline.PcDownWords.why(linkDetail, LinkWords.statusLine(linkDetail)),
+                    vpnLine = vpnLine,
+                    keepOn = run {
+                        com.jarvis.client.offline.PcWaitSettings.changes.collectAsState().value
+                        JarvisRuntime.pcWaitSettings(this@MainActivity).keep
+                    },
+                    phoneModelOn = run {
+                        com.jarvis.client.localai.LocalAiSettings.changes.collectAsState().value
+                        com.jarvis.client.localai.LocalAiSettings(
+                            com.jarvis.client.localai.SharedPrefsLocalAiFlags(this@MainActivity),
+                        ).enabled
+                    },
+                    onKeep = { JarvisRuntime.pcWaitSettings(this@MainActivity).keep = true },
+                    onSetUpPhone = {
+                        com.jarvis.client.offline.PcDown.closeCard()
+                        nav.go(Screen.LOCAL_AI)
+                    },
+                    onRetry = {
+                        EventService.start(this@MainActivity)
+                        JarvisRuntime.startStream(force = true)
+                        scope.launch { JarvisRuntime.refreshAll() }
+                    },
+                )
             }
             // "Connect my Gmail": the PC's card, typed here (2026-12-23).
             com.jarvis.client.ui.screens.ConnectAccountHost(
