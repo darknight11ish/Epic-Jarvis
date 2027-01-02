@@ -511,14 +511,46 @@ def t_the_shared_key_is_a_first_pairing_only():
           code == 409 and out.get("first_pair_only") is True
           and out.get("error") == D.DEVICES_WORDS["unretire_first_pair"], out)
 
-    # 4. The window opens again only when the PC has no device of its own -
-    #    which is also what keeps the rule from ever locking anyone out.
+    # 4. Removing the LAST PHONE retires the shared key (audit, 2027-01-01):
+    #    otherwise the first-pairing window opened again and the phone just
+    #    removed, which may still hold that key, walked back in.
     D.remove({"id": dev}, you="pc")
     with Clock():
-        check("with every device removed, the first-pairing window is back",
-              D.wrap_token_ok(Original())(FakeHandler(token=SHARED, peer=MESH)) is True)
-        check("... and the row stops saying first_pair_only",
-              D.devices_view(you="pc", here=True)["shared"]["first_pair_only"] is False)
+        check("with the last phone removed, the shared key stays refused from the mesh",
+              D.wrap_token_ok(Original())(FakeHandler(token=SHARED, peer=MESH)) is False)
+        check("... this PC itself still gets in",
+              D.wrap_token_ok(Original())(FakeHandler(token=SHARED)) is True)
+        v = D.devices_view(you="pc", here=True)
+        check("... the row says retired, and bringing it back is a card",
+              v["shared"]["retired"] is True and v["shared"]["can_bring_back_here"] is True,
+              v["shared"])
+
+
+def t_which_removals_retire_the_shared_key():
+    def retired():
+        return D.load()[0]["shared"]["retired"]
+
+    fresh()
+    with Clock():
+        one, _k, _ = pair("Phone one")
+        two, _k, _ = pair("Phone two", peer="100.64.0.8")
+        lap, _k, _ = pair("Laptop", peer="100.64.0.7", kind="laptop")
+    D.remove({"id": one}, you="pc")
+    check("not while another phone is paired", retired() is False)
+    D.remove({"id": two}, you="pc")
+    check("the last phone retires it, though a laptop is still paired",
+          retired() is True and D.is_live(lap))
+    fresh()
+    with Clock():
+        lap, _k, _ = pair("Laptop", peer="100.64.0.7", kind="laptop")
+    D.remove({"id": lap}, you="pc")
+    check("removing a laptop when no phone was ever paired leaves it as it was",
+          retired() is False)
+    fresh()
+    with Clock():
+        tab, _k, _ = pair("Tablet", kind="tablet")
+    D.remove({"id": tab}, you="pc")
+    check("a tablet counts as a phone", retired() is True)
 
 
 def t_the_stream_guard():

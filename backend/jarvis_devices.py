@@ -72,6 +72,8 @@ So it is kept for exactly that, and for nothing else:
 
   * It works from another device only while NO device holds a key of its own
     (`_first_pairing`). That is the first pairing.
+  * Removing the last phone or tablet retires it (2027-01-01), so removing a
+    phone never lets that phone back in on the old key.
   * Once a device has its own key, pairing by device key has been PROVEN to
     work on this PC - the very thing that was in doubt - and the shared key
     stops being accepted from other devices, with a sentence telling the owner
@@ -2922,6 +2924,10 @@ def cut_off(body, *, here: bool) -> tuple:
     return 200, {"ok": True, "removed": names, "retired": True, "said": f"{said} {next_words}"}
 
 
+#: The kinds of device that get carried about, and so get lost.
+_HANDHELD = ("phone", "tablet")
+
+
 def remove(body, *, you: str) -> tuple:
     """POST /api/devices/remove {"id"} - immediate, no card, one device."""
     if not isinstance(body, dict) or set(body) != {"id"} or not isinstance(body["id"], str):
@@ -2943,7 +2949,16 @@ def remove(body, *, you: str) -> tuple:
         # pressed Remove on a row that showed him the label, so "Garden phone
         # was removed" is the answer he is expecting.
         holder["name"] = row_shown(row)
+        kind = row.get("kind", "phone")
         _take_away(row)
+        # THE LAST PHONE TAKES THE OLD SHARED KEY WITH IT (audit, 2027-01-01).
+        # With no device key left the first-pairing window would open again,
+        # and the phone just removed - which may still hold that key - could
+        # walk back in. Bringing it back is the usual card on this PC.
+        if kind in _HANDHELD and not doc["shared"]["retired"] and not any(
+                r.get("kind", "phone") in _HANDHELD for r in _live_rows(doc)):
+            doc["shared"]["retired"] = True
+            doc["shared"]["retired_at"] = int(_wall())
 
     try:
         _mutate(change)
