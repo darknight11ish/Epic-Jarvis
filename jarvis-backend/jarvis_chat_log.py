@@ -133,6 +133,7 @@ THE SWITCH (the same shape as jarvis_learning_switch.py)
 from __future__ import annotations
 
 import base64
+import errno
 import hashlib
 import jarvis_sqlite
 import json
@@ -140,6 +141,7 @@ import math
 import os
 import re
 import secrets
+import shutil
 import sqlite3
 import sys
 import threading
@@ -1509,6 +1511,52 @@ def _conversation_hit(rx, title: str, texts: list):
 
 # ------------------------------------------------------------------ the log
 
+#: The owner is told about failing saves once, and again only if it still fails
+#: this long after (or after a good save in between).
+SAVE_TELL_EVERY = 6 * 3600.0
+
+
+#: Less room than this beside the history file is a full disk, whatever SQLite
+#: called the failure: on a really full disk it says "disk I/O error" (measured).
+DISK_FULL_BYTES = 2 * 1024 * 1024
+
+
+def _disk_is_full(folder) -> bool:
+    try:
+        return folder is not None and shutil.disk_usage(str(folder)).free < DISK_FULL_BYTES
+    except OSError:
+        return False
+
+
+def save_problem_words(exc: BaseException, folder=None) -> str:
+    """Why a save failed, in plain words. Never the error's own message: it can
+    quote a path."""
+    said = str(exc).lower()
+    if (getattr(exc, "errno", None) in (errno.ENOSPC, getattr(errno, "EDQUOT", -1))
+            or getattr(exc, "winerror", None) in (39, 112)
+            or "disk is full" in said or _disk_is_full(folder)):
+        return "the disk on this PC is full"
+    if isinstance(exc, sqlite3.DatabaseError):
+        if "locked" in said or "busy" in said:
+            return "another program is holding the chat history file"
+        if "malformed" in said or "not a database" in said:
+            return "the chat history file is damaged"
+        if "readonly" in said or "read-only" in said:
+            return "Atlas is not allowed to write to the chat history file"
+    if isinstance(exc, PermissionError):
+        return "Atlas is not allowed to write to the chat history file"
+    return f"the chat history file could not be written ({type(exc).__name__})"
+
+
+def _tell_unsaved(words: str) -> None:
+    """One notice in both apps that needs no disk write. Never raises."""
+    try:
+        import jarvis_schedule
+        jarvis_schedule.tell_from_memory(words)
+    except Exception:
+        pass
+
+
 class ChatLog:
     """One history database. The module keeps one (see _log()); tests make
     their own with a temporary folder and a key provider of their own."""
@@ -1553,6 +1601,10 @@ class ChatLog:
         # survives a restart, "Continue this chat" and a fork.
         self._money: "OrderedDict" = OrderedDict()
         self._schema_ok = False       # _migrate has run on this file (kind, project)
+        # The last save that failed ({"why", "at"}), in memory only: a full disk
+        # cannot hold a note about itself. Cleared by the next good save.
+        self._save_problem: Optional[dict] = None
+        self._save_told: Optional[float] = None     # when the owner was last told
 
     # -- settings ---------------------------------------------------------
     def settings(self) -> dict:
@@ -1788,6 +1840,29 @@ class ChatLog:
             return None, str(exc)
         except Exception as exc:
             return None, f"the chat history could not be opened ({type(exc).__name__})"
+
+    # -- a save that failed (the full-disk fix, 2027-01-01) -----------------
+    def _save_failed(self, exc: BaseException) -> None:
+        """A chat that should have been kept was not. Remember why (status()
+        then says it is not recording) and tell the owner once. Writes nothing
+        to disk and never raises: the caller's own error goes on as it was."""
+        try:
+            why = save_problem_words(exc, self.db_path.parent)
+            now = self._clock()
+            self._save_problem = {"why": why, "at": now}
+            if self._save_told is not None and 0 <= now - self._save_told < SAVE_TELL_EVERY:
+                return
+            self._save_told = now
+            _audit("history.save_failed", {"error": type(exc).__name__})
+            _tell_unsaved(f"New chats are not being saved: {why}. You can keep chatting, "
+                          f"and Atlas tries to save again with every message.")
+        except Exception:
+            pass
+
+    def _save_worked(self) -> None:
+        if self._save_problem is not None:
+            self._save_problem = None
+            self._save_told = None
 
     # -- housekeeping -----------------------------------------------------
     def _housekeeping(self) -> None:
@@ -2354,6 +2429,20 @@ class ChatLog:
     # -- recording ----------------------------------------------------------
     def record_turn(self, body, *, lane: str = "", turn: Optional[dict] = None,
                     at: Optional[float] = None) -> dict:
+        """_record_turn, and a save that fails is remembered and said (see
+        _save_failed) before the error goes on to the caller, which has always
+        caught it so that chat itself never fails."""
+        try:
+            return self._record_turn(body, lane=lane, turn=turn, at=at)
+        except Exception as exc:
+            kept = not (isinstance(body, dict) and body.get("temporary") is True
+                        or isinstance(turn, dict) and turn.get("side_talk") is True)
+            if kept and self.settings()["enabled"]:
+                self._save_failed(exc)
+            raise
+
+    def _record_turn(self, body, *, lane: str = "", turn: Optional[dict] = None,
+                     at: Optional[float] = None) -> dict:
         """Record one /api/chat request. `body` is the request as it arrived
         (with provenance, conversation_id and device); `turn` is what
         jarvis_agent.run_local_turn returned, or None when the answer was not
@@ -2457,6 +2546,7 @@ class ChatLog:
         written = self._write_turn(aead, cid, rows, device, lane, read_outside, answer_kept,
                                    answer, at, now, kind=kind, crisis=crisis,
                                    used_saved=used_saved)
+        self._save_worked()
         if turn and turn.get("money") is True:
             self.note_money(cid, keep=True)
         return written
@@ -2604,7 +2694,17 @@ class ChatLog:
                                   provenances=CHATBOT_PROVENANCES,
                                   max_rows=CHATBOT_MAX_ROWS)
 
-    def _record_whole(self, cid, title, rows, *, kind, role, provenances, max_rows) -> dict:
+    def _record_whole(self, cid, title, rows, **how) -> dict:
+        try:
+            out = self._write_whole(cid, title, rows, **how)
+        except Exception as exc:
+            self._save_failed(exc)
+            raise
+        if out.get("recorded"):
+            self._save_worked()
+        return out
+
+    def _write_whole(self, cid, title, rows, *, kind, role, provenances, max_rows) -> dict:
         """record_support and record_chatbot: one finished record, all
         outside text, written whole (the same id again replaces it)."""
         if not (isinstance(cid, str) and _CID.fullmatch(cid)):
@@ -2649,6 +2749,11 @@ class ChatLog:
     def status(self) -> dict:
         st = self.settings()
         aead, why = self._recording()
+        problem = self._save_problem
+        if aead is not None and problem is not None:
+            # The last save failed: saying "recording" would not be true.
+            aead, why = None, (f"new chats are not being saved: {problem['why']}. Atlas tries "
+                               f"again with every message")
         return {"enabled": st["enabled"], "recording": aead is not None, "why_not": why,
                 "waiting": state()["waiting"], "keep_days": st["keep_days"],
                 "undo_minutes": st.get("undo_minutes", UNDO_DEFAULT),

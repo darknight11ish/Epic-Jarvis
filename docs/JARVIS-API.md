@@ -5251,6 +5251,12 @@ was deleted or replaced), **nothing is recorded and nothing is written in
 plain text**. `recording` is `false` and `why_not` says why, in words the
 apps show as they are.
 
+**When a chat could not be written** (a full disk, a damaged or held file;
+2027-01-01), the chat itself goes on, `recording` turns `false`, `why_not`
+says "new chats are not being saved: ..." and both apps get one `notice`
+(kept in memory, because a full disk cannot hold one). The next good save
+clears it. Until then it is told again only after six hours.
+
 **Keeping and deleting.** `keep_days` is `0` (keep until deleted - the
 default), `30`, `90` or `365`. Conversations whose last turn is older are
 deleted when the history is first used after the backend starts, and then
