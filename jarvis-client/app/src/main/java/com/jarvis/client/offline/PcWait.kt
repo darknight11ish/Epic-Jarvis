@@ -1,5 +1,6 @@
 package com.jarvis.client.offline
 
+import com.jarvis.client.net.FollowUpQueue
 import com.jarvis.client.localai.LocalAiFlagStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -136,6 +137,21 @@ class PcWaitList(
         }
     }
 
+    /**
+     * Moves the queued messages [eligible] picks onto this saved list, oldest
+     * first. One leaves the queue only once it is saved, so a full list leaves
+     * the rest where they are. Returns how many moved.
+     */
+    fun takeOver(queue: FollowUpQueue, eligible: (FollowUpQueue.Item) -> Boolean): Int {
+        var moved = 0
+        for (item in queue.state.value.items.filter(eligible)) {
+            if (add(item.text, item.provenance) != Add.ADDED) break
+            queue.remove(item.id)
+            moved++
+        }
+        return moved
+    }
+
     /** The phone model answered the newest kept copy of [text]: its words go with it. */
     fun noteAnswer(text: String, answer: String): Unit = synchronized(lock) {
         val s = _state.value
@@ -260,6 +276,23 @@ object PcWaitRules {
         !hasPicture && !hasFile && !hasShared &&
             (provenance == com.jarvis.client.net.Provenance.TYPED || provenance == com.jarvis.client.net.Provenance.PASTED ||
                 provenance == com.jarvis.client.net.Provenance.SUGGESTION)
+
+    /**
+     * Whether a message lined up behind an answer belongs on the saved list
+     * instead of the in-memory line (field test, 2027-01-02: one was lost when
+     * the app closed while the phone's own model was still answering). With
+     * the PC out of reach the line can never send, so it must not be the only
+     * copy. Spoken words, Incognito and "Just this phone" stay where they are.
+     */
+    fun savesQueued(
+        linkUp: Boolean,
+        keepOn: Boolean,
+        incognito: Boolean,
+        phoneOnly: Boolean,
+        spoken: Boolean,
+        provenance: String,
+    ): Boolean = !linkUp && keepOn && !incognito && !phoneOnly && !spoken &&
+        keeps(provenance, hasPicture = false, hasFile = false, hasShared = false)
 
     /** Send may be pressed with the link down while the list is on, so a message can be kept. */
     fun sendsWithoutLink(linkUp: Boolean, keepOn: Boolean): Boolean = !linkUp && keepOn
