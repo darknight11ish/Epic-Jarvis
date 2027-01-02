@@ -94,6 +94,17 @@ def room(M, LAB, TU, Yes):
     out, calls, _ = streamed(34, [frame(8 * GIB, "w", 10 * GIB),
                                   frame(10 * GIB, "w", 10 * GIB), SUCCESS])
     check("a half-finished download counts only what is missing", out[-1] == SUCCESS, out)
+    # Ollama leaves "completed" out of a file's first line, and out of every
+    # line while it is still 0.
+    bare = {"status": "w", "digest": "w", "total": 10 * GIB}
+    out, calls, _ = streamed(34, [bare, frame(8 * GIB, "w", 10 * GIB),
+                                  frame(10 * GIB, "w", 10 * GIB), SUCCESS])
+    check("... also when the first line does not say how much is already here",
+          out[-1] == SUCCESS, out)
+    out, calls, _ = streamed(34, [bare, bare, frame(1, "w", 10 * GIB), frame(10 * GIB, "w", 10 * GIB),
+                                  SUCCESS])
+    check("... and a new one is stopped at the first line that does",
+          len(out) == 3 and "not enough room" in out[-1].get("error", ""), out)
     out, calls, _ = streamed(34, [frame(5 * GIB, "a", 5 * GIB), frame(0, "b", 6 * GIB),
                                   frame(0, "c", 6 * GIB), SUCCESS])
     check("files add up across one model", "error" in out[-1] and "12.0 GB" in out[-1]["error"], out)

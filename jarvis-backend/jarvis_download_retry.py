@@ -237,7 +237,10 @@ def stream(ref: str, pull: Callable[..., Iterable[dict]], timeout: float = 3600.
                     return
                 digest = msg.get("digest")
                 done = int(msg.get("completed") or 0)
-                if digest and msg.get("total") and digest not in to_fetch:
+                # Ollama leaves "completed" out while it is 0 and in a file's
+                # first line, so without it nothing is known yet (nor fetched).
+                if (digest and msg.get("total") and msg.get("completed") is not None
+                        and digest not in to_fetch):
                     to_fetch[digest] = max(0, int(msg["total"]) - done)
                     full = words_no_room(ref, sum(to_fetch.values()), free)
                     if full:             # leaving the loop ends Ollama's pull
