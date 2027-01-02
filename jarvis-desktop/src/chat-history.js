@@ -295,6 +295,9 @@ export const IDLE_NEW_LINE =
 /** The same, for a temporary chat or a game: there is no "last one in
  *  History" - it was never kept (the second chat audit, 2026-09-28). */
 export const IDLE_NEW_LINE_TEMPORARY = "It's been a while, so this is a new conversation.";
+/** The same in Incognito, which stays on: only the conversation is new. */
+export const IDLE_NEW_LINE_INCOGNITO =
+  "It's been a while, so this is a new conversation. Incognito is still on.";
 /** The button beside the line above: the chat that just ended, back. */
 export const CARRY_ON_LAST = "Carry on the last chat";
 export const CARRY_ON_LAST_TITLE = "Carry on the conversation that ended after 30 quiet minutes.";

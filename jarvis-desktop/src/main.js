@@ -211,6 +211,7 @@ import {
   crisisRoute,
   keepsInThread,
   IDLE_NEW_LINE,
+  IDLE_NEW_LINE_INCOGNITO,
   IDLE_NEW_LINE_TEMPORARY,
   idleExpired,
   MOVED_HERE,
@@ -1880,7 +1881,10 @@ function startFreshQuietly(line, { carryOn = null } = {}) {
   state.previousAnswer = null;
   state.gameChat = false;
   temporaryChat.setGame(false);
-  privateChat.offQuietly();
+  // Incognito stays as the owner left it: only the conversation is new.
+  // Turning it off here sent the very next question as an ordinary, kept chat
+  // (bug audit, 2026-12-31).
+  privateChat.paint(true);
   projectChat.offQuietly();
   projectOffer.reset();
   promiseOffer.hide();
@@ -5074,7 +5078,8 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
     // History" to point to or carry on (the second chat audit, desktop C2).
     const kept = !(temporaryChat.on || privateChat.on || state.gameChat);
     const ended = state.conversationId;
-    startFreshQuietly(kept ? IDLE_NEW_LINE : IDLE_NEW_LINE_TEMPORARY,
+    startFreshQuietly(kept ? IDLE_NEW_LINE
+      : privateChat.on ? IDLE_NEW_LINE_INCOGNITO : IDLE_NEW_LINE_TEMPORARY,
       { carryOn: kept ? ended : null });
   }
   // Atlas Live: a spoken turn is marked, and its tap buttons go.
