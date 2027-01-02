@@ -7,6 +7,8 @@ Run: python -B backend/test_model_disk.py
 """
 from __future__ import annotations
 
+import email.message
+import io
 import json
 import sys
 import tempfile
@@ -541,6 +543,84 @@ for words in ("move the meeting back", "move the file to the fast drive", "keep 
 for words in ("remove the data model", "delete the note called shopping", "remove milk",
               "delete the model kit from my list"):
     check(f"'{words}' is not a model removal", Q._model_disk_intent(words) is None)
+
+# --- a typed download that cannot work is said, not silently dropped (2027-01-02)
+
+
+def pre(size_gb, fits=True, vram=1000, budget=28000, have=False):
+    return lambda ref: {"size_gb": size_gb, "fits": fits, "vram_mb": vram,
+                        "budget_mb": budget, "already_installed": have}
+
+
+def problem(p, ref="qwen3:70b"):
+    return D.download_problem(ref, D.Deps(preflight=p))
+
+
+said = problem(pre(40, fits=False, vram=42000))
+check("too big for the graphics memory is said, with both numbers",
+      "Not downloaded" in said and "41 GB" in said and "27 GB" in said, said)
+check("a model that fits goes on", problem(pre(5)) == "")
+check("an unknown size goes on", problem(pre(0, fits=False)) == "")
+check("one already here goes on", problem(pre(40, fits=False, have=True)) == "")
+
+
+def boom(ref):
+    raise ValueError("no")
+
+
+check("a check that fails goes on", problem(boom) == "")
+long_name = "hf.co/" + "x" * 150
+said = problem(pre(40, fits=False, vram=42000), ref=long_name)
+check("a long name still fits in what the apps show",
+      len(json.dumps({"ok": False, "error": said})) < 200, len(said))
+
+
+class Handler:
+    """Just enough of the server's handler for the wrapper."""
+
+    def __init__(self, path, body):
+        raw = json.dumps(body).encode()
+        self.path, self.rfile = path, io.BytesIO(raw)
+        self.headers = email.message.Message()
+        self.headers["Content-Length"] = str(len(raw))
+        self.sent, self.seen = None, None
+
+    def _send(self, code, out):
+        self.sent = (code, out)
+
+    def do_POST(self):
+        self.seen = self.rfile.read(int(self.headers["Content-Length"]))
+
+
+def read(h):
+    return h.rfile.read(int(h.headers["Content-Length"]))
+
+
+def wrapped(ok_token, preflight):
+    cls = type("H", (Handler,), {})
+    real = D.start_idle_watcher
+    D.start_idle_watcher = lambda *a, **k: None
+    try:
+        D.install(cls, origin_ok=lambda h: True, token_ok=lambda h: ok_token, read_body=read,
+                  deps=D.Deps(preflight=preflight))
+    finally:
+        D.start_idle_watcher = real
+    h = cls("/api/models/install", {"ref": "qwen3:70b"})
+    h.do_POST()
+    return h
+
+
+h = wrapped(True, pre(40, fits=False, vram=42000))
+check("the download route refuses with the reason and starts nothing",
+      h.sent is not None and h.sent[0] == 422 and "graphics memory" in h.sent[1]["error"]
+      and h.seen is None, (h.sent, h.seen))
+h = wrapped(True, pre(5))
+check("one that fits reaches the server's own route with its body whole",
+      h.sent is None and json.loads(h.seen) == {"ref": "qwen3:70b"}, (h.sent, h.seen))
+asked = []
+h = wrapped(False, lambda ref: asked.append(ref) or pre(40, fits=False)(ref))
+check("without the token nothing is looked up; the server's own check answers",
+      asked == [] and h.seen is not None, (asked, h.sent))
 
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

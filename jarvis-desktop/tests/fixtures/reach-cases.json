@@ -3075,7 +3075,7 @@
     {
      "asks": "Yes, every time",
      "id": "plugins",
-     "line": "Read-only tools from programs on this PC that you listed. Starting one asks you when it is new or has changed. Every use asks you, every time, and what they send back is treated as outside text. The programs themselves run with your account's permissions. Running now: repo.",
+     "line": "Read-only tools from programs on this PC that you listed. Starting one asks you when it is new or has changed. Every use asks you, every time, and what they send back is treated as outside text. The programs themselves run with your account's permissions. Running now: repo. How much of the model's memory each takes shows after it has started once.",
      "name": "Plug-in programs (MCP)",
      "on": true,
      "state": "on",

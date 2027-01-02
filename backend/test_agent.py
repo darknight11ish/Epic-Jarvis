@@ -393,6 +393,67 @@ def t_an_approved_tool_actually_runs_and_feeds_back_the_result():
         AG.TOOLS["calculator"].execute = real
 
 
+def _cut_off_turn(responses):
+    ran = []
+    real = AG.TOOLS["calculator"].execute
+    AG.TOOLS["calculator"].execute = lambda args, state, **kw: ran.append(args) or {"ok": True, "value": 4}
+    sent = []
+    try:
+        post, calls = scripted_post(responses)
+        with NoRealIO():
+            AG.run_local_turn(
+                [{"role": "user", "content": "what is 2+2"}], "qwen3:8b",
+                ollama_url="http://127.0.0.1:11434", stream_out=sent.append, post=post,
+                gate_check=allow, context_length=32768,
+                open_stream=lambda url, payload: FakeStream([b'{"done":true}\n']))
+    finally:
+        AG.TOOLS["calculator"].execute = real
+    return ran, calls, b"".join(x if isinstance(x, bytes) else str(x).encode() for x in sent).decode("utf-8", "replace")
+
+
+def _cut(arguments=None):
+    msg = {"role": "assistant", "content": ""}
+    if arguments is not None:
+        msg["tool_calls"] = [{"id": "1", "function": {"name": "calculator", "arguments": arguments}}]
+    return {"choices": [{"message": msg, "finish_reason": "length"}]}
+
+
+def t_a_cut_off_tool_call_is_asked_again_with_more_room():
+    """2027-01-02: a call that ran out of room is not the same as a garbled
+    one. It is asked again once, with more room, and said so plainly."""
+    good = {"choices": [{"message": {"role": "assistant", "tool_calls": [
+        {"id": "2", "function": {"name": "calculator",
+                                 "arguments": json.dumps({"expression": "2+2"})}}]}}]}
+    done = {"choices": [{"message": {"role": "assistant", "content": "It's 4."}}]}
+    for label, first in (("half-written arguments", _cut('{"expression": "2+')),
+                         ("nothing at all came out", _cut())):
+        ran, calls, _ = _cut_off_turn([first, good, done])
+        check(f"{label}: the tool then runs once", ran == [{"expression": "2+2"}], repr(ran))
+        check(f"{label}: the model is told it was cut off",
+              any(m.get("content") == AG.CUT_OFF_NOTE for m in calls[1]["messages"]))
+        check(f"{label}: the second try has more room",
+              calls[1]["max_tokens"] > calls[0]["max_tokens"],
+              (calls[0]["max_tokens"], calls[1]["max_tokens"]))
+        check(f"{label}: the round after goes back to the usual room",
+              calls[2]["max_tokens"] == calls[0]["max_tokens"])
+
+
+def t_a_call_cut_off_twice_is_said_to_the_owner():
+    done = {"choices": [{"message": {"role": "assistant", "content": "Sorry."}}]}
+    ran, calls, said = _cut_off_turn([_cut(), _cut(), done])
+    check("nothing ran", ran == [])
+    check("only one extra try", len(calls) == 2, len(calls))
+    check("the owner is told why", "ran out of room" in said, said[-300:])
+
+
+def t_a_whole_call_in_a_full_round_is_not_thrown_away():
+    first = _cut(json.dumps({"expression": "2+2"}))
+    done = {"choices": [{"message": {"role": "assistant", "content": "It's 4."}}]}
+    ran, calls, _ = _cut_off_turn([first, done])
+    check("the whole call runs, with no second try",
+          ran == [{"expression": "2+2"}] and len(calls) == 2, (ran, len(calls)))
+
+
 def t_arguments_already_a_dict_does_not_crash_the_loop():
     """Some OpenAI-compatible backends hand back `function.arguments`
     already parsed into an object instead of a JSON string. json.loads() on
@@ -1839,6 +1900,9 @@ if __name__ == "__main__":
     for fn in (t_no_tool_call_streams_straight_through,               t_a_drafting_turn_gets_the_style_block_only_when_asked,
                t_a_denied_tool_never_executes,
                t_an_approved_tool_actually_runs_and_feeds_back_the_result,
+               t_a_cut_off_tool_call_is_asked_again_with_more_room,
+               t_a_call_cut_off_twice_is_said_to_the_owner,
+               t_a_whole_call_in_a_full_round_is_not_thrown_away,
                t_arguments_already_a_dict_does_not_crash_the_loop,
                t_arguments_as_a_json_scalar_does_not_crash_the_loop,
                t_an_unknown_tool_name_is_refused_not_guessed,

@@ -20,10 +20,10 @@ from pathlib import Path
 #: record's own bold title, with its trailing date removed.
 BULLETS = (
     'Atlas loads its model as it starts, and stops mistaking ordinary questions for its own',
+    'Just this phone: you can see it thinking, and stop it',
+    'The phone now says loudly when your PC is gone',
+    'Phone with the PC out of reach',
     'Five fixes for the phone while the PC is off',
-    'Settings no longer freezes, and a waiting email card says it is waiting',
-    'Atlas keeps more of its promises',
-    'Atlas gives straight answers about themes, fonts, Think and switched-off tools',
 )
 
 #: (date, title, detail) for the newest changes, newest first: "what is
@@ -31,8 +31,13 @@ BULLETS = (
 #: the model.
 ENTRIES = (
     ('2027-01-02', 'Atlas loads its model as it starts, and stops mistaking ordinary questions for its own', 'The first message after a start should no longer wait for the model to load (not while standby or rest hours are on). "Pros and cons of an electric car", "how fast is a cheetah" and questions that just mention a sound or a noise now reach the model'),
+    ('2027-01-02', 'Just this phone: you can see it thinking, and stop it', 'While the phone\'s own model works, your question stays on screen with "Thinking on this phone…" and a Stop button. If there is no answer, it says why (no model, model switched off, model failed, or files can\'t be read) instead of always "add a model". Text shared from another app now reaches the phone\'s model, marked as information, and is never sent to a cloud.'),
+    ('2027-01-02', 'The phone now says loudly when your PC is gone', 'After 10 seconds without your PC, a banner reading "PC disconnected" and a soft coloured edge stay on screen until it is back. A card opens each time it drops, showing what you can do: keep your messages for the PC, answer on the phone, or try again. Settings, Appearance, changes the colour, the edge and an optional buzz. Not yet tried on a phone'),
+    ('2027-01-02', 'Phone with the PC out of reach', 'Start Atlas Live now says why it cannot start; the Brain screen no longer says to restart Atlas when the PC simply cannot be reached; Jobs no longer repeats the same long message; removing a waiting question also removes its "Kept for your PC" line'),
     ('2027-01-02', 'Five fixes for the phone while the PC is off', 'the phone\'s model no longer shows its private "thinking" (and is asked not to think, so it does not run out of room before answering), it is told it cannot open apps or press anything, "can\'t find your PC" is said once instead of filling the screen, the first usage-history question is much shorter, and the "Undo is available" line that had no Undo button is gone (phone and PC)'),
+    ('2027-01-02', 'Just this phone: reminders can ring, and Done keeps your download', 'The phone now asks to show notifications once set-up is finished, even with no PC, so reminders are not silent. Pressing Done no longer cancels a model download you already started: it carries on while Offline goes on, and nothing else uses the internet. Checked by unit tests, not yet on a phone'),
     ('2027-01-02', 'Settings no longer freezes, and a waiting email card says it is waiting', 'Opening Updates in Settings now works out the update estimate in the background and gives up after 20 seconds. When Atlas raises an approval card before it answers, the chat shows that it is waiting for your yes. Asking how to word a reply no longer offers to send it'),
+    ('2027-01-02', '"On my phone" and "on my PC" are now obeyed', 'Naming the other device for a look setting (theme, text size, animations and so on) changes nothing and says where to ask instead. "Pause the music on my phone" no longer pauses the PC: Atlas says it can only control the PC\'s music. Asked from the phone, the answer starts "On your PC:"'),
     ('2027-01-02', 'Atlas keeps more of its promises', '"Start a private chat" starts one. A web search no longer counts as proof, so the pharmacist advice stays, and "number" is no longer read as "numb". "How sure are you?" is about this chat. Atlas never tells a chatbot it is a person. Every cloud send from the PC asks with a tap: "yes for this session" and Atlas Live\'s no-tap choices are off for now.'),
     ('2027-01-02', 'Atlas gives straight answers about themes, fonts, Think and switched-off tools', '"Change the theme" and "change the font" list the real choices. A Think press now thinks, or the status line says why it did not. When you ask "can you...?", Atlas is told which tools are switched off, and "is web search on?" no longer says on while it is off'),
     ('2027-01-02', 'Chats keep their promises', 'Incognito now stays on after a pause; before, the next question could go out as an ordinary, kept chat. "Delete the chat and forget 2 facts" now really forgets the facts you ticked, once you approve the card that names them. A deleted chat stays deleted: the Atlas bar and the main window stop using it, and it no longer comes back in History.'),
@@ -185,11 +190,6 @@ ENTRIES = (
     ('2026-12-28', 'The model test on your PC now has a GitHub part', 'Everyday GitHub requests with a made-up repository, scored on the first tool the AI picks. Nothing is sent to GitHub'),
     ('2026-12-28', 'Closing an issue, renaming or merging a pull request by chat now asks for its card', 'Atlas no longer answers that it has no access without trying, or treats renaming a pull request as renaming one of your notes'),
     ('2026-12-28', 'Gentler movement on the PC', 'The Atlas bar opens and closes a little more slowly, the widget folds with a soft fade and no longer flashes words, and Brain and Settings pages fade in'),
-    ('2026-12-28', 'More phone fixes from the field test', 'The "Coming up" widget lists a running timer; "timer set" clears itself; words typed but not sent survive an app update (pasted text is not kept); and an old "half done" update message goes once both halves match'),
-    ('2026-12-28', 'Fixes from the field test', 'The phone no longer cuts off short warnings; the calendar footer stops mentioning Google or iCal calendars you never set up; a card that said "Jarvis" says "Atlas"; "what Gmail account is connected" gives the address and what Atlas may do with it, never the password; Settings search ignores a stray "hey"; and both calendars start the week on Monday, and "start my week on Sunday" changes it'),
-    ('2026-12-28', 'Phone: "Everything Atlas can do" in Brain is now one row', 'its explanation moved to the top of the page it opens'),
-    ('2026-12-28', 'Atlas no longer says an email is waiting on an approval card when there is none', ''),
-    ('2026-12-28', 'Atlas no longer says what an email holds before it has read it', ''),
 )
 
 #: The titles in ENTRIES that are bug fixes. The rest are features.
@@ -236,10 +236,6 @@ FIXES = (
     'Story desk and mode fixes from testing',
     'An email read out to you no longer turns into a question card',
     'The filling circle (downloads, progress) no longer shows a blank right side as the water moves',
-    'More phone fixes from the field test',
-    'Fixes from the field test',
-    'Atlas no longer says an email is waiting on an approval card when there is none',
-    'Atlas no longer says what an email holds before it has read it',
 )
 
 

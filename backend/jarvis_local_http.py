@@ -282,6 +282,18 @@ _PRIVATE_NETS = _OWN_NETS + (
     # and the IPv6 equivalents.
     ipaddress.ip_network("224.0.0.0/4"), ipaddress.ip_network("240.0.0.0/4"),
     ipaddress.ip_network("ff00::/8"), ipaddress.ip_network("2001:db8::/32"),
+    # Old or special IPv6 forms that can carry an IPv4 address inside them,
+    # so `127.0.0.1` or a home address can be written as one: 6to4, Teredo,
+    # the "IPv4-compatible" and "IPv4-translated" forms, and NAT64's
+    # local-use range (RFC 8215). None is a normal way to reach a website,
+    # so the whole range is refused rather than unpicked.
+    ipaddress.ip_network("2002::/16"), ipaddress.ip_network("2001::/32"),
+    ipaddress.ip_network("::/96"), ipaddress.ip_network("::ffff:0:0:0/96"),
+    ipaddress.ip_network("64:ff9b:1::/48"),
+    # And the other IPv6 ranges that are not "somewhere on the internet":
+    # the old site-local range, discard, benchmarking and documentation.
+    ipaddress.ip_network("fec0::/10"), ipaddress.ip_network("100::/64"),
+    ipaddress.ip_network("2001:2::/48"), ipaddress.ip_network("3fff::/20"),
 )
 
 #: NAT64 (RFC 6052): what a DNS64 network answers for a name that only has
@@ -298,14 +310,17 @@ _NAT64 = ipaddress.ip_network("64:ff9b::/96")
 def _address_carries(ip):
     """The IPv4 address an IPv6 address CARRIES, or None.
 
-    Two real forms, both of which the operating system will dial as the
-    address they embed: IPv4-mapped (`::ffff:0:0/96`, which `ipaddress`
-    reports as `.ipv4_mapped`) and NAT64 (`64:ff9b::/96`)."""
+    The forms judged by what they carry: IPv4-mapped (`::ffff:0:0/96`, which
+    `ipaddress` reports as `.ipv4_mapped`), NAT64 (`64:ff9b::/96`) and ISATAP
+    (any prefix, then `0:5efe:` or `200:5efe:` and the IPv4 address). The
+    other carrying forms are refused whole, in `_PRIVATE_NETS`."""
     if ip.version == 4:
         return None
     if ip.ipv4_mapped is not None:
         return ip.ipv4_mapped
     if ip in _NAT64:
+        return ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+    if (int(ip) >> 32) & 0xFFFFFFFF in (0x00005EFE, 0x02005EFE):
         return ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
     return None
 
@@ -351,8 +366,10 @@ def _is_private(ip) -> bool:
     really is, never as a harmless-looking IPv6 one. Recursion ends at the
     IPv4 hop, and IPv4 addresses never carry anything."""
     inner = _address_carries(ip)
-    if inner is not None:
-        return _is_private(inner)
+    if inner is not None and _is_private(inner):
+        return True
+    if inner is not None and (ip.ipv4_mapped is not None or ip in _NAT64):
+        return False
     return any(ip in net for net in _PRIVATE_NETS if net.version == ip.version)
 
 

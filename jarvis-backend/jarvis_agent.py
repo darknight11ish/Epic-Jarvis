@@ -13746,6 +13746,38 @@ REASK_NOTE = ("Your last tool call was not valid JSON, so it could not be read. 
               "Write it again: the tool's name, and its arguments as one JSON object.")
 
 
+#: A round that ran out of room (`finish_reason: "length"`) while writing a
+#: tool call (2027-01-02). It is a different fault from a garbled call, so the
+#: model is told which one it was and is given more room, once per turn.
+CUT_OFF_NOTE = ("Your last reply was cut off before it was finished, because you ran "
+                "out of room. Write it again, shorter: if you were calling a tool, "
+                "the tool's name and its arguments as one JSON object.")
+
+#: What the owner reads when it is cut off a second time.
+CUT_OFF_LINE = ("That step was cut off: the model ran out of room while writing it. "
+                "Try asking for something smaller.")
+
+
+def _cut_off_round(rnd) -> bool:
+    """True when this round stopped because it ran out of room and left a
+    tool call that cannot be used: arguments that are not whole JSON, or no
+    call and no words at all. A whole call is never thrown away, even in a
+    round that ran out of room afterwards."""
+    if rnd.finish != "length":
+        return False
+    calls = rnd.tool_calls()
+    if not calls:
+        return not "".join(rnd.text).strip()
+    for call in calls:
+        raw = ((call.get("function") or {}).get("arguments"))
+        if isinstance(raw, str) and raw.strip():
+            try:
+                json.loads(raw)
+            except ValueError:
+                return True
+    return False
+
+
 def expired_card_line() -> str:
     """The one sentence for a card that expired with nobody answering, or "".
 
@@ -16413,6 +16445,7 @@ class _TurnWatch:
         self.flags: dict = {}        # code -> why, over every result
         self.noted = False           # OUTSIDE_NOTE added to the turn
         self.reasked = False         # a round was asked again (Ollama)
+        self.cut_retried = False     # a cut-off round was given more room
         self.cards = 0               # approval cards this turn (CARDS_PER_TURN)
         self.changed: list = []      # (sentence, undoable) per setting changed
         self.ask_words = None        # the owner's newest words, when there are any
@@ -26780,6 +26813,26 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 say_step("model", round_no=_round + 1)
                 out.set_status("thinking")
                 last = one_round(offer_tools=True)
+            # Ran out of room, not garbled (2027-01-02): ask this round once
+            # more with more room, only when tools were offered and nothing of
+            # it reached the app.
+            if (not final and offer["schemas"] and len(answer) == shown
+                    and _cut_off_round(last)):
+                if not watch.cut_retried:
+                    watch.cut_retried = True
+                    note_struggle(conv_id)
+                    convo.append({"role": "system", "content": CUT_OFF_NOTE})
+                    rounds += 1
+                    say_step("model", round_no=_round + 1)
+                    out.set_status("thinking")
+                    before = opts["max_tokens"]
+                    opts["max_tokens"] = min(before * 2, _max_tokens_cap)
+                    try:
+                        last = one_round(offer_tools=True)
+                    finally:
+                        opts["max_tokens"] = before
+                if len(answer) == shown and _cut_off_round(last):
+                    tell_owner(CUT_OFF_LINE)
             calls = last.tool_calls()
             if not calls and not final and offer["schemas"]:
                 # The model wrote its call as XML text (see text_tool_calls).
