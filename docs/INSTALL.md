@@ -1735,17 +1735,20 @@ is a rule, not an unfinished setting.
 
 ## If you lose your phone
 
-The phone holds the pairing key, so whoever has it unlocked can use
-Atlas. On the PC, in this order:
+Whoever has it unlocked can use Atlas. On the PC, in this order:
 
-1. **Take the phone off your private network**: Tailscale's admin page,
-   **Machines** → the phone → **Remove** (or remove it from your Meshnet
-   in the NordVPN app). From then on it cannot reach the PC at all.
-2. **Make a new pairing key**, so the old one stops working: follow
-   "To get a new token" in step 3.2 (`py -3 jarvis_token_store.py forget`
-   in the backend folder, after clearing a token typed into the desktop
-   app and any `HUD_TOKEN`), then start Atlas again.
-3. **Pair your other devices again** with the new key (step 3.3).
+1. **Cut it off.** Atlas desktop app, **Settings → Devices → Cut off a lost
+   phone**. Every paired phone is removed at once, and the old shared key stops
+   working from other devices. Laptops and tablets stay paired. (For a lost
+   tablet or laptop, press **Remove** on its row, then **Retire** the old shared
+   key on the same page.)
+2. **Take it off your private network**: Tailscale's admin page, **Machines** →
+   the phone → **Remove** (or remove it from your Meshnet in the NordVPN app).
+3. **If you saved a cloud AI key in the phone app**, delete that key on the
+   company's website. The phone keeps its own copy, which Atlas cannot reach.
+4. **Pair your new phone** with the QR code (step 3.3).
+
+You don't need to make a new pairing key for your other devices.
 
 ---
 

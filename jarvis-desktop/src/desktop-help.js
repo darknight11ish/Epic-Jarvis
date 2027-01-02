@@ -226,12 +226,13 @@ export const DESKTOP_FAQ = Object.freeze([
   {
     id: "lost-phone",
     q: "I lost my phone. What do I do?",
-    a: "Whoever has it unlocked could use Atlas with the pairing key it holds. " +
-      "First take the phone off your private network (Tailscale's admin page, " +
-      "Machines, the phone, Remove - or remove it from your NordVPN Meshnet), so it " +
-      "cannot reach this PC at all. Then make a new pairing key, which stops the old " +
-      "one working: docs/INSTALL.md, \"If you lose your phone\", has the steps. Your " +
-      "other devices then pair again with the new key.",
+    a: "Whoever has it unlocked could use Atlas. On this PC, go to Settings, " +
+      "Devices and press \"Cut off a lost phone\": every paired phone is removed at " +
+      "once, and the old shared key stops working from other devices. Then take the " +
+      "phone off your private network (Tailscale's admin page, Machines, the phone, " +
+      "Remove - or your NordVPN Meshnet). If you saved a cloud AI key in the phone " +
+      "app, delete that key on the company's website. Then pair your new phone with " +
+      "the QR code.",
     where: "Settings → Devices",
   },
 ]);
