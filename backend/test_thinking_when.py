@@ -360,6 +360,31 @@ def t_too_little_room_outranks_the_owners_question():
           roomy.get("reasoning_effort") == "high", repr(roomy))
 
 
+def t_a_think_press_works_or_says_why_not():
+    """2027-01-02: a Think press that could do nothing said nothing."""
+    plain = "What is the capital of France?"
+    _fresh()
+    JT.set_level("everyday", JT.AUTO, model_name=MODEL, ollama_url=URL)
+    ollama = FakeOllama(ANSWER)
+    _body, _summary, said = turn(ollama, question=plain, request={"think": True})
+    check("on Auto, a press thinks even about an easy question",
+          ollama.last.get("reasoning_effort") == "low", repr(ollama.last))
+    check("...and there is nothing to explain", not any("think" in x.lower() for x in said), said)
+
+    _fresh()
+    JT.set_level("everyday", JT.OFF, model_name=MODEL, ollama_url=URL)
+    _body, _summary, said = turn(FakeOllama(ANSWER), question=plain, request={"think": True})
+    check("set to Off, a press says so", any("set to Off" in x for x in said), said)
+    _body, _summary, said = turn(FakeOllama(ANSWER), question=plain)
+    check("...and says nothing without a press", not any("set to Off" in x for x in said), said)
+
+    _fresh()
+    JT._CAP_OVERRIDE[(URL, MODEL)] = ["completion", "tools"]
+    _body, _summary, said = turn(FakeOllama(ANSWER), question=plain, request={"think": True})
+    check("a model that cannot think says so", any("can't think" in x for x in said), said)
+    _fresh()
+
+
 def t_a_question_asked_for_on_a_short_turn_still_answers():
     """The end of the same point, through a whole turn: the answer is not
     empty, and nothing of the model's reasoning is shown."""
@@ -422,7 +447,8 @@ def t_the_owners_own_config_folder_is_never_touched():
 
 if __name__ == "__main__":
     try:
-        for fn in (t_the_two_choices_are_plain_and_the_default_is_the_safe_one,
+        for fn in (t_a_think_press_works_or_says_why_not,
+                   t_the_two_choices_are_plain_and_the_default_is_the_safe_one,
                    t_a_missing_or_unreadable_setting_never_turns_thinking_on,
                    t_always_is_a_choice_the_owner_makes_and_it_sticks,
                    t_the_two_halves_of_the_setting_never_clobber_each_other,

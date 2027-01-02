@@ -455,8 +455,28 @@ def reasoning_parameters(model: str, question: str = "", *,
 
     if lvl == AUTO:
         lvl = decide_auto(question)
+        # A press is the owner saying this one is worth it: Auto picks how
+        # long, never "not at all".
+        if per_turn and lvl == OFF:
+            lvl = QUICK
 
     return REASONING_MAP.get(lvl, {"reasoning_effort": "none"})
+
+
+def why_not_thinking(model: str, *, spoken: bool = False,
+                     ollama_url: Optional[str] = None,
+                     role: str = "everyday") -> str:
+    """Why a Think press on this question will not think, in the owner's
+    words, or "" when it will."""
+    if spoken:
+        return "Spoken answers are kept quick, so I did not think longer about this one."
+    if not supports_thinking(model, ollama_url):
+        return "This model can't think longer, so I answered straight away."
+    if reasoning_parameters(model, "", ollama_url=ollama_url, role=role,
+                            per_turn=True) == REASONING_MAP[OFF]:
+        return ("Thinking is set to Off in Settings, so I answered straight away. "
+                "Pick another level there to use Think.")
+    return ""
 
 
 def _why_for(level: str) -> str:

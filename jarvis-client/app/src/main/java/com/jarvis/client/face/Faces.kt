@@ -203,6 +203,9 @@ object Arc : Face {
         else -> 0.42f
     }
 
+    // Time constant of the change of state: all but there after 0.3 s.
+    private const val ARC_EASE_TAU_S = 0.1f
+
     // The core's triangle, rebuilt in place each frame rather than allocated.
     private val tri = Path()
 
@@ -216,13 +219,15 @@ object Arc : Face {
         // `min(w,h)/2 - w*.06` on the artifact's square canvas.
         val rim = sz * 0.44f
         val t = f.t
-        // Speaking and thinking pulse on the clock rather than the level, as
-        // the artifact's do; listening is the one state driven by the mic.
-        val drive = when (f.motion) {
-            FaceState.LISTENING -> f.amp
-            FaceState.SPEAKING -> 0.42f + 0.32f * abs(sin(t * 6f))
-            FaceState.THINKING -> 0.3f + 0.14f * sin(t * 3.4f)
-            else -> 0.16f + 0.05f * sin(t * 1.3f)
+        // `f.amp` is the mic while listening and Atlas's voice while it talks.
+        // A new state is reached over 0.3 s, not in one frame.
+        val drive = CoreKit.eased(f, ARC_EASE_TAU_S) { m ->
+            when (m) {
+                FaceState.LISTENING -> f.amp
+                FaceState.SPEAKING -> 0.3f + 0.6f * f.amp
+                FaceState.THINKING -> 0.3f + 0.14f * sin(t * 3.4f)
+                else -> 0.16f + 0.05f * sin(t * 1.3f)
+            }
         }
         val spin = f.angle + f.yaw
 
@@ -287,7 +292,7 @@ object Arc : Face {
             ),
             radius = cr * 2.3f,
             center = centre,
-            alpha = bloomFor(f.motion).coerceAtMost(1f),
+            alpha = CoreKit.eased(f, ARC_EASE_TAU_S, ::bloomFor).coerceAtMost(1f),
         )
         drawCircle(hot, cr * 0.42f, centre)
 

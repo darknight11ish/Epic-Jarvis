@@ -2731,8 +2731,18 @@ const THEMES = [
        speaking:{a:"#ffffff",b:"#6fe3ff",sp:.5,gl:1} },
   draw(g, w, h, t, st, amp){
     const p = this.st[st], cx = w/2, cy = h/2, R = Math.min(w,h)/2 - w*.06;
-    const drive = st==="listening" ? amp : st==="speaking" ? .42+.32*Math.abs(Math.sin(t*6)) :
-                  st==="thinking" ? .3+.14*Math.sin(t*3.4) : .16+.05*Math.sin(t*1.3);
+    // `amp` is the microphone while listening and Atlas's own voice while it talks.
+    const aim = st==="listening" ? amp : st==="speaking" ? .3+.6*amp :
+                st==="thinking" ? .3+.14*Math.sin(t*3.4) : .16+.05*Math.sin(t*1.3);
+    // A new state is reached over 0.3 s, not in one frame; after that the bars
+    // follow the level as it is. Kept per canvas: one face draws on several.
+    const was = this.was || (this.was = new WeakMap());
+    let m = was.get(g);
+    if(!m){ m = { st, t: t-1, drive: aim, gl: p.gl }; was.set(g, m); }
+    if(m.st !== st){ m.st = st; m.t = t; m.fromDrive = m.drive; m.fromGl = m.gl; }
+    const e = Math.max(0, Math.min(1, (t - m.t) / .3));
+    const drive = m.drive = e < 1 ? m.fromDrive + (aim - m.fromDrive)*e : aim;
+    const gl = m.gl = e < 1 ? m.fromGl + (p.gl - m.fromGl)*e : p.gl;
     const T = PHASE + VIEW.yaw;
     g.save(); g.translate(cx,cy); g.rotate(T*.35);
     for(let i=0;i<72;i++){
@@ -2771,7 +2781,7 @@ const THEMES = [
     const grad=g.createRadialGradient(cx,cy,1,cx,cy,cr*2.3);
     grad.addColorStop(0,p.a); grad.addColorStop(.3,rgba(p.a,.75));
     grad.addColorStop(.65,rgba(p.b,.2)); grad.addColorStop(1,"rgba(0,0,0,0)");
-    g.globalAlpha=Math.min(1,p.gl+HUD.beat*.4); g.fillStyle=grad;
+    g.globalAlpha=Math.min(1,gl+HUD.beat*.4); g.fillStyle=grad;
     g.beginPath(); g.arc(cx,cy,cr*2.3,0,TAU); g.fill();
     g.globalAlpha=1; g.fillStyle=p.a;
     g.beginPath(); g.arc(cx,cy,cr*.42,0,TAU); g.fill();
@@ -3148,6 +3158,9 @@ const THEMES = [
       out.push({q, sp, v:a.v, p:a.p, s:a.s});
     }
     out.sort((a,b)=>b.q.z-a.q.z);
+    // Fast dots are tinted toward white, not turned white: plain white hid the
+    // state's colour and blinked as a dot's speed crossed the line.
+    const fast=mix(cfg.col,"#ffffff",.35);
     for(const o of out){
       const fog=Math.max(0,Math.min(1,(o.q.d-.62)*2.1));
       const r=Math.max(.6, S*.0065*o.q.d*(.6+o.s*.8));
@@ -3157,7 +3170,7 @@ const THEMES = [
       g.strokeStyle=cfg.col; g.lineWidth=r*.9;
       g.beginPath(); g.moveTo(back.x,back.y); g.lineTo(o.q.x,o.q.y); g.stroke();
       g.globalAlpha=fog;
-      g.fillStyle=Math.min(1,o.sp*36)>.55 ? "#ffffff" : cfg.col;
+      g.fillStyle=Math.min(1,o.sp*36)>.55 ? fast : cfg.col;
       g.beginPath(); g.arc(o.q.x,o.q.y,r,0,TAU); g.fill();
     }
     g.globalAlpha=1;
@@ -6469,7 +6482,9 @@ function drawSurface(s, dt, state){
       s.clock += dt * sub;
       s.phase = (s.phase || 0) + dt * sub * s.sp;
       PHASE = s.phase;
-      SPEED = sub;
+      // A face that keeps its own state is stepped by the clock, so it moves
+      // the same on a 60 Hz and a 120 Hz screen, and slowly in error.
+      SPEED = f.integrates_per_frame ? stepSpeed(sub, dt, state === "error" && fx ? fx.rate : 1) : sub;
       if(i > 0 && !th.persistent) paintBg();
       if(scaled || shake > 0){
         g.save();
@@ -7318,6 +7333,12 @@ function withApprovalLook(bind, id, kindOf, defaults){
 }
 
 // Error's entry envelope, in seconds: stop hard, hold, shake, then crawl.
+/* One step of a face that keeps its own state: `sub` is the owner's speed for
+ * this step, measured in 60ths of a second. Capped, so a stalled or 10 fps
+ * frame cannot throw the dots across the picture. */
+function stepSpeed(sub, dt, rate){
+  return sub * (dt > 0 ? Math.min(3, dt * 60) : 1) * rate;
+}
 function errorEnv(age){
   if(age < 0.06) return { rate: 1 - age / 0.06, shake: 0 };       // the hitch
   if(age < 0.31) return { rate: 0, shake: 0 };                     // the hold

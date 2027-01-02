@@ -7657,6 +7657,9 @@ def _model_lab_intent(raw: str) -> Optional[Intent]:
             ref = str(groups.get("ref") or "").strip()
             if not ref:
                 continue
+            # "How fast is light" is not a benchmark: only a model's own name.
+            if m.group(0).lower().startswith("how") and not _named_model(ref):
+                continue
             return Intent("model_lab_bench",
                           {"ref": ref, "context": ctx,
                            "compare": kind == "bench_compare"})
@@ -13518,7 +13521,16 @@ _COLOUR_ASK = re.compile(
     r"(?: instead(?: of (?:the )?[a-z]+)?)?(?: please)?")
 
 
-#: "Change the font": neither app has a choice of font.
+#: "Change the theme", naming none (2027-01-02): it was answered with a line
+#: about Obsidian's themes.
+_ON_DEVICE = r"(?: on (?:my|the|this) (?P<where>phone|pc|computer))?"
+_THEME_ASK = re.compile(
+    r"(?:please )?(?:(?:change|switch|pick|choose) (?:the |my |your )?(?:colou?r )?themes?"
+    r"|(?:i want|use|pick|give me) (?:a )?(?:different|another|new) theme)"
+    + _ON_DEVICE + r"(?: please)?")
+
+
+#: "Change the font", naming none or one this app does not have.
 _FONT_ASK = re.compile(
     r"(?:please )?(?:(?:change|switch) (?:the |my |your )?font(?: style| type| face)?"
     r"(?: to (?!(?:small|smaller|normal|large|larger|big|bigger|extra large|huge)\b).+)?"
@@ -13534,13 +13546,32 @@ def _run_colour_ask(f: dict, peer, local, client_surface: Optional[str] = None) 
                   f"face's own colours, {where}.", "colour_ask")
 
 
+def _on_that_device(f: dict) -> str:
+    """Each app keeps its own look, so a change "on my phone" is made there."""
+    where = f.get("where")
+    if not where:
+        return ""
+    return (" Each app keeps its own, so say it to Atlas on your "
+            + ("phone." if where == "phone" else "PC."))
+
+
 def _app_setting(s: str) -> Optional[Intent]:
     try:
         import jarvis_settings_registry as R
     except Exception:
         return None
+    m = _THEME_ASK.fullmatch(s)
+    if m:
+        return Intent("theme_ask", {"where": m.group("where") or ""})
     if _FONT_ASK.fullmatch(s):
-        return Intent("font_ask", {})
+        # "change the font to system" names a real one: set it.
+        device = re.search(r" on (?:my|the|this) (phone|pc|computer)(?: please)?$", s)
+        named = re.search(r" to (?:the )?(.+?)(?: font| one)?(?: please)?$",
+                          s[:device.start()] if device else s)
+        value = R.app_setting("text_font").options().get(_squash(named.group(1))) if named else None
+        if value is not None and not device:
+            return Intent("app_setting", {"key": "text_font", "value": value})
+        return Intent("font_ask", {"where": device.group(1) if device else ""})
     m = _COLOUR_ASK.fullmatch(s)
     if m:
         return Intent("colour_ask", {"colour": m.group("colour")})
@@ -19920,6 +19951,17 @@ _REMINDER_POPUP_RX = re.compile(
     r"\b(?:will|does|do)\s+(?:it|they|you)\b.*\b(?:pop\s*up|popup|show up|appear)\b")
 _REMINDER_SOUND_RX = re.compile(
     r"\b(?:ring|rings|ringing|sound|sounds|beep|beeps|noise|alert)\b")
+#: A sound question that names no reminder but is still about Atlas's ringing:
+#: "will it ring", "does it have a sound", "will my phone ring". A fridge that
+#: beeps and sound travelling in space are not.
+_REMINDER_SOUND_IT_RX = re.compile(
+    r"\b(?:will|does|do|can|would|is)\s+(?:it|they|that|this|you|the (?:pc|phone|computer)|"
+    r"my (?:pc|phone|computer))(?:\s+(?:still|actually|even|also|just|really|going to))*\s+"
+    r"(?:ring|beep|alert me|(?:make|play|have)(?: (?:a|any))?(?: loud)? (?:sound|noise))\b"
+    r"|\bhow loud (?:does|will) (?:it|that) ring\b"
+    r"|\bwhat sound (?:does|will) (?:it|that) make\b|\bwhat sound will wake me\b"
+    r"|\bwill there be (?:a |any )?(?:sound|noise)\b|\bwill i hear (?:it|them) (?:ring|beep)\b"
+    r"|\bwake[- ]?up call\b|\bchange the (?:alert|notification) sound\b")
 _REMINDER_NOTIFY_RX = re.compile(
     r"\b(?:system|windows|desktop|pc)\s+notifications?\b|"
     r"\b(?:do|does|will|can)\s+you\s+(?:show|send|display)\b.*\bnotifications?\b")
@@ -20245,7 +20287,12 @@ def _reminders_question(raw) -> Optional[Intent]:
         return Intent("reminder_howto", {"surface": "howto"})
     if _REMINDER_POPUP_RX.search(text):
         return Intent("reminder_popup", {"surface": "popup"})
-    if _REMINDER_SOUND_RX.search(text):
+    # "sound", "noise" and "alert" are everyday words (2027-01-01): without a
+    # reminder, timer or alarm named, only a short "will it ring?" is ours.
+    if _REMINDER_SOUND_RX.search(text) and (
+            _REMINDER_WORDS.search(text) or _REMINDER_SOUND_IT_RX.search(text)
+            # A face's own move ("turn the rings"): handed back below.
+            or _face_ring_move(text) is not None):
         return Intent("reminder_sound", {"surface": "sound"})
     if _REMINDER_NOTIFY_RX.search(text):
         return Intent("reminder_notify", {"surface": "notify"})
@@ -42584,6 +42631,29 @@ def _resolve_model(text) -> str:
     return want if looks_ref else ""
 
 
+#: How a model's own name starts, for one this PC has never had.
+_MODEL_FAMILY_RX = re.compile(
+    r"^(?:qwen|llama|gemma|mistral|mixtral|phi|deepseek|granite|smollm|gpt-oss|ornith|glm)"
+    r"[\w.\-]*$")
+
+
+def _named_model(text) -> str:
+    """The model a question clearly names, or "" (2027-01-02). Stricter than
+    `_resolve_model`, which takes any preset's trigger word: "pros and cons of
+    email" is not about a model. A preset counts only when called one."""
+    want = " ".join(str(text or "").strip().strip("\"'").split())
+    low = want.lower()
+    if not want:
+        return ""
+    if low in _model_known_refs() or _MODEL_FAMILY_RX.match(low) or (
+            " " not in want and (":" in want or low.startswith(("hf.co/", "ollama/")))):
+        return _resolve_model(want) or want
+    named = re.match(r"(?:the )?(.+?) (?:preset|model)(?:'s model)?$", low)
+    if named:
+        return _resolve_model(named.group(1))
+    return ""
+
+
 def _preset_name_is_a_setting(name: str) -> bool:
     """True when `name` is a real SETTING's own name, not a preset's.
 
@@ -42844,15 +42914,17 @@ def _model_chat(s: str) -> Optional[Intent]:
                             (_K_MODEL_ANSWERED, "model_answerer")):
         if rx.fullmatch(s):
             return Intent(intent_name)
-    m = _K_MODEL_RELEASE.fullmatch(s)
-    if m:
-        return Intent("model_release", {"model": m.group(1)})
-    m = _K_MODEL_SPEED.fullmatch(s)
-    if m:
-        return Intent("model_speed", {"model": m.group(1)})
-    m = _K_MODEL_PROSCONS.fullmatch(s)
-    if m:
-        return Intent("model_pros_cons", {"model": m.group(1)})
+    # Only about a model this PC knows (2027-01-01): "pros and cons of an
+    # electric car" and "how fast is a cheetah" are ordinary questions, and
+    # answering them "I do not know a model called ..." took them from the model.
+    for rx, intent_name in ((_K_MODEL_RELEASE, "model_release"),
+                            (_K_MODEL_SPEED, "model_speed"),
+                            (_K_MODEL_PROSCONS, "model_pros_cons")):
+        m = rx.fullmatch(s)
+        if m:
+            ref = next((g for g in m.groups() if g), "")
+            if _named_model(ref):
+                return Intent(intent_name, {"model": ref})
     m = _K_MODEL_RECOMMEND.fullmatch(s)
     if m:
         return Intent("model_recommend", {"task": m.group(1) or m.group(2) or ""})
@@ -55156,10 +55228,15 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
                       + " the story look tool\" (reading your Story desk) or \"turn "
                       + way + " the story add tool\" (adding to it). Each is switched "
                       "on its own. Nothing changed yet.", "story_tool_which")
+    if n == "theme_ask":
+        return Result("Which theme? There are three: Reactor (dark), Daylight (light) "
+                      "and High contrast. Say \"use the daylight theme\", for example."
+                      + _on_that_device(f),
+                      "theme_ask")
     if n == "font_ask":
-        return Result("Neither app has a choice of font. You can change the text "
-                      "size: say \"make the text bigger\" or \"make the text smaller\".",
-                      "font_ask")
+        return Result("There are three fonts: Atlas, System and Easy to read. Say \"use "
+                      "the easy to read font\", for example. For the size, say \"make the "
+                      "text bigger\"." + _on_that_device(f), "font_ask")
     if n == "colour_ask":
         return _run_colour_ask(f, peer, local, client_surface)
     if n == "app_setting":
@@ -61816,9 +61893,37 @@ def _run_changeable_overview() -> Result:
     return Result(said, "changeable_overview")
 
 
+#: Said instead of a guess when the owner's tool list cannot be read
+#: (2027-01-02): it read as "every tool switch is OFF".
+_TOOLS_UNREADABLE = ("I can't tell which tools are on right now: your settings file "
+                     "could not be read.")
+
+
+def _tools_unreadable() -> bool:
+    try:
+        import jarvis_asks_first as AF
+        return bool(AF.tools_enabled_read().get("why"))
+    except Exception:                                        # noqa: BLE001
+        return False
+
+
+def _tool_held_back(tool: str) -> bool:
+    """Listed on, but not offered to the model: its own switch is off (web
+    search), or something it needs is missing."""
+    try:
+        import jarvis_agent as AG
+        import jarvis_asks_first as AF
+        real = AF.real_tool(tool)
+        return real in AG.TOOLS and real not in AG.offered_tools({real})
+    except Exception:                                        # noqa: BLE001
+        return False
+
+
 def _run_tool_switches_on_off(f: dict) -> Result:
     import jarvis_settings_registry as R
     want = str(f.get("want") or "")
+    if _tools_unreadable():
+        return Result(_TOOLS_UNREADABLE, "tool_switches_on_off")
     on, off, err = [], [], []
     for tool, names in R.tool_targets().items():
         try:
@@ -61827,7 +61932,7 @@ def _run_tool_switches_on_off(f: dict) -> Result:
             err.append(tool)
             continue
         label = str((names or (tool,))[0])
-        (on if value else off).append(label)
+        (on if value and not _tool_held_back(tool) else off).append(label)
     if want == "on":
         if not on:
             return Result("Every tool switch is OFF right now, so the AI model is "
@@ -61849,10 +61954,20 @@ def _run_tool_switch_state(f: dict) -> Result:
     import jarvis_settings_registry as R
     tool = str(f.get("tool") or "")
     label = _toolq2_label(tool)
+    if _tools_unreadable():
+        return Result(_TOOLS_UNREADABLE, "tool_switch_state")
     try:
         value = R.reading_tool_now(tool)
     except Exception:
         value = None
+    if value and _tool_held_back(tool):
+        own = {"web_search": "Its own switch, in Settings, Web search, is off.",
+               "web_archive": "Its own switch in Settings is off.",
+               "send_text_message": "It needs hands-free mode, which is off.",
+               "send_message": "It needs Messaging, which is off."}.get(
+                   tool, "Another switch is off, or something it needs is not set up.")
+        return Result(f"{label[:1].upper()}{label[1:]} is not working right now, although "
+                      f"it is in your list of tools. {own}", "tool_switch_state")
     state = "on" if value else "off"
     other = "off" if value else "on"
     # THE DUPLICATED WORD (2026-11-29, measured live): the label used to be the
