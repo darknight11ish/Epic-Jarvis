@@ -561,7 +561,7 @@ class LocalAiController(
                         val stop = { stopRequested.get() || !isActive }
                         val onPiece: (String) -> Unit = { piece ->
                             reply.append(piece)
-                            _state.update { state -> state.copy(streamingText = reply.toString()) }
+                            _state.update { state -> state.copy(streamingText = ThinkText.visible(reply.toString())) }
                         }
                         if (picture != null) {
                             engine.generateWithPicture(
@@ -609,14 +609,19 @@ class LocalAiController(
         when (result) {
             is GenerationResult.Done -> {
                 val stopped = result.stoppedAtTimeLimit || stopRequested.get()
-                val answer = result.text.ifEmpty { reply.toString() }
+                val raw = result.text.ifEmpty { reply.toString() }
+                val answer = ThinkText.visible(raw).trimEnd()
                 if (answer.isEmpty()) {
                     _state.update {
                         it.copy(
                             engine = EngineState.READY,
                             generating = false,
                             streamingText = "",
-                            notice = if (stopped) LocalAiWords.HARD_CAP_NOTE else EMPTY_ANSWER_WORDS,
+                            notice = when {
+                                stopped -> LocalAiWords.HARD_CAP_NOTE
+                                raw.isNotBlank() -> ThinkText.ONLY_THOUGHT
+                                else -> EMPTY_ANSWER_WORDS
+                            },
                             noticeIsProblem = true,
                         )
                     }

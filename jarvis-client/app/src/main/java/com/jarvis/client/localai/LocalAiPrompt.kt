@@ -51,7 +51,8 @@ object LocalAiPrompt {
      */
     const val SYSTEM =
         "You are Atlas, a small assistant running on the owner's phone. " +
-            "Answer briefly, in plain words. Nothing you say leaves this phone."
+            "Answer briefly, in plain words. You cannot open apps or websites, press anything or " +
+            "change settings, and you never say you can. Nothing you say leaves this phone."
 
     /** How many previous turns are sent at most. */
     const val MAX_HISTORY_TURNS = 8
@@ -106,7 +107,10 @@ object LocalAiPrompt {
         return when (templateFor(modelName, chatTemplate)) {
             Template.GEMMA -> gemma(message, recent, systemPrompt)
             Template.LLAMA3 -> llama3(message, recent, systemPrompt)
-            Template.CHATML -> chatMl(message, recent, systemPrompt)
+            Template.CHATML -> chatMl(message, recent, systemPrompt) +
+                // A model whose own template knows "<think>" is told, its own
+                // way, that the thinking is already done (ThinkText).
+                if (chatTemplate?.contains("<think>") == true) ThinkText.NO_THINKING else ""
         }
     }
 
