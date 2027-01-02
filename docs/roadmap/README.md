@@ -79,6 +79,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 - [A document for a friend's Claude: work in progress and planned](friend-handoff.md)
 - [Ask before big tasks when a wrong guess would cost](ask-before-big-tasks.md)
 - [Background jobs show progress on their card](job-progress-card.md)
+- [Atlas does the right thing with times and actions](do-the-right-thing.md)
 - [Built and merged on 30 December](built-30-december.md)
 - [Carry on from another AI's shared conversation link](shared-ai-link.md)
 - [Fewer stray chats, never merged without asking](fewer-stray-chats.md)

@@ -251,9 +251,9 @@ try:
     say = chat("conv-followup-0001")
     say("set a 5 minute timer")
     got, said = say("make that 15 minutes")
-    # The scheduler's own answer either way: it was not stopped on the way in.
-    check("a follow-up after an instant reply reaches the scheduler, not refused as outside text",
-          ('"ok": true' in got or "could not find one" in got) and REFUSED not in got,
+    # Since 2027-01-02 the PC answers this one itself, with no model call.
+    check("a follow-up after an instant reply changes the timer, not refused as outside text",
+          "timer changed to 15 minutes" in said.lower() and REFUSED not in got,
           got or said)
 
     say = chat("conv-followup-0002")

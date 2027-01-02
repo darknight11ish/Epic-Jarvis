@@ -419,8 +419,10 @@ def t_a_denied_command_is_not_claimed_because_something_else_worked():
     check("another tool that ran and failed does not back it either",
           CLAIMS.strip_false_completion(said, [refused, failed])[1] >= 1)
     ran = {"tool": "shell_exec", "ran": True, "ok": True, "outcome": "approved"}
+    # No reminder tool ran here, so only the command sentence may stay.
+    kept, dropped = CLAIMS.strip_false_completion(said, [refused, ran])
     check("a command that did run keeps the sentence",
-          CLAIMS.strip_false_completion(said, [refused, ran]) == (said, 0))
+          dropped == 1 and "I ran the command" in kept and "reminder is set" not in kept, kept)
 
     got = turn("run the shell command, then make a note called Pump",
                [[shell("denied4")],
@@ -482,8 +484,9 @@ def t_the_same_request_after_a_no_needs_a_new_card():
     first_no = got.cards[0]["id"]
 
     got = turn(ask, [[same, same], "OK."], ["deny", "deny"])
-    check("asked twice at once: the second is its own card, not covered by the first",
-          len({c["id"] for c in got.cards}) == 2 and runs("again") == 0,
+    # The owner, 2027-01-02: a Deny stops the rest of that step.
+    check("asked twice at once: the Deny stops the second, with no second card",
+          len(got.cards) == 1 and got.cards[0]["id"] != first_no and runs("again") == 0,
           (len(got.cards), runs("again")))
 
     got = turn(ask, [[same], "It ran."], ["approve"])

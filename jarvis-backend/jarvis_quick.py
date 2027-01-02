@@ -821,10 +821,10 @@ def _run_habit_phrase(intent: Intent) -> Result:
 _MOVE_VERB = r"(?:move|change|push|shift|reschedule|postpone|delay|bump)"
 _MOVE_RE = (
     re.compile(r"(?:can you |could you |please )*change\s+the\s+time\s+(?:of|on|for)\s+"
-               r"(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)?\s+"
+               r"(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?P<noun>reminder|alarm)?\s+"
                r"to\s+(?P<when>.+)"),
     re.compile(r"(?:can you |could you |please )*" + _MOVE_VERB
-               + r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)"
+               + r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?P<noun>reminder|alarm)"
                  r"(?:'s)?(?:\s+time)?\s+(?:to|for|until|till)\s+(?P<when>.+)"),
 )
 
@@ -835,13 +835,13 @@ _MOVE_RE = (
 #: "forward" is left to the model: people mean opposite things by it.
 _SHIFT_RE = (
     (re.compile(r"(?:can you |could you |please )*(?:push|move|shift|bump|delay|postpone|put)"
-                r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)"
+                r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?P<noun>reminder|alarm)"
                 r"\s+(?:back\s+|later\s+)?(?:by\s+)?(?P<dur>.+?)(?:\s+later)?"), 1),
     (re.compile(r"(?:can you |could you |please )*(?:move|shift|bump|bring|put)"
-                r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)"
+                r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?P<noun>reminder|alarm)"
                 r"\s+(?:up\s+|earlier\s+)(?:by\s+)?(?P<dur>.+?)(?:\s+earlier)?"), -1),
     (re.compile(r"(?:can you |could you |please )*(?:move|shift|bump|bring|put)"
-                r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)"
+                r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?P<noun>reminder|alarm)"
                 r"\s+(?:by\s+)?(?P<dur>.+?)\s+earlier"), -1),
 )
 _SHIFT_LATER_WORDS = re.compile(r"\s(?:back|later)\b|^(?:can you |could you |please )*"
@@ -2870,7 +2870,8 @@ def _reminder_move(s: str, now: float) -> Optional[Intent]:
         # said ("move it to 4pm" moves Tuesday's 3pm to Tuesday's 4pm, not to
         # today), and its own clock when only a day was said.
         return Intent("reminder_move", {"what": _move_what(m.group("what")), "at": w.at,
-                                        "passed": bool(w.passed), "said": said})
+                                        "passed": bool(w.passed), "said": said,
+                                        "noun": m.group("noun") or ""})
     for rx, sign in _SHIFT_RE:
         m = rx.fullmatch(s)
         if not m:
@@ -2881,7 +2882,8 @@ def _reminder_move(s: str, now: float) -> Optional[Intent]:
         if d is None or d <= 0 or d > 7 * 86400:
             continue
         return Intent("reminder_move", {"what": _move_what(m.group("what")),
-                                        "shift": sign * float(d)})
+                                        "shift": sign * float(d),
+                                        "noun": m.group("noun")})
     return None
 
 
@@ -2923,8 +2925,12 @@ def _run_reminder_move(intent: Intent, sched, now: float, conversation=None) -> 
     said = str(intent.f.get("said") or "")
     if intent.f.get("passed") and not said and shift is None:
         return Result(f"{S.when_words(at, now)} has already passed. Say another time.", n)
+    # The word said decides which list is looked at: "move my alarm" with no
+    # alarm set used to move a pill reminder (the bug audit, fault 15).
+    noun = str(intent.f.get("noun") or "")
+    kinds = (noun,) if noun and not pick_id else ("reminder", "alarm")
     pool = [j for j in sched.listed()
-            if j.get("kind") in ("reminder", "alarm") and j.get("state") != "waiting"]
+            if j.get("kind") in kinds and j.get("state") != "waiting"]
     if pick_id:
         hits = [j for j in pool if str(j.get("id")) == pick_id]
     elif what:
@@ -2935,6 +2941,10 @@ def _run_reminder_move(intent: Intent, sched, now: float, conversation=None) -> 
         hits = pool
     if not hits:
         said = f'"{what}"' if what else "any reminder"
+        if noun == "alarm" and not pool:
+            return Result("You have no alarm set, so nothing was changed.", n, private=True)
+        if noun == "alarm":
+            said = f'the "{what}" alarm' if what else "an alarm"
         return Result(f"I could not find {said} on your list, so nothing was changed.", n,
                       private=True)
     if len(hits) > 1:
@@ -2978,7 +2988,8 @@ def _run_reminder_move(intent: Intent, sched, now: float, conversation=None) -> 
         why = str((out or {}).get("error") or "it could not be changed")
         return Result(f"That was not moved: {why} Nothing was changed.", n)
     text = " ".join(str(job.get("text") or "").split())
-    return Result(f"Moved the reminder{' (' + text + ')' if text else ''} to "
+    moved = "alarm" if job.get("kind") == "alarm" else "reminder"
+    return Result(f"Moved the {moved}{' (' + text + ')' if text else ''} to "
                   f"{S.when_words(at, now)}.", n, [job["id"]], private=True)
 
 # --------------------------------------------------------------------------
@@ -3961,11 +3972,47 @@ def _number(tok: list, i: int):
     return None, i
 
 
+#: "2 1/2 hours" used to be read as 2 minutes, with "1/2 hours ..." left over
+#: as the reminder's words (the 2027-01-01 bug audit, fault 5).
+_FRACTION = {"1/2": ".5", "1/4": ".25", "3/4": ".75", "\u00bd": ".5",
+             "\u00bc": ".25", "\u00be": ".75"}
+_FRACTION_RE = "1/2|1/4|3/4|\u00bd|\u00bc|\u00be"
+
+
+def _fractions(s: str) -> str:
+    """'2 1/2 hours' -> '2.5 hours', '2\u00bd hours' -> the same, '1/2 an hour'
+    -> 'half an hour'."""
+    s = re.sub(r"(\d+)(?:\s+(?:and\s+)?|-)?(" + _FRACTION_RE + r")(?![\d/])",
+               lambda m: m.group(1) + _FRACTION[m.group(2)], s)
+    return re.sub(r"(?<![\d/.])(?:1/2|\u00bd)(?![\d/])", "half", s)
+
+
+def _months_ahead(length: str, now: float) -> Optional[float]:
+    """The moment "3 months" / "a year" from `now`: the same clock time on the
+    same day of the month (the month's last day when it is shorter). None when
+    `length` is not wholly a number of months or years."""
+    tok = _tokens(length)
+    n, i = _number(tok, 0)
+    if n is None or n != int(n) or i != len(tok) - 1:
+        return None
+    step = {"month": 1, "months": 1, "year": 12, "years": 12}.get(tok[i])
+    if step is None or not 1 <= int(n) * step <= 120:
+        return None
+    import calendar as _calendar
+    import jarvis_schedule as S
+    lt = time.localtime(now)
+    month0 = lt.tm_year * 12 + (lt.tm_mon - 1) + int(n) * step
+    year, month = month0 // 12, month0 % 12 + 1
+    day = min(lt.tm_mday, _calendar.monthrange(year, month)[1])
+    return float(S.wall_to_epoch(year, month, day, lt.tm_hour, lt.tm_min))
+
+
 def parse_duration(s: str) -> Optional[float]:
     """Seconds, or None when `s` is not wholly a length of time.
     '10 minutes', '1h30', 'an hour and a half', 'half an hour', '90 seconds',
-    '1 hour 30 minutes', 'twenty five minutes', 'a minute and a half'."""
-    tok = _tokens(s.strip())
+    '1 hour 30 minutes', 'twenty five minutes', 'a minute and a half',
+    '2 1/2 hours', '1/2 an hour'."""
+    tok = _tokens(_fractions(s.strip()))
     if not tok:
         return None
     total, i, last = 0.0, 0, None
@@ -4493,6 +4540,9 @@ def parse_when(s: str, now: float, kind: str) -> Optional[When]:
         d = parse_duration(length)
         if d is not None:
             return When(at=now + d)
+        far = _months_ahead(length, now)
+        if far is not None:
+            return When(at=far)
         # "remind me to check the oven in 15" (2026-12-01): a bare number after
         # "in" is minutes, the way people say it. It used to fall through to
         # the clock reader and set the reminder for 3 pm. A number too big to
@@ -6756,6 +6806,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
     got = _reminder_when_follow_up(s, said, now)
+    if got is not None:
+        return got
+    got = _timer_follow_up(s, said)
     if got is not None:
         return got
     got = _settings_adjust(s, said)
@@ -9945,6 +9998,12 @@ def _run_opening(intent: Intent, sched, now: float, conversation=None) -> Result
     return Result(done, n, [job["id"]], private=True)
 
 
+_REST_OF_A_LENGTH = re.compile(
+    r"(?:(?:seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|weeks?|fortnights?|"
+    r"months?|years?|decades?)(?![\w'])|\d*/\d|[\u00bc\u00bd\u00be]|"
+    r"and\s+(?:a\s+)?(?:half|quarter)(?![\w']))")
+
+
 def _reminder(s: str, now: float) -> Optional[Intent]:
     # "set a daily reminder at 11am to ..." is "set a reminder every day at
     # 11am to ...", and "... as a notification on my phone to ..." only says how
@@ -10022,6 +10081,11 @@ def _reminder(s: str, now: float) -> Optional[Intent]:
             when = parse_when(" ".join(words[:k]), now, "reminder")
             if when is None:
                 continue
+            # "in 3" + "months to ..." is not 3 minutes: a unit or a fraction
+            # right after means the length of time was only half read, so
+            # nothing is guessed (the model can ask).
+            if _REST_OF_A_LENGTH.match(" ".join(words[k:])):
+                break
             text = reminder_action_words(" ".join(words[k:]), now)
             if (text and len(text) <= 300 and text not in (
                     "it", "this", "that", "something", "things", "stuff", "time",
@@ -15581,6 +15645,33 @@ def _reminder_when_follow_up(s, said, now: float):
             and _ASKED_WHEN.search(said)):
         return None
     return _reminder("remind me " + s, now)
+
+
+#: "make that 15 minutes" right after a timer was set (the bug audit, fault 14:
+#: it went to the model, which made a second timer and said one had changed).
+_TIMER_FOLLOW_UP = re.compile(
+    r"(?:(?:actually|no|ok|okay|oh|sorry|wait),?\s+)*(?:(?:can|could)\s+you\s+)?"
+    r"(?:please\s+)?(?:make|change|set)\s+(?:that|it|this|that\s+timer|the\s+timer)"
+    r"\s+(?:to\s+)?(?P<dur>.+?)(?:\s+instead)?(?:\s+please)?")
+_TIMER_JUST_SET = re.compile(
+    r"\btimer\s+(?:is\s+)?(?:now\s+)?(?:set|running|changed)\b"
+    r"|\bi(?:'ve|\u2019ve|\s+have)?\s+(?:just\s+)?(?:set|started)\b[^.?!]{0,30}\btimer\b",
+    re.I)
+
+
+def _timer_follow_up(s, said):
+    """The new length for the timer the previous answer set, or None. Only
+    after that answer, so the same words mean nothing anywhere else."""
+    m = _TIMER_FOLLOW_UP.fullmatch(s)
+    if not m or not said or not _TIMER_JUST_SET.search(said):
+        return None
+    dur = m.group("dur")
+    d = parse_duration(dur)
+    if d is None and re.fullmatch(r"\d{1,3}", dur):
+        d = float(dur) * 60        # "make that 15": minutes, as people mean it
+    if d is None:
+        return None
+    return Intent("timer_change", {"seconds": d})
 
 
 def _settings_follow_up(s, said):
@@ -23576,8 +23667,32 @@ def _run_calendar_preference(f: dict) -> Optional[Result]:
     return Result(LC.preferred_words(choice), "calendar_preference")
 
 
+#: "What's on my calendar on Friday?" (the bug audit, faults 8 and 16). The day
+#: words are read by `_free_days`, the same reader "am I free next week?" uses.
+_CAL_DAY_PATTERNS = (
+    re.compile(r"what(?:'s| is)? on (?:my|the) calendar (?P<d>.+?)(?: please)?"),
+    re.compile(r"what do i have (?P<d>.+?) on (?:my|the) calendar(?: please)?"),
+    re.compile(r"what do i have (?:on |for )?(?P<d>(?:this |next )?(?:" + _WD
+               + r")|next week)(?: please)?"),
+    re.compile(r"do i have anything(?: on)?(?: my calendar)? (?:on |for )?"
+               r"(?P<d>(?:this |next )?(?:" + _WD + r")|next week)(?: please)?"),
+    re.compile(r"do i have anything (?:on |for )?(?P<d>.+?) on (?:my|the) calendar"
+               r"(?: please)?"),
+)
+
+
 def _local_calendar_prompt(s: str) -> Optional[Intent]:
     """The local-calendar READ sentences this PC can answer, or None."""
+    for rx in _CAL_DAY_PATTERNS:
+        m = rx.fullmatch(s)
+        if not m:
+            continue
+        d = m.group("d").strip()
+        if d in ("today", "tomorrow", "this week"):
+            return Intent("local_calendar_read", {"window": d})
+        got = _free_days(d, time.time())
+        if got is not None and got[1] is None:      # "friday evening": the model
+            return Intent("local_calendar_read", {"window": "days", "day_words": d})
     for rx, window in _CAL_READ_PATTERNS:
         m = rx.fullmatch(s)
         if not m:
@@ -23605,14 +23720,33 @@ def _run_local_calendar_read(f: dict, now: float) -> Optional[Result]:
         settings = LC.settings()
     except Exception:
         return None
-    if not settings.get("on"):
+    window = str(f.get("window") or "week")
+    if window == "next week":
+        window, f = "days", dict(f, day_words="next week")
+    today = datetime.date(*_day_of(now, 0))
+    asked = []
+    if window == "days":
+        got = _free_days(str(f.get("day_words") or ""), now)
+        if got is None:
+            return None
+        asked = got[0]
+    days = (max(asked) - today).days + 1 if asked else _CAL_DAYS.get(window, 7)
+    google_on = False
+    if window in ("today", "tomorrow", "week", "this week", "days"):
+        try:
+            import jarvis_google_calendar as G
+            google_on = G.mode() != "off"
+        except Exception:
+            google_on = False
+    if not settings.get("on") and not google_on:
         why = str(settings.get("why") or "").strip()
         head = ("The Atlas calendar is off on this PC, so I cannot read it. "
                 "Turning it back on is instant - Settings, Atlas Calendar - "
                 "and needs no approval card.")
         return Result(f"{head} {why}".strip(), "local_calendar_read")
-    window = str(f.get("window") or "week")
-    days = _CAL_DAYS.get(window, 7)
+    if days > 90:
+        return Result("That is further ahead than I can look, so I have not checked.",
+                      "local_calendar_read")
     try:
         data = LC.list_events(days)
     except Exception:
@@ -23621,9 +23755,19 @@ def _run_local_calendar_read(f: dict, now: float) -> Optional[Result]:
     if not data.get("available", True):
         return Result(str(data.get("why") or "The calendar could not be read on "
                       "this PC, so nothing was shown."), "local_calendar_read")
-    import datetime
     start = datetime.date.fromisoformat(str(data["window"]["start"]))
     events = list(data.get("events") or [])
+    google_rows, google_note, checked = [], "", ""
+    if google_on:
+        google_rows, google_note = _calendar_google_events(days, now)
+        events += google_rows
+        events.sort(key=lambda e: (str(e.get("date")), str(e.get("time") or "")))
+        if not google_note:
+            checked = "I checked your Atlas and Google calendars."
+        if not settings.get("on"):
+            checked = ""
+            google_note = (google_note or "") + " Your Atlas calendar is off, so "\
+                "this is Google Calendar only."
     hidden, withheld = _calendar_hidden()
     print_start = start.isoformat()
 
@@ -23637,7 +23781,19 @@ def _run_local_calendar_read(f: dict, now: float) -> Optional[Result]:
         return " ".join(one(ev) for ev in evs[:8])
 
     empty = ""
-    if window == "today":
+    if window == "days":
+        wanted_dates = {d.isoformat(): d for d in asked}
+        same = [ev for ev in events if ev.get("date") in wanted_dates]
+        when = ("next week" if str(f.get("day_words")) == "next week"
+                else _calendar_days_words(asked, today))
+        if not same:
+            words = f"Nothing on your calendar {when}."
+        elif hidden:
+            words = _calendar_counted(when, len(same), withheld)
+        else:
+            words = f"On your calendar {when}: {list_words(same)}"
+        empty = "" if same else words
+    elif window == "today":
         same = [ev for ev in events if ev.get("date") == print_start]
         if hidden:
             words = (_calendar_counted("today", len(same), withheld)
@@ -23729,11 +23885,66 @@ def _run_local_calendar_read(f: dict, now: float) -> Optional[Result]:
         else:
             words = f"On your calendar this week: {list_words(events)}"
         empty = "" if events else "Nothing on your calendar this week."
-    if empty:
+    if google_on:
+        extra = google_note.strip() or (checked if empty else "")
+        if extra:
+            words = f"{words} {extra}"
+    elif empty:
         note = _calendar_google_note()
         if note:
             words = f"{words} {note}"
+    if google_rows:
+        # Titles from Google are outside text: the chat is marked as having
+        # read the calendar, as the calendar tool's own read is.
+        return Result(words, "local_calendar_read", read=["calendar_read"])
     return Result(words, "local_calendar_read")
+
+
+def _calendar_days_words(days: list, today) -> str:
+    """"today", "on Friday 8 January" or "this weekend"."""
+    if len(days) == 1:
+        name = _free_day_name(days[0], today)
+        return name if name in ("today", "tomorrow") else f"on {name}"
+    if all(d.weekday() >= 5 for d in days):
+        return "this weekend"
+    return "in those days"
+
+
+def _calendar_google_events(days: int, now: float) -> tuple:
+    """(events shaped like the Atlas calendar's, what to say when Google could
+    not be read fully - "" when it was). A read of the owner's own calendar."""
+    try:
+        import jarvis_google_calendar as G
+        if days > 60:
+            return [], ("I could not check Google Calendar that far ahead, so this "
+                        "is your Atlas calendar only.")
+        got = G.list_events(days + 1, now=datetime.datetime.fromtimestamp(
+            now, datetime.timezone.utc))
+    except Exception:
+        got = {"ok": False}
+    if not got.get("ok"):
+        if got.get("lockdown"):
+            return [], ("Lockdown is on, so I did not check Google Calendar. This is "
+                        "your Atlas calendar only.")
+        return [], "I could not check Google Calendar, so this is your Atlas calendar only."
+    rows, odd = [], False
+    for row in got.get("events") or []:
+        start = _free_stamp(row.get("start"))
+        if start is None:
+            odd = True
+            continue
+        timed = isinstance(start, datetime.datetime)
+        end = _free_stamp(row.get("end"))
+        rows.append({
+            "title": str(row.get("summary") or "An event"),
+            "date": (start.date() if timed else start).isoformat(),
+            "time": f"{start:%H:%M}" if timed else "",
+            "end_time": f"{end:%H:%M}" if isinstance(end, datetime.datetime) else "",
+            "all_day": not timed,
+        })
+    if odd or len(got.get("events") or []) >= 50:
+        return rows, "I could not read all of your Google Calendar, so check it too."
+    return rows, ""
 
 
 # ---- "when am I free?" (2026-12-26) ---------------------------------------
@@ -51769,7 +51980,7 @@ def _timer_name(j: dict) -> str:
     import jarvis_schedule as S
     if j.get("text"):
         return f"{j['text']} timer"
-    return f"{S.length_words(j.get('duration') or 0)} timer"
+    return f"{_as_adjective(S.length_words(j.get('duration') or 0))} timer"
 
 
 def _pick_timer(timers: list, f: dict):
@@ -56184,6 +56395,18 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
             f"the {_as_adjective(S.length_words(f['seconds']))} timer"
         return Result(_timer_confirmation(f["seconds"], j.get("text") or ""), n,
                       [j["id"]], made=[j["id"]], what=name, nouns=("timer",))
+    if n == "timer_change":
+        timers = sched.timers()
+        if not timers:
+            return Result("There is no timer running now, so nothing was changed.", n)
+        # The one just set is the newest one.
+        t = max(timers, key=lambda j: float(j.get("created") or 0.0))
+        code, out = sched.act(t["id"], "edit", fields={"seconds": f["seconds"]})
+        if code != 200 or not out.get("ok"):
+            return Result(f"That was not changed: {out.get('error') or 'it could not be.'} "
+                          "Nothing was changed.", n)
+        return Result(f"{_timer_name(t).capitalize()} changed to "
+                      f"{S.length_words(f['seconds'])}, counting from now.", n, [t["id"]])
     if n in ("timer_cancel", "timer_pause", "timer_resume", "timer_add", "timer_status"):
         timers = sched.timers()
         if n == "timer_status":

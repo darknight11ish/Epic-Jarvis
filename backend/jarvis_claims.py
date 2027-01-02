@@ -189,6 +189,48 @@ CLAIMS_SCHEDULE_DONE = re.compile(
     r"(?:added|set|created|scheduled|saved|started)\b",
     re.I)
 
+#: "Your 8 minute timer is running" stood with nothing set (the 2027-01-01 bug
+#: audit, fault 26): a name or a length between "your" and the thing hid it.
+#: About a timer, alarm, reminder or list only.
+CLAIMS_SCHEDULE_STATE = re.compile(
+    r"\b(?:your|the)\s+(?:[\w:'\u2019-]+\s+){0,3}?(?:timer|alarm)\s+(?:is|has\s+been)\s+"
+    r"(?:now\s+)?(?:running|set|started|ticking|going|changed|updated|moved|cancell?ed)\b"
+    r"|\b(?:your|the)\s+reminder\s+(?:for|to|about)\s+(?:[\w'\u2019-]+\s+){1,6}?"
+    r"(?:is|has\s+been)\s+(?:now\s+)?(?:set|added|saved|scheduled|moved|changed|cancell?ed)\b"
+    r"|\b(?:is|are)\s+now\s+on\s+your\s+(?:[\w-]+\s+){0,2}?list\b"
+    r"|^\s*you\s+now\s+have\s+(?:a|an)\s+(?:[\w-]+\s+){0,2}?(?:reminder|alarm|timer)\b",
+    re.I)
+
+#: "I changed your timer" / "I moved the alarm", with no "have" or "just".
+CLAIMS_SCHEDULE_I = re.compile(
+    r"\bi\s+(?:changed|moved|updated|cancell?ed|set|added)\s+(?:your|the|that)\s+"
+    r"(?:[\w'\u2019-]+\s+){0,2}?(?:timer|alarm|reminder)\b", re.I)
+
+#: A claim whose OBJECT is a timer, alarm, reminder or list: "set a timer",
+#: "added milk to your shopping list". Only an action about those backs it.
+_ABOUT_SCHEDULE = re.compile(
+    r"\b(?:set|added|created|scheduled|started|moved|changed|updated|cancell?ed|put)\b"
+    r"[^.?!,;]{0,30}?\b(?:timer|alarm|reminder|(?:shopping|to-?do)\s+list)s?\b"
+    r"|\b(?:timer|alarm|reminder)\s+(?:(?:is|was|has\s+been)\s+)?(?:now\s+)?"
+    r"(?:added|set|created|scheduled|started|running|moved|changed|updated|cancell?ed)\b",
+    re.I)
+#: "I've updated your reminder sound" is a setting, not a reminder.
+_ABOUT_A_SETTING = re.compile(
+    r"\b(?:timer|alarm|reminder)s?\s+(?:settings?|sound|tone|volume|preferences?|style)\b",
+    re.I)
+
+#: The tools that can really have done it. A note tool counts because people
+#: keep lists in notes; a plug-in tool (in neither list below) counts too.
+SCHEDULE_BACKERS = frozenset({
+    "set_timer", "set_reminder", "todo_add", "todo_done", "cancel_scheduled",
+    "snooze_scheduled", "edit_scheduled", "calendar_write", "append_logseq_journal",
+    "append_obsidian_daily", "create_joplin_note", "vault_write"})
+
+#: A house alarm, or an alarm set on the phone or a screen: these back a
+#: sentence about an ALARM, and nothing else.
+ALARM_BACKERS = frozenset({"home_control", "control_phone", "control_computer",
+                           "browser_control"})
+
 #: Tools that only read, look up or work something out. A result from one of
 #: these never backs "I've done it". Everything else - a note write, a home
 #: change, a reminder, an email, a plug-in tool - counts as an action.
@@ -740,6 +782,8 @@ def sentence_claims_action(sentence: str) -> bool:
             or CLAIMS_NOTE_CHANGED.search(sentence)
             or CLAIMS_PUT.search(sentence)
             or CLAIMS_SCHEDULE_DONE.search(sentence)
+            or CLAIMS_SCHEDULE_STATE.search(sentence)
+            or CLAIMS_SCHEDULE_I.search(sentence)
             or _PROPOSED_SCHEDULE.search(sentence)
             or CLAIMS_GITHUB_DONE.search(sentence)
             or CLAIMS_RAN_COMMAND.search(sentence)
@@ -846,13 +890,50 @@ def _run_backs(sentence: str, steps) -> bool:
                         and s.get("tool") not in READ_ONLY_TOOLS for s in steps or ()))
 
 
-def unbacked_claim(text: str, steps) -> bool:
-    """True when `text` claims an action and no action tool succeeded."""
-    if action_succeeded(steps):
+def _about_schedule(sentence: str) -> bool:
+    return bool(_ABOUT_SCHEDULE.search(sentence) and not _ABOUT_A_SETTING.search(sentence))
+
+
+def _schedule_unbacked(sentence: str, steps) -> bool:
+    """The sentence says a timer, alarm, reminder or list was set or changed,
+    and nothing that could have done that succeeded - whatever else did. A look
+    at what is coming up (`coming_up`) backs "your timer is running"."""
+    if not _about_schedule(sentence):
         return False
-    return any(sentence_claims_action(m.group(0)) and not _card_backs(m.group(0), steps)
-               and not _run_backs(m.group(0), steps)
+    state = bool(CLAIMS_SCHEDULE_STATE.search(sentence))
+    alarm = bool(re.search(r"\balarm\b", sentence, re.I))
+    for s in steps or ():
+        if not (isinstance(s, dict) and s.get("ran") and s.get("ok") is True):
+            continue
+        tool = s.get("tool")
+        if (tool in SCHEDULE_BACKERS or (state and tool == "coming_up")
+                or (alarm and tool in ALARM_BACKERS)
+                or (tool not in READ_ONLY_TOOLS and tool not in ACTING_TOOLS)):
+            return False
+    return True
+
+
+def schedule_claim_unbacked(text: str, steps) -> bool:
+    """True when some sentence claims a timer, alarm, reminder or list change
+    that nothing made."""
+    return any(sentence_claims_action(m.group(0)) and _schedule_unbacked(m.group(0), steps)
                for m in _SENTENCE.finditer(text or ""))
+
+
+def unbacked_claim(text: str, steps) -> bool:
+    """True when `text` claims an action and no action tool succeeded (for a
+    timer, alarm, reminder or list: no tool that could have done it)."""
+    backed = action_succeeded(steps)
+    for m in _SENTENCE.finditer(text or ""):
+        s = m.group(0)
+        if not sentence_claims_action(s) or _card_backs(s, steps) or _run_backs(s, steps):
+            continue
+        if _about_schedule(s):
+            if _schedule_unbacked(s, steps):
+                return True
+        elif not backed:
+            return True
+    return False
 
 
 #: "I will call a tool." - the model saying it will act in place of acting
@@ -878,6 +959,11 @@ def strip_tool_narration(text: str) -> tuple:
 def tool_ran(steps) -> bool:
     """True when any tool at all really ran in this answer."""
     return any(isinstance(s, dict) and s.get("ran") for s in steps or ())
+
+
+#: Said when a timer or list claim is taken out of an answer in which something
+#: else DID happen, so "nothing was actually done" would be untrue.
+SCHEDULE_NOT_CHANGED_LINE = "(No timer, alarm, reminder or list was changed.)"
 
 
 def nothing_done_line(spoken: bool = False) -> str:
@@ -948,8 +1034,6 @@ def strip_false_completion(text: str, steps) -> tuple:
         no_run = False
     if backed:
         only_run = no_run
-        if not only_run:
-            return original, 0
     # Split KEEPING the separators (a newline is not part of a sentence in
     # _SENTENCE's own reading), so dropping a sentence cannot swallow a
     # paragraph break or the space before the next word.
@@ -960,7 +1044,9 @@ def strip_false_completion(text: str, steps) -> tuple:
         if i % 2 == 1 and part.strip() \
                 and ((no_run and _says_it_ran(part))
                      or (sentence_claims_action(part)
-                         and (not only_run or CLAIMS_RAN_COMMAND.search(part))
+                         and (_schedule_unbacked(part, steps) if _about_schedule(part)
+                              else (not backed
+                                    or (only_run and CLAIMS_RAN_COMMAND.search(part))))
                          and not _card_backs(part, steps) and not _run_backs(part, steps))):
             dropped += 1
             continue
@@ -989,7 +1075,8 @@ def replace_false_completion(text: str, steps, *, spoken: bool = False,
         return str(text or ""), False
     line = bare_yes_nothing_line(spoken) if owner_bare_yes else nothing_done_line(spoken)
     if action_succeeded(steps):
-        line = COMMAND_NOT_RUN_LINE
+        line = (COMMAND_NOT_RUN_LINE if command_not_run(steps)
+                else SCHEDULE_NOT_CHANGED_LINE)
     body = kept.strip()
     return ((body + "\n\n" + line) if body else line), True
 
