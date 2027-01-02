@@ -1737,7 +1737,8 @@ object JarvisRuntime {
                 // Turned on by words, it starts at the most careful level.
                 com.jarvis.client.cloud.CloudBackupCommand.Change.ON -> {
                     if (alone.level(app) == com.jarvis.client.cloud.PhoneOnlyCloud.Level.OFF) alone.setLevel(app, com.jarvis.client.cloud.PhoneOnlyCloud.Level.ASK)
-                    words.NOW_ASK
+                    if (alone.level(app) == com.jarvis.client.cloud.PhoneOnlyCloud.Level.FIRST) words.ALREADY_FIRST
+                    else words.NOW_ASK
                 }
                 com.jarvis.client.cloud.CloudBackupCommand.Change.OFF -> {
                     alone.setLevel(app, com.jarvis.client.cloud.PhoneOnlyCloud.Level.OFF)

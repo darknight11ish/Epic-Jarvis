@@ -507,14 +507,15 @@ object CloudWords {
 
     const val TITLE = "Free cloud when your PC is off"
     const val HELP =
-        "When your PC can't be reached, Atlas can send just the question you typed to a free " +
-            "cloud model, after you tap yes on a card. Nothing else goes: no memory, key facts, " +
+        "When your PC can't be reached, Atlas can send the question you asked, typed or pasted, " +
+            "to a free cloud model, after you tap yes on a card (for this question, or for two " +
+            "hours if you choose that). Nothing else goes: no memory, key facts, " +
             "earlier messages, files, pictures or settings, and a question that looks private " +
             "stays on this phone. It is not private: the service sees the question, and if one " +
             "doesn't answer, the next one the card names is asked. You make " +
             "each free account and key yourself; Atlas never makes one."
     const val SWITCH = "Offer the free cloud when my PC is off"
-    const val SWITCH_ON = "On. Each question asks you first."
+    const val SWITCH_ON = "On. A card asks before anything is sent."
     const val SWITCH_OFF = "Off. Nothing is sent to any cloud service."
     const val KEYS_TITLE = "Your free keys, tried in this order"
     const val KEY_HINT = "Paste a key"
