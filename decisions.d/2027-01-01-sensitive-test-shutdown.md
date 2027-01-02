@@ -1,3 +1,4 @@
-- **2027-01-01 — GitHub's checks must pass before fixes are added:** the
-  crash in `test_sensitive.py` is fixed in the test itself. No check was
-  skipped or loosened. Rules: none.
+- **2027-01-01 — A test that could crash after passing was fixed:**
+  `test_sensitive.py` now waits for its practice server before it ends. A
+  technical repair, not a choice of the owner's; no check was skipped or
+  loosened. Rules: none.
