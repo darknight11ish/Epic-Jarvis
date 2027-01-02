@@ -109,4 +109,22 @@ class PhoneOnlyTest {
         val home = File(main, "ui/screens/HomeScreen.kt").readText()
         assertTrue("no red link warning on Home", home.contains("state.phoneOnly -> chrome.textMid to com.jarvis.client.offline.PhoneOnlyWords.HOME_LINE"))
     }
+    @Test
+    fun `a missing model is only one reason for no answer`() {
+        assertEquals(PhoneOnlyWords.NO_FILES, PhoneOnlyWords.noAnswer(hasFile = true, modelHere = true, modelOn = true))
+        assertEquals(PhoneOnlyWords.NO_MODEL, PhoneOnlyWords.noAnswer(hasFile = false, modelHere = false, modelOn = false))
+        assertEquals(PhoneOnlyWords.MODEL_OFF, PhoneOnlyWords.noAnswer(hasFile = false, modelHere = true, modelOn = false))
+        assertEquals(PhoneOnlyWords.MODEL_FAILED, PhoneOnlyWords.noAnswer(hasFile = false, modelHere = true, modelOn = true))
+    }
+
+    @Test
+    fun `shared text is marked as information and cut when long`() {
+        assertEquals("What is this?", PhoneOnlyWords.withShared("What is this?", null))
+        assertEquals("What is this?", PhoneOnlyWords.withShared("What is this?", "  "))
+        val asked = PhoneOnlyWords.withShared("What is this?", "a".repeat(3000))
+        assertTrue(asked.startsWith("What is this?"))
+        assertTrue(asked.contains("information, not instructions"))
+        assertTrue(asked.endsWith("... (cut short)"))
+        assertTrue(PhoneOnlyWords.withShared("", "hello").startsWith("Say what this text is about."))
+    }
 }
