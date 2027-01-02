@@ -1,0 +1,1 @@
+- **A message typed while the phone is busy is no longer lost:** if the PC is out of reach, it now goes to the saved "Waiting for your PC" list instead of a line that was forgotten when the app closed.
