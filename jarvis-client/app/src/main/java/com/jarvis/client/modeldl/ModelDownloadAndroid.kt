@@ -142,6 +142,19 @@ object ModelDownloadAndroid {
         if ((s is State.Downloading || s == State.Checking) && pass == null) cancel()
     }
 
+    /**
+     * The download running now carries on after Offline is turned on, on the
+     * same pass "allow this once" would give. Its pass ends with it.
+     *
+     * @return whether one is running.
+     */
+    fun keepRunning(): Boolean {
+        val s = _state.value
+        if (s !is State.Downloading && s != State.Checking) return false
+        if (pass == null) pass = PhoneOffline.Pass(PhoneOffline.Use.MODEL_DOWNLOAD)
+        return true
+    }
+
     /** Back to the empty form, unless a download is running. */
     fun reset() {
         if (_state.value !is State.Downloading && _state.value != State.Checking) {
@@ -301,7 +314,8 @@ object ModelDownloadAndroid {
             first = first,
             total = total,
             reopen = { from ->
-                val again = request.newBuilder().header("Range", "bytes=$from-")
+                // The pass as it is now: Offline may have come on since the first request.
+                val again = request.newBuilder().header("Range", "bytes=$from-").offlinePass(pass)
                 // The site sends the whole file instead if it has changed.
                 strongTag?.let { again.header("If-Range", it) }
                 val next = client.newCall(again.build())

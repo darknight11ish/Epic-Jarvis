@@ -105,7 +105,7 @@ class PhoneOfflineTest {
     @Test
     fun eachJobCarriesItsOwnYesAndTheCloudIsNeverOffered() {
         val dl = File(main, "modeldl/ModelDownloadAndroid.kt").readText()
-        assertEquals("the check, the download and the speech model's file", 3, Regex("(?<!Builder)\\.offlinePass\\(").findAll(dl).count())
+        assertEquals("the check, the download, a dropped download's resume and the speech model's file", 4, Regex("(?<!Builder)\\.offlinePass\\(").findAll(dl).count())
         assertTrue(dl.contains("PhoneOfflineAndroid.takeNext(PhoneOffline.Use.MODEL_DOWNLOAD)"))
 
         val up = File(main, "platform/UpdateChecker.kt").readText()

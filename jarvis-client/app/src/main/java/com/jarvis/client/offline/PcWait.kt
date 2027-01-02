@@ -315,6 +315,17 @@ object PcWaitWords {
     fun saved(auto: Boolean): String =
         if (auto) "Kept for your PC. It goes by itself when your PC is back." else "Kept for your PC. Tap Send when it is back."
 
+    const val REMOVED = "Removed. It will not be sent to your PC."
+
+    /** An answer with its "Kept for your PC" line taken off, once it is removed. */
+    fun unkept(shown: String): String {
+        for (line in listOf(saved(true), saved(false))) {
+            if (shown == line) return REMOVED
+            if (shown.endsWith("\n\n$line")) return shown.removeSuffix("\n\n$line")
+        }
+        return shown
+    }
+
     const val FULL =
         "Your PC can't be reached, and 20 messages are already waiting for it, so this one was " +
             "not kept. Remove one, or send it again when your PC is back."

@@ -166,7 +166,8 @@ for said, key, value in (
     intent = Q.match(said)
     check(f"{said!r} is {key} {value}",
           intent is not None and intent.name == "app_setting"
-          and intent.f == {"key": key, "value": value})
+          and {k: v for k, v in intent.f.items() if k != "device"}
+          == {"key": key, "value": value})
 for said, other in (("turn on the kitchen light", "app_setting"),
                     ("turn off web search", "app_setting"),
                     ("hide the finance menu", "app_setting"),

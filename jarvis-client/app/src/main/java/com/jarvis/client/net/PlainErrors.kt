@@ -228,6 +228,17 @@ object PlainErrors {
         }
     }
 
+    /** One section's short reason while the PC is out of reach. */
+    const val SECTION_LINK_DOWN = "your PC can't be reached."
+
+    /**
+     * Why one section could not be read. With no link the screen already says
+     * so once, so each section does not repeat the long advice (field test,
+     * 2027-01-02: three copies of it on the Jobs screen).
+     */
+    fun sectionReason(reason: String, linkUp: Boolean): String =
+        if (linkUp) reason else SECTION_LINK_DOWN
+
     /** What to show: what happened, what to do, the button, and the Details. */
     data class Shown(
         val kind: String,

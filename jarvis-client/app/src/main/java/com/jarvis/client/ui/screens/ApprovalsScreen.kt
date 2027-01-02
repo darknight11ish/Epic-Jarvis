@@ -219,7 +219,9 @@ fun ApprovalsScreen(
                         outline = chrome.warnInk.copy(alpha = 0.35f),
                     ) {
                         Text(
-                            PastApprovals.failed(r.reason),
+                            PastApprovals.failed(
+                                com.jarvis.client.net.PlainErrors.sectionReason(r.reason, link == LinkState.CONNECTED),
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = chrome.warnInk,
                         )

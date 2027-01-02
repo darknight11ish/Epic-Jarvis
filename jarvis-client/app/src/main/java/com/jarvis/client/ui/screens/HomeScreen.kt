@@ -2571,7 +2571,9 @@ private fun StatusLine(
     // showing "thinking" at a desktop that went away ten minutes ago.
     val (dot, label) = when {
         state.phoneOnly -> chrome.textMid to com.jarvis.client.offline.PhoneOnlyWords.HOME_LINE
-        !linked -> chrome.badMark to com.jarvis.client.LinkWords.statusLine(state.linkDetail)
+        !linked -> chrome.badMark to com.jarvis.client.offline.PcDownWords.steady(
+            state.linkDetail, com.jarvis.client.LinkWords.statusLine(state.linkDetail),
+        )
         state.stale -> chrome.warnMark to "Catching up…"
         state.pending.isNotEmpty() -> chrome.warnMark to "Waiting for your OK"
         else -> when (state.activity) {

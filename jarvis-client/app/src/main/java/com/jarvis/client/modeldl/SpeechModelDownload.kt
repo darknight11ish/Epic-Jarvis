@@ -58,6 +58,15 @@ object SpeechModelDownload {
         if (_state.value is State.Downloading && pass == null) cancel()
     }
 
+    /** As [ModelDownloadAndroid.keepRunning], for the speech model's download. */
+    fun keepRunning(): Boolean {
+        if (_state.value !is State.Downloading) return false
+        if (pass == null) {
+            pass = com.jarvis.client.offline.PhoneOffline.Pass(com.jarvis.client.offline.PhoneOffline.Use.MODEL_DOWNLOAD)
+        }
+        return true
+    }
+
     /** Both files are on this phone. */
     fun here(context: Context): Boolean =
         SpeechModelFiles.allHere(SpeechModelFiles.folder(context.applicationContext.filesDir))
@@ -93,7 +102,8 @@ object SpeechModelDownload {
                     target = java.io.File(folder, part.name),
                     register = { call = it },
                     onProgress = { copied -> showProgress(before + copied, total) },
-                    offlinePass = allowed,
+                    // Read for each file: Offline may have come on since the tap.
+                    offlinePass = pass,
                 )
                 if (ended is ModelDownloadAndroid.Pinned.Refused) {
                     result = State.Failed(if (cancelled) ModelDownloadWords.CANCELLED else ended.words)
