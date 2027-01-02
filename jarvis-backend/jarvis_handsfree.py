@@ -754,8 +754,17 @@ def _transcribe_default(samples, sample_rate: int) -> str:
 
 def _decide_default(card_id: str, approved: bool) -> bool:
     """THE approval function: the same one `/api/approve` and `/api/deny`
-    reach, and the only one a touch-approve uses."""
-    return bool(_gate().decide(card_id, approved, by=BY))
+    reach, and the only one a touch-approve uses.
+
+    A card cut short is never approved from here either (/api/approve refuses
+    it in jarvis_owner_check.approve_check, which this path does not pass)."""
+    gate = _gate()
+    if approved:
+        import jarvis_owner_check as OC
+        if any(str(r.get("id")) == str(card_id) and OC.card_was_cut(r)
+               for r in gate.pending()):
+            return False
+    return bool(gate.decide(card_id, approved, by=BY))
 
 
 def _stamp_default(card_id: str, action: str) -> None:
