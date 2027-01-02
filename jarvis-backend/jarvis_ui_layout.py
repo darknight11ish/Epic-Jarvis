@@ -188,7 +188,8 @@ WAIT_S = 4.0
 #: id -> (name the owner sees, other ways to say it). The phone has no layouts.
 LAYOUTS = {
     "simple": ("Simple", ("simple", "simple layout")),
-    "onebox": ("One box", ("one box", "onebox", "one box layout")),
+    "onebox": ("Calm", ("calm", "calm layout", "one box", "onebox", "one box layout")),
+    "dashboard": ("Tidy dashboard", ("tidy dashboard", "tidy dashboard layout")),
     "cockpit": ("Just Talk", ("just talk", "cockpit", "everyday", "the everyday")),
     "studio": ("Custom Grid", ("custom grid", "studio", "grid")),
     "ambient": ("Face Only", ("face only", "ambient", "just the face")),

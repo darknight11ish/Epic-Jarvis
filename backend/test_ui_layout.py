@@ -350,7 +350,7 @@ check("without the origin and token pair both routes say 403", h.sent["code"] ==
 
 # --- 7. whole layouts by chat, and the panels chat cannot move (2026-12-08) --
 P = U.parse
-check("the layout list is the contract's own five",
+check("the layout list is the contract's own six",
       list(U.LAYOUTS) == [p_["id"] for p_ in json.loads(
           (HERE.parent / "contract" / "hud-presets.json").read_text(encoding="utf-8"))["presets"]])
 check("the layout names are the ones the menu draws",
@@ -359,7 +359,9 @@ check("the layout names are the ones the menu draws",
 for sentence, want in (("switch to the Simple layout", "simple"), ("use the studio layout", "studio"),
                        ("go back to Just Talk", "cockpit"), ("switch to custom grid layout", "studio"),
                        ("Load my face only layout", "ambient"), ("use the one box layout", "onebox"),
-                       ("use face only", "ambient"), ("switch to just the face", "ambient")):
+                       ("use face only", "ambient"), ("switch to just the face", "ambient"),
+                       ("use the calm layout", "onebox"),
+                       ("switch to the tidy dashboard layout", "dashboard")):
     got = P(sentence)
     check(f"'{sentence}' is a layout switch to {want}, desktop only",
           got is not None and got["verb"] == "layout" and got["layout"] == want
