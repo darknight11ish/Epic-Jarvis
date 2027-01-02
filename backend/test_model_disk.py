@@ -224,6 +224,204 @@ for d, text in BLOBS.items():
           not old.is_symlink() and old.read_bytes() == text
           and not (FAST / "AtlasModels" / "blobs" / old.name).exists())
 check("nothing is recorded as moved", D.moves(place()) == {})
+
+# --- removing a model that was moved (2027-01-01). This deletes real files, so
+# every check is about what must still be there afterwards.
+
+
+def sha(text):
+    return "sha256:" + hashlib.sha256(text).hexdigest()
+
+
+class World:
+    """A store, a fast drive, and an Ollama that deletes like the real one: the
+    manifest, then each store entry no other manifest uses (a link, not what it
+    points to)."""
+    count = 0
+
+    def __init__(self, models, moved=()):
+        World.count += 1
+        base = Path(os.path.realpath(ROOT)) / f"world{World.count}"
+        self.store, self.fast = base / "slow", base / "fast"
+        self.folder = self.fast / "AtlasModels" / "blobs"
+        self.fast.mkdir(parents=True)
+        (self.store / "blobs").mkdir(parents=True)
+        self.models, self.seen = {}, base / "seen.json"
+        for name, texts in models.items():
+            self.add(name, texts)
+        self.drives = [{"root": str(self.store) + os.sep, "kind": "hdd",
+                        "free": 500 * GB, "total": 900 * GB},
+                       {"root": str(self.fast) + os.sep, "kind": "nvme",
+                        "free": 100 * GB, "total": 900 * GB}]
+        for name in moved:
+            code, out = D.move(name, deps=self.deps(current=name), wait=True)
+            assert out["state"] == "done", out
+
+    def manifest(self, name):
+        model, tag = name.split(":")
+        return self.store / "manifests" / "registry.ollama.ai" / "library" / model / tag
+
+    def add(self, name, texts):
+        self.models[name] = [sha(t) for t in texts]
+        for t in texts:
+            blob = self.blob(t)
+            if not blob.exists():
+                blob.write_bytes(t)
+        m = self.manifest(name)
+        m.parent.mkdir(parents=True, exist_ok=True)
+        m.write_text(json.dumps({"layers": [{"digest": sha(t), "size": len(t)}
+                                            for t in texts]}), "utf-8")
+
+    def blob(self, text):
+        return self.store / "blobs" / sha(text).replace(":", "-")
+
+    def real(self, text):
+        return self.folder / sha(text).replace(":", "-")
+
+    def delete(self, name):
+        digests = self.models.pop(name)
+        self.manifest(name).unlink()
+        for d in digests:
+            if not any(d in v for v in self.models.values()):
+                (self.store / "blobs" / d.replace(":", "-")).unlink()
+        return True
+
+    def deps(self, current="", cards=None, verdict=None, delete=None):
+        def gate(action, detail, prompt):
+            if cards is not None:
+                cards.append(prompt)
+            return verdict or Verdict()
+        return D.Deps(tags=lambda: [{"name": n, "size": 5, "modified_at": ""}
+                                    for n in self.models],
+                      loaded=lambda: [], delete=delete or self.delete, gate=gate,
+                      store=lambda: self.store, current=lambda: current,
+                      chosen=lambda: "", previous=lambda: "", seen_path=self.seen,
+                      clock=lambda: 1.0, drives=lambda: self.drives,
+                      free=lambda p: 100 * GB)
+
+    def remove(self, *names, **kw):
+        return D.remove(list(names), deps=self.deps(**kw), wait=True)[1]
+
+
+A, B, SHARED = b"only a" * 50, b"only b" * 50, b"shared weights" * 50
+
+w = World({"a:1": [A, SHARED], "b:1": [B]}, moved=["a:1", "b:1"])
+(w.folder / "my-own-file.gguf").write_bytes(b"mine")
+stray = w.folder / ("sha256-" + "0" * 64)
+stray.write_bytes(b"not in any manifest")
+cards = []
+out = w.remove("a:1", cards=cards)
+check("removing a moved model deletes its real files",
+      out["state"] == "done" and not w.real(A).exists() and not w.real(SHARED).exists(), out)
+check("... and says so on the card and after",
+      str(w.folder) in cards[0] and "deleted too" in cards[0] and "deleted too" in out["said"],
+      (cards, out))
+check("... and nothing else in that folder: another moved model, a stray file, a file of yours",
+      w.real(B).read_bytes() == B and w.blob(B).read_bytes() == B
+      and stray.exists() and (w.folder / "my-own-file.gguf").read_bytes() == b"mine",
+      list(w.folder.iterdir()))
+check("the move is forgotten, the other one is not", list(D.moves(w.deps())) == ["b:1"],
+      D.moves(w.deps()))
+w.add("a:1", [A, SHARED])
+out = D.move("a:1", deps=w.deps(current="a:1"), wait=True)[1]
+check("downloaded again, it can be moved again", out["state"] == "done", out)
+
+w = World({"a:1": [A, SHARED], "b:1": [B, SHARED]}, moved=["a:1"])
+out = w.remove("a:1")
+check("a file an unmoved model shares stays and still opens",
+      w.real(SHARED).read_bytes() == SHARED and w.blob(SHARED).read_bytes() == SHARED
+      and not w.real(A).exists(), out)
+check("... the answer names who keeps it", "b:1" in out["said"], out)
+out = w.remove("b:1")
+check("... and it goes with the last model that used it",
+      out["state"] == "done" and not w.real(SHARED).exists()
+      and D.moves(w.deps()) == {}, (out, D.moves(w.deps())))
+
+w = World({"a:1": [A, SHARED], "b:1": [B, SHARED]}, moved=["a:1", "b:1"])
+out = w.remove("a:1")
+check("a file another moved model shares stays",
+      w.blob(SHARED).read_bytes() == SHARED and w.blob(B).read_bytes() == B, out)
+out = World.remove(World({"a:1": [A, SHARED], "b:1": [B, SHARED]}, moved=["a:1", "b:1"]),
+                   "a:1", "b:1")
+check("both removed on one card: everything of theirs goes",
+      out["state"] == "done" and out["said"].count("deleted too") == 2, out)
+
+for label, kw in (("a no", {"verdict": Verdict(False)}),
+                  ("a wrong tier", {"verdict": Verdict(True, "auto")}),
+                  ("Ollama refusing", {"delete": lambda n: False}),
+                  ("Ollama saying yes and doing nothing", {"delete": lambda n: True})):
+    w = World({"a:1": [A]}, moved=["a:1"])
+    out = w.remove("a:1", **kw)
+    check(f"{label}: no file and no record is touched",
+          w.real(A).read_bytes() == A and w.blob(A).read_bytes() == A
+          and list(D.moves(w.deps())) == ["a:1"], out)
+
+w = World({"a:1": [A]}, moved=["a:1"])
+(w.store / "manifests" / "registry.ollama.ai" / "library" / "odd").write_text("{broken", "utf-8")
+out = w.remove("a:1")
+check("one manifest that cannot be read: the real file is kept and that is said",
+      w.real(A).exists() and "could not be sure" in out["said"], out)
+
+
+def only_manifest(w):
+    def delete(name):
+        w.models.pop(name)
+        w.manifest(name).unlink()
+        return True
+    return delete
+
+
+w = World({"a:1": [A]}, moved=["a:1"])
+out = w.remove("a:1", delete=only_manifest(w))
+check("Ollama left the link in place: what it points to is kept",
+      w.blob(A).read_bytes() == A and "could not be sure" in out["said"], out)
+
+# A record, or a link, that points somewhere else can never reach another file.
+for label in ("another folder", "a folder with the right name that holds no such link",
+              "a path with .. in it"):
+    w = World({"a:1": [A]}, moved=["a:1"])
+    other = w.fast / ("elsewhere" if label == "another folder" else "x/AtlasModels/blobs")
+    other.mkdir(parents=True)
+    victim = other / w.real(A).name
+    victim.write_bytes(A)
+    told = other if ".." not in label else Path(f"{w.fast}/x/../x/AtlasModels/blobs")
+    D._save_moves(w.deps(), {"a:1": str(told)})
+    out = w.remove("a:1")
+    check(f"a record naming {label}: nothing is deleted there or anywhere",
+          victim.read_bytes() == A and w.real(A).read_bytes() == A, out)
+
+w = World({"a:1": [A]}, moved=["a:1"])
+precious = w.fast / "precious.bin"
+precious.write_bytes(A)
+w.blob(A).unlink()
+os.symlink(precious, w.blob(A))
+out = w.remove("a:1")
+check("a store link pointing at some other file: both files are kept",
+      precious.exists() and w.real(A).exists(), out)
+
+w = World({"a:1": [A]}, moved=["a:1"])
+w.real(A).unlink()
+precious = w.fast / "precious.bin"
+precious.write_bytes(A)
+os.symlink(precious, w.real(A))
+out = w.remove("a:1")
+check("a moved file that is itself a link is not followed or removed",
+      precious.read_bytes() == A and w.real(A).is_symlink(), out)
+
+w = World({"a:1": [A]}, moved=["a:1"])
+doc = json.loads(w.manifest("a:1").read_text("utf-8"))
+outside = w.fast / "AtlasModels" / "outside.bin"
+outside.write_bytes(b"x")
+doc["layers"].append({"digest": "sha256:/../../outside.bin", "size": 1})
+w.manifest("a:1").write_text(json.dumps(doc), "utf-8")
+out = w.remove("a:1")
+check("a file name that is not a SHA-256 is ignored", outside.exists()
+      and not w.real(A).exists(), out)
+
+w = World({"a:1": [A], "b:1": [B]})
+out = w.remove("a:1")
+check("a model that was never moved is removed as before",
+      out["state"] == "done" and out["said"] == "Removed a:1." and not w.folder.exists(), out)
 bad = next(iter(BLOBS))
 (SLOW / "blobs" / bad.replace(":", "-")).write_bytes(b"damaged")
 code, out = D.move("qwen3:8b", deps=place(), wait=True)

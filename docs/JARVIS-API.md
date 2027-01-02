@@ -2616,7 +2616,7 @@ neither app says it would.
 | `/api/watch/remove` | POST | object | `brain.rs:228` | **no** | |
 | `/api/watch/seen` | POST | object | `brain.rs:248` | **no** | The consume, vs the GET peek. |
 | `/api/skills/decide` | POST | `{"name": …, "remove": true}` | `brain.rs:258` | **no** | **Removal only.** There is deliberately no install route: installing runs the scanner and the gate inside the module. |
-| `/api/models/install` | POST | `{"ref": …}` | `brain.rs:434` | `JarvisApi.kt:326` | Allowed from the phone since the 2026-09-20 amendment: tier `ask`, same shape as switch. No catalogue - the ref is typed in, never browsed. A dropped connection is retried under the same one card (since 2026-12-21, `jarvis_download_retry.py`: 8 failures in a row with no new bytes, about nine minutes of waiting, then it stops); progress arrives as `model` events `{ref, status, completed, total, pct}`, and a lost connection as `{ref, words, download: {state: "reconnecting" \| "downloading" \| "stopped" \| "failed", try, of}}`. Both apps show `words`; "Continue" after "stopped" is this same route again, so a new card. |
+| `/api/models/install` | POST | `{"ref": …}` | `brain.rs:434` | `JarvisApi.kt:326` | Allowed from the phone since the 2026-09-20 amendment: tier `ask`, same shape as switch. No catalogue - the ref is typed in, never browsed. A dropped connection is retried under the same one card (since 2026-12-21, `jarvis_download_retry.py`: 8 failures in a row with no new bytes, about nine minutes of waiting, then it stops); progress arrives as `model` events `{ref, status, completed, total, pct}`, and a lost connection as `{ref, words, download: {state: "reconnecting" \| "downloading" \| "stopped" \| "failed", try, of}}`. Both apps show `words`; "Continue" after "stopped" is this same route again, so a new card. A download that would leave the models' drive under 25 GB free is refused before the card when its size is known, else at the first size Ollama reports: `download.state` "failed" with the reason in `words` (2027-01-01). |
 | `/api/models/switch` | POST | `{"ref": …}` | `brain.rs:435` | `JarvisApi.kt:310` | Allowed from the phone since the 2026-09-18 amendment: tier `ask`, so success means "a card was raised". |
 | `/api/models/rollback` | POST | `{}` | `brain.rs:436` | `JarvisApi.kt:314` | Tier `auto`; never waits. |
 | `/api/memory/decide` | POST | `{"id": <int>, "accept": bool}` | `brain.rs:283` | `JarvisApi.kt:417` | One id, one decision. **No list form anywhere** — a "keep all" would be an approve-all with another name. Since 2026-11-09 the HUD's Memory tab sends this same decision for ONE plain new fact (no flags, no replacement, not a retire card, not the sleep offer) through the Brain's own `brain_memory_decide`, granted by `hud-memory-keep`; every other card is still decided in the Brain. |
@@ -47436,7 +47436,10 @@ No new route: both apps ask in chat, and the card is the usual one.
 "Where should my models go" reads the drives and suggests; "move <model> to
 the fast drive" / "move <model> back" raise ONE `move_model` card (tier
 "ask"), check free space, copy and check each file by its SHA-256, and leave
-a link where the original was. Atlas keeps its model loaded by default;
+a link where the original was. Removing a moved model (`/api/models/remove`)
+also deletes its real files there and clears the record, never a file another
+model uses or one the record, the manifest and the link do not all agree on
+(2027-01-01). Atlas keeps its model loaded by default;
 `unload_idle` / `unload_for_games` come from the welcome setup, and "unload
 the model after N minutes" sets the wait.
 
