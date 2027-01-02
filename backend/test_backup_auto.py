@@ -957,5 +957,65 @@ def main():
     return 1 if FAILED else 0
 
 
+def t_a_lost_deck_key_keeps_every_older_backup():
+    """The last backup that opened used to age out after five days of backups
+    that carried decks nothing could open (2027-01-01)."""
+    import jarvis_decks as DK
+    conf, folder, code = setup()
+    T.make_memory_db(conf)
+    T._make_deck(conf, b"\x07" * 32)
+    notices, real = [], A._notice
+    A._notice = notices.append
+    try:
+        with T._FakeCredentials() as cm:
+            cm.items[DK.KEY_TARGET] = T._b64(b"\x07" * 32)
+            first = A.run("auto")["name"]
+            good = _age(folder, first, 9)
+            cm.items[DK.KEY_TARGET] = T._b64(b"\x08" * 32)      # replaced by another
+            made = []
+            for day in range(8, 0, -1):
+                (conf / "manner.json").write_text('{"a": %d}' % (day + 10), encoding="utf-8")
+                out = A.run("auto")
+                made.append(_age(folder, out["name"], day))
+            check("every later backup says the decks are left out",
+                  "study.db" in out["message"] and "left out" in out["message"], out["message"])
+            check("the last backup that opens is still there", (folder / good).is_file(),
+                  sorted(p.name for p in folder.iterdir()))
+            check("nothing is removed while the key is missing, by any route",
+                  A.held() and B._delete_older_now(str(folder))["deleted"] == 0)
+            check("...and the delete button says why",
+                  "key that opens your study decks" in B.request_delete_older(
+                      {}, here=True, **SEAMS)[1].get("error", ""))
+            check("the owner is told once, not every day", len(notices) == 1, notices)
+            v = A.view(here=True)
+            check("the Backups page says what happened and what to do, with no 'I meant to "
+                  "remove it' button", "older backup" in v["warning"]
+                  and "study decks" in v["warning"] and v["data_shrunk"] is False, v["warning"])
+            cm.items[DK.KEY_TARGET] = T._b64(b"\x07" * 32)
+            (conf / "manner.json").write_text('{"a": 99}', encoding="utf-8")
+            A.run("auto")
+            check("with the right key back, all is well again", not A.held()
+                  and not A.view(here=True)["warning"], A.view(here=True)["warning"])
+            cm.items.pop(DK.KEY_TARGET)
+            (conf / "manner.json").write_text('{"a": 100}', encoding="utf-8")
+            A.run("auto")
+            (conf / "study.db").unlink()
+            (conf / "manner.json").write_text('{"a": 101}', encoding="utf-8")
+            A.run("auto")
+            check("if he deletes the decks file, he is asked whether he meant to",
+                  A.view(here=True)["data_shrunk"] is True and A.held())
+            A.accept_shrink()
+            check("...and his yes lets old backups age out again", not A.held())
+    finally:
+        A._notice = real
+
+
+def _age(folder, name, days):
+    """The same backup, as if made `days` ago."""
+    old = B._file_name(time.time() - days * 86400)
+    os.rename(folder / name, folder / old)
+    return old
+
+
 if __name__ == "__main__":
     sys.exit(main())

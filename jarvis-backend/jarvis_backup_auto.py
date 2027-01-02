@@ -106,6 +106,7 @@ WATCHED = {"memory.db": ("facts", "entities"), "chat-history.db": ("conversation
            "projects.db": ("projects",), "study.db": ("decks", "cards")}
 WATCH_WORDS = {"memory.db": "what Atlas remembers", "chat-history.db": "your chats",
                "projects.db": "your projects", "study.db": "your study decks",
+               "health.db": "your medical record",
                "notes": "your notes", "stories": "your story recordings"}
 #: "Only if changed" - but a look is due this often.
 CHECK_EVERY_S = 24 * 3600
@@ -498,8 +499,10 @@ def retain(folder, keep_name: Optional[str] = None, *, now: Optional[float] = No
     `incomplete_only` to backups that were missing something."""
     if not readable():
         return 0          # "keep this one" marks cannot be read: delete nothing
-    if held():
-        return 0          # data vanished: the older copies may be the only good ones
+    if shrunk() or (key_lost() and not incomplete_only):
+        # Data vanished: the older copies may be the only good ones. With a lost
+        # key the newest copies are all partial, and only those may still age out.
+        return 0
     now = time.time() if now is None else now
     rows = [r for r in B.list_backups(folder, now=now) if r["complete"]]
     if only is not None:
@@ -585,9 +588,29 @@ def _back(row: dict, got: Optional[dict]) -> bool:
     return all(int(got.get(t) or 0) * 10 >= n * 9 for t, n in had.items())
 
 
-def held() -> bool:
-    """Data vanished and the owner has not dealt with it: delete no old backup."""
+def shrunk() -> bool:
+    """Data vanished and the owner has not said he removed it."""
     return isinstance(load().get("shrunk"), dict)
+
+
+def key_lost() -> list:
+    """The stores nothing on this PC opens any more (2027-01-01)."""
+    got = load().get("key_lost")
+    return [str(n) for n in got] if isinstance(got, list) else []
+
+
+def held() -> bool:
+    """Data vanished, or the key to it did: delete no old backup, because an
+    older one may be the only good one."""
+    return shrunk() or bool(key_lost())
+
+
+def key_lost_words() -> str:
+    names = [WATCH_WORDS.get(n, n) for n in key_lost()]
+    return (f"The key that opens {B._name_list(names)} is missing from this PC or was "
+            "replaced, so new backups leave that out, and Atlas has stopped removing old "
+            "backups. An older backup may hold the right key: restore one made before this "
+            "started.") if names else ""
 
 
 def shrunk_words() -> str:
@@ -606,6 +629,15 @@ def watch(manifest: dict) -> None:
     now = _counts(manifest)
     left_out = {str(e).split(" (", 1)[0] for e in manifest.get("excluded_dbs") or []}
     was = st.get("shrunk") if isinstance(st.get("shrunk"), dict) else {}
+    # A store whose key is gone holds every old copy until a backup has it again,
+    # or its file is gone too (that is "vanished", below).
+    gone = B.key_trouble(manifest)
+    new = [n for n in gone if n not in key_lost()]
+    if gone != key_lost():
+        save({"key_lost": gone})
+    if new:
+        _notice("Atlas can no longer open some of your data, so it has stopped removing old "
+                "backups. Open Settings, Backups on your PC.")
     lost = _vanished(before, now, left_out)
     # Once held, it takes what vanished coming back (or the owner) to let go.
     lost += [n for n in was.get("what") or []
@@ -1155,6 +1187,8 @@ def view(*, here: bool = False) -> dict:
     warning = ""
     if not readable():
         warning = UNREADABLE
+    elif key_lost():
+        warning = key_lost_words()
     elif held():
         warning = (f"Much less is there than before in {shrunk_words()}, so Atlas has stopped "
                    "removing old backups. If you meant to remove it, or restored an older "
@@ -1169,7 +1203,7 @@ def view(*, here: bool = False) -> dict:
     elif failed:
         warning = f"The backup was not copied to {B._name_list(failed)}."
     out = {"one_code": ready(), "auto": auto_on(), "before_update": before_update_on(),
-           "keep_newest": KEEP_NEWEST, "data_shrunk": held(),
+           "keep_newest": KEEP_NEWEST, "data_shrunk": shrunk(),
            "code_check_due": code_check_due(), "code_checked_at": st.get("code_checked_at"),
            "hidden": hide, "checked_at": st.get("checked_at"),
            "last_ok_at": last_ok, "warning": warning,
