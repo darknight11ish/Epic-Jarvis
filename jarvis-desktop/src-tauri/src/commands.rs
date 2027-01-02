@@ -4010,6 +4010,11 @@ async fn answer_approval(
     if let Some(said) = owner_check_refusal(status.as_u16(), &body) {
         return Err(crate::lock::not_approved_words(&said));
     }
+    // Before everything below: a first yes of two is a 2xx, but nothing has
+    // been approved, so no window is told "resolved" and no update starts.
+    if let Some(said) = first_yes_of_two(status.as_u16(), &body) {
+        return Err(said);
+    }
     if !status.is_success() {
         return Err(format!(
             "the server answered HTTP {} to /{endpoint}: {}",
@@ -4314,7 +4319,8 @@ fn refuse_widget_note_when_locked(
     app: &AppHandle,
     window: &tauri::WebviewWindow,
 ) -> Result<(), String> {
-    let from_widget = window.label() == windows::WIDGET_LABEL;
+    // The HUD is a window App lock covers too, like the widget.
+    let from_widget = window.label() == windows::WIDGET_LABEL || window.label() == crate::HUD_LABEL;
     if crate::lock::widget_note_refused(from_widget, crate::lock::current(app).app_lock) {
         return Err(crate::lock::WIDGET_NOTES_IN_BAR.to_string());
     }
@@ -5720,6 +5726,42 @@ pub(crate) fn owner_check_refusal(status: u16, body: &str) -> Option<String> {
         .map(str::trim)
         .filter(|e| !e.is_empty())
         .map(str::to_string)
+}
+
+/// The PC's words when an approval was only the FIRST of the two yeses the
+/// owner asked for (`202`, `owner_check: "second_confirmation"`,
+/// `jarvis_owner_check.SECOND_YES`). The card is still waiting. `None` for
+/// every other answer. The pages match on [`FIRST_YES_WORDS`]' opening.
+pub(crate) fn first_yes_of_two(status: u16, body: &str) -> Option<String> {
+    if status != 202 {
+        return None;
+    }
+    let v = serde_json::from_str::<serde_json::Value>(body).ok()?;
+    if v.get("owner_check")?.as_str()? != "second_confirmation" {
+        return None;
+    }
+    Some(FIRST_YES_WORDS.to_string())
+}
+
+/// `jarvis_owner_check.SECOND_YES`, word for word (the phone says the same).
+pub(crate) const FIRST_YES_WORDS: &str = "That is your first yes. Approve the card once more \
+     to confirm - nothing has been approved yet.";
+
+#[cfg(test)]
+mod first_yes_tests {
+    use super::{first_yes_of_two, FIRST_YES_WORDS};
+
+    #[test]
+    fn only_the_first_of_two_yeses_is_held_back() {
+        let first = r#"{"ok":false,"owner_check":"second_confirmation","first_yes":true}"#;
+        assert_eq!(
+            first_yes_of_two(202, first).as_deref(),
+            Some(FIRST_YES_WORDS)
+        );
+        assert_eq!(first_yes_of_two(200, r#"{"ok":true}"#), None);
+        assert_eq!(first_yes_of_two(202, r#"{"ok":true}"#), None);
+        assert_eq!(first_yes_of_two(200, first), None);
+    }
 }
 
 async fn temporary_chat_supported(app: &AppHandle) -> Result<bool, String> {

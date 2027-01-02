@@ -618,6 +618,9 @@ data class PendingItem(
      * key. Null for every other card - which then looks exactly as before.
      */
     @SerialName("form_picture") val formPicture: String? = null,
+
+    /** The detail was truncated on the PC: approving is refused ([CardDetail.cutOff]). */
+    @SerialName("cut_off") val cutOff: Boolean = false,
     /**
      * The PC's answer to "does approving this card replace what is already
      * there?" (review ruling 8.2, 2026-10-20; `jarvis_gate.pending()` puts

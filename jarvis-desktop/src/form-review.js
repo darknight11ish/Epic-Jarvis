@@ -18,7 +18,8 @@
  *  - if it cannot be loaded the card says so in one plain sentence and the
  *    written details below it are what the owner reads - Approve and Deny
  *    keep every rule they already have (nothing here touches them);
- *  - the widget, toasts and the HUD page never load this file.
+ *  - the widget and toasts never load this file (the HUD's card does,
+ *    through hud-card-extras.js).
  *
  * @module form-review
  */

@@ -11,7 +11,8 @@
  * exactly what a real element would offer, nothing DOM-specific about it.
  */
 import assert from "node:assert/strict";
-import { HeavyGate, isHeavy, needsFullCard, MIN_DELAY_MS } from "../src/heavy-approve.js";
+import { readFileSync } from "node:fs";
+import { ALWAYS_FULL_ACTIONS, HeavyGate, isHeavy, needsFullCard, MIN_DELAY_MS } from "../src/heavy-approve.js";
 
 const fails = [];
 
@@ -159,6 +160,17 @@ async function main() {
 
   await check("needsFullCard: only a card that stays local AND can be undone is decided in the widget", () => {
     assert.equal(needsFullCard({ risk: { reach: "local", reversible: "yes" } }), false);
+  });
+
+  await check("needsFullCard: the always-checked actions and hidden characters need the whole card", () => {
+    const local = { risk: { reach: "local", reversible: "yes" } };
+    for (const action of ALWAYS_FULL_ACTIONS) {
+      assert.equal(needsFullCard({ ...local, action }), true, action);
+    }
+    assert.equal(needsFullCard({ ...local, hiddenBytes: [{ label: "x" }] }), true);
+    const rules = readFileSync(new URL("../src-tauri/src/lock/rules.rs", import.meta.url), "utf8");
+    const block = /const ALWAYS_CHECKED_ACTIONS: &\[&str\] = &\[([\s\S]*?)\];/.exec(rules)[1];
+    assert.deepEqual([...block.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]), [...ALWAYS_FULL_ACTIONS]);
   });
 
   await check("needsFullCard: something that leaves this PC needs the whole card", () => {

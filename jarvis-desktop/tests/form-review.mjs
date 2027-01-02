@@ -241,9 +241,9 @@ await check("neither the id nor the picture is logged or stored", async () => {
   assert.ok(!/console\./.test(main.slice(at, at + 400)));
 });
 
-await check("CONTROL: only the Atlas bar's full card loads it - not the widget, toasts or the HUD page", () => {
-  for (const f of ["src/widget.js", "src/widget.html", "src/widget-board.js", "src/jarvis_hud.html",
-    "src-tauri/src/hud_bootstrap.js", "src/brain.js", "src/floating.js"]) {
+await check("CONTROL: only a full card loads it (the bar, the HUD) - not the widget or toasts", () => {
+  for (const f of ["src/widget.js", "src/widget.html", "src/widget-board.js",
+    "src/brain.js", "src/floating.js"]) {
     assert.ok(!/form[-_]review|approval-picture/.test(read(f)), f);
   }
   const main = read("src/main.js");
@@ -255,8 +255,11 @@ await check("CONTROL: only the Atlas bar's full card loads it - not the widget, 
   assert.match(main.slice(start, start + 40), /function refreshApproval/);
   const closeAt = main.indexOf("formReview.clear(");
   assert.match(main.slice(main.lastIndexOf("\nfunction ", closeAt), closeAt), /function closeApproval/);
-  // Only the quickbar window holds the command.
-  for (const f of ["widget", "brain", "settings", "hud", "floating"]) {
+  // The HUD's card shows it too (2027-01-01: the same on every card view).
+  assert.match(read("src/hud-card-extras.js"), /mountFormReview\(/);
+  assert.ok(read("src-tauri/capabilities/hud.json").includes('"form-review"'));
+  // No other window holds the command.
+  for (const f of ["widget", "brain", "settings", "floating"]) {
     let cap = "";
     try { cap = read(`src-tauri/capabilities/${f}.json`); } catch { continue; }
     assert.ok(!cap.includes("form-review"), f);

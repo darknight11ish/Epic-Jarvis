@@ -518,6 +518,73 @@ def _live_unchecked() -> bool:
         return True
 
 
+#: A card that needs two yeses (the owner, 2027-01-02: "a yes then confirm").
+SAID_TWO_YESES = ('This one needs two yeses. Say "yes", then "confirm" when I ask, '
+                  'or say "no".')
+SAID_NOW_CONFIRM = ('That is your first yes. Say "confirm" to approve it, or tap '
+                    'Approve.')
+SAID_CUT_OFF = ("Part of this request is missing from the card, so it cannot be "
+                "approved. Say no, or tap Deny.")
+SAID_HIDDEN = "Careful: the card's text holds hidden characters."
+
+
+def tap_only(item: dict) -> str:
+    """Why a spoken yes may not approve this card at all, in words, or "". A
+    card this cannot check is a tap card: asking more, never less."""
+    try:
+        import jarvis_owner_check as oc
+        if oc.card_was_cut(item):
+            return SAID_CUT_OFF
+        oc.needs_two_yeses(item)
+    except Exception:                       # noqa: BLE001 - fail closed
+        return "I could not check this card, so tap it to approve. You can say no."
+    return ""
+
+
+def two_yeses(item: dict) -> bool:
+    """Asked only after `tap_only` said "": does this card need two yeses?"""
+    import jarvis_owner_check as oc
+    return oc.needs_two_yeses(item)
+
+
+def _first_of_two(card_id: str, heard: str, clip: str) -> bool:
+    """True while a two-yes card still lacks its second yes. The first yes is
+    the one `/api/approve` counts too, so a tap can finish it. A spoken second
+    yes must be the word "confirm", from a different recording."""
+    import jarvis_owner_check as oc
+    with _READY_LOCK:
+        first = (_READOUTS.get(card_id) or {}).get("first_yes")
+    if first and (clip == first or _norm(heard) != "confirm"):
+        return True
+    if oc._second_yes(card_id):
+        return False
+    with _READY_LOCK:
+        if card_id in _READOUTS:
+            _READOUTS[card_id]["first_yes"] = clip
+    return True
+
+
+def warnings_said(item: dict) -> str:
+    """What the card on screen warns about, said aloud before the question:
+    that it replaces something, hidden characters, and what it costs."""
+    said = []
+    if item.get("replaces"):
+        words = str(item.get("replaces_note") or item.get("replaces_heading")
+                    or "This replaces what is on your PC.")
+        said.append(_spoken(words, 160) + ".")
+    if item.get("hidden_bytes"):
+        said.append(SAID_HIDDEN)
+    cost = item.get("cost")
+    if isinstance(cost, dict):
+        try:
+            said.append("It costs about %.3f dollars. This month: %.2f of %.2f dollars."
+                        % (float(cost["estimate_usd"]), float(cost["monthly_usd"]),
+                           float(cost["cap_usd"])))
+        except (KeyError, TypeError, ValueError):
+            said.append("It can spend money, and the cost could not be worked out.")
+    return " ".join(said)
+
+
 def read_out(item: dict, *, now: Optional[float] = None,
              gate: Optional[Callable] = None) -> dict:
     """The `handsfree_card` payload for one waiting row, and the record that
@@ -531,6 +598,7 @@ def read_out(item: dict, *, now: Optional[float] = None,
     details = who_and_what(item, g)
     if not details and str((item.get("risk") or {}).get("reach") or "") == "outbound":
         details = SAID_CHECK_CARD
+    details = f"{warnings_said(item)} {details}".strip()
     if item.get("raised"):
         details = (SAID_RUSHED + " " + details).strip()
     say = f"{notice.get('title', '')}. {details} {notice.get('body', '')}".strip()
@@ -539,6 +607,7 @@ def read_out(item: dict, *, now: Optional[float] = None,
         ask = jarvis_card_words.HANDSFREE_ASK
     except Exception:
         ask = SAID_ASK
+    ask = tap_only(item) or (SAID_TWO_YESES if two_yeses(item) else ask)
     say = " ".join(f"{say} {ask}".split())
     with _READY_LOCK:
         _READOUTS[cid] = {"at": at, "say": say, "action": action,
@@ -889,6 +958,15 @@ def answer(card_id, data_b64, sample_rate=SAMPLE_RATE, *, gate=None,
         word = "deny"
         _audit("handsfree.assumed_deny", {"card": card_id, "heard": heard, "clip": clip})
     approved = word == "confirm"
+    tap = tap_only(row) if approved else ""
+    if tap:
+        _audit("handsfree.needs_tap", {"card": card_id, "clip": clip})
+        return 403, {"ok": False, "heard": heard, "decision": "refused",
+                     "card_state": "pending", "say": tap, "error": tap}
+    if approved and two_yeses(row) and _first_of_two(card_id, heard, clip):
+        _audit("handsfree.first_yes", {"card": card_id, "clip": clip})
+        return 200, {"ok": False, "heard": heard, "decision": "again",
+                     "card_state": "pending", "say": SAID_NOW_CONFIRM}
     if approved:
         try:
             ok = approve_one(card_id, action, decide=decide, stamp=stamp)

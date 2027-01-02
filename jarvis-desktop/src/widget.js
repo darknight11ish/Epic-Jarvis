@@ -1763,7 +1763,8 @@ async function decide(approved, optionId = null) {
     // which is the whole thing the latch exists to prevent.
     if (!handled) state.decided = null;
     flash(handled ? "That card is not waiting any more — it was answered, or the request that asked has finished."
-      : /^Nothing was approved\./.test(message) ? message : `${message} — nothing was decided.`,
+      : /^(Nothing was approved\.|That is your first yes)/.test(message) ? message
+      : `${message} — nothing was decided.`,
           handled ? null : "bad");
   } finally {
     state.deciding = false;

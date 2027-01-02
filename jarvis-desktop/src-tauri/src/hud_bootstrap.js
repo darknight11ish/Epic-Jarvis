@@ -3800,6 +3800,26 @@
   } catch (e) {
     /* An older shell without event.listen: the header button still edits. */
   }
+  /* The card parts the Atlas bar already has (hud-card-extras.js). Loaded by
+   * the shell, not the page: they need the app's commands, and the page a
+   * browser is served stays as it was. */
+  function loadCardExtras() {
+    var css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "hud-card-extras.css";
+    document.head.appendChild(css);
+    var js = document.createElement("script");
+    js.type = "module";
+    js.src = "hud-card-extras.js";
+    document.head.appendChild(js);
+  }
+  if (window.__TAURI__) {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", loadCardExtras);
+    } else {
+      loadCardExtras();
+    }
+  }
 })();
 /* The Liquid Glass theme (liquid.js). Added here, not in the page: the page is
    also served to a browser, and the PC's server does not hand out these two
