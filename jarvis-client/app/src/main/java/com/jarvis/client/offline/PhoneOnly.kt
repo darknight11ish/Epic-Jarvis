@@ -73,14 +73,14 @@ object PhoneOnlyWords {
 
     const val STOPPED = "Stopped."
     const val NO_FILES = "With no PC I can't read attached files. I can do timers, reminders, lists and notes, and chat."
-    const val MODEL_OFF = "A model is on this phone but switched off. Turn it on in Local AI."
+    const val MODEL_SWITCHED_OFF = "A model is on this phone but switched off. Turn it on in Local AI."
     const val MODEL_FAILED = "The phone's model couldn't answer that. Try again, or try a smaller model in Local AI."
 
     /** Why there is no answer: a missing model is only one of the reasons. */
     fun noAnswer(hasFile: Boolean, modelHere: Boolean, modelOn: Boolean): String = when {
         hasFile -> NO_FILES
         !modelHere -> NO_MODEL
-        !modelOn -> MODEL_OFF
+        !modelOn -> MODEL_SWITCHED_OFF
         else -> MODEL_FAILED
     }
 

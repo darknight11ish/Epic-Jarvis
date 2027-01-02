@@ -113,7 +113,7 @@ class PhoneOnlyTest {
     fun `a missing model is only one reason for no answer`() {
         assertEquals(PhoneOnlyWords.NO_FILES, PhoneOnlyWords.noAnswer(hasFile = true, modelHere = true, modelOn = true))
         assertEquals(PhoneOnlyWords.NO_MODEL, PhoneOnlyWords.noAnswer(hasFile = false, modelHere = false, modelOn = false))
-        assertEquals(PhoneOnlyWords.MODEL_OFF, PhoneOnlyWords.noAnswer(hasFile = false, modelHere = true, modelOn = false))
+        assertEquals(PhoneOnlyWords.MODEL_SWITCHED_OFF, PhoneOnlyWords.noAnswer(hasFile = false, modelHere = true, modelOn = false))
         assertEquals(PhoneOnlyWords.MODEL_FAILED, PhoneOnlyWords.noAnswer(hasFile = false, modelHere = true, modelOn = true))
     }
 
