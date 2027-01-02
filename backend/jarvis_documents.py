@@ -1008,11 +1008,38 @@ def zip_problem(zf: zipfile.ZipFile, limit: int) -> str:
     return zip_path_problem(zf) or zip_bomb_problem(zf, limit)
 
 
+#: Why an address on another computer is not opened.
+NETWORK_PATH = ("that is an address on another computer, and Atlas does not open one: "
+                "just looking can hand your Windows sign-in to whoever owns it")
+
+
+def network_path_problem(path) -> str:
+    """NETWORK_PATH when `path` points at another computer (a \\\\server\\share,
+    the same with forward slashes, a \\\\?\\ or \\\\.\\ device form, or a file:
+    address with a host), else "". Reads only the text: it is asked BEFORE any
+    call that touches the file system, because merely resolving such a path
+    makes Windows connect out."""
+    text = str(path or "").strip().strip("\"'").strip()
+    if not text:
+        return ""
+    if text.lower().startswith("file:"):
+        rest = text[5:].replace("\\", "/")
+        if rest.startswith("//") and not rest.startswith("///"):
+            return NETWORK_PATH
+        text = rest.lstrip("/")
+    forms = [text, os.path.expanduser(text), os.path.expandvars(text)]
+    if any(f.replace("/", "\\").startswith("\\\\") for f in forms):
+        return NETWORK_PATH
+    return ""
+
+
 def allowed_path(path, roots: Optional[list] = None) -> Optional[tuple]:
     """(real path, the listed folder it is in) when `path` may be read, else
     None: inside a listed folder once links are followed, no hidden folder on
     the way, not a reserved Windows name, not a protected place."""
     if not isinstance(path, str) or not path.strip() or "\x00" in path:
+        return None
+    if network_path_problem(path):
         return None
     roots = folders() if roots is None else roots
     real = _real(path.strip())

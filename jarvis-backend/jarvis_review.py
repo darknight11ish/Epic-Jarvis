@@ -389,6 +389,60 @@ class ChangeSet:
         return not self.rows and not self.dirty
 
 
+def _network_path(path) -> str:
+    """Refuses an address on another computer before anything touches it."""
+    try:
+        import jarvis_documents as D
+    except ImportError:
+        text = str(path or "").strip().strip("\"'").replace("/", "\\")
+        return ("Atlas does not open an address on another computer."
+                if text.startswith("\\\\") else "")
+    why = D.network_path_problem(path)
+    return f"Atlas did not look there: {why}." if why else ""
+
+
+#: git settings a folder can carry that make git run a program just by looking
+#: at it. The others (`core.fsmonitor`, hooks, external diff programs) are
+#: switched off on every call below; a filter cannot be, so such a folder is
+#: refused.
+_RUNS_ON_LOOK = re.compile(r"^filter\..*\.(?:clean|smudge|process)$", re.I)
+
+
+def _config_that_runs(root: str, run: Callable) -> str:
+    """A sentence when the folder's own git settings would run a program, or
+    cannot be read. Reading settings runs nothing."""
+    got = _git(root, ["config", "--includes", "--show-scope", "--name-only", "--list"], run)
+    if not got.ok:
+        return ("Atlas could not read that folder's git settings, so it did not look at "
+                "it further.")
+    for line in str(got.out or "").splitlines():
+        scope, _, name = line.partition("\t")
+        if scope.strip() in ("local", "worktree") and _RUNS_ON_LOOK.match(name.strip()):
+            return ("Atlas did not look at that folder: its own git settings would run a "
+                    f"program when it is read ({name.strip()}). Projects you copied from "
+                    "someone else can carry that.")
+    return ""
+
+
+def _own_source(root: str) -> bool:
+    """True only for the folder Atlas's own code is in. Its checking scripts
+    are the only ones ever run."""
+    try:
+        import jarvis_update
+        own = jarvis_update.repo_folder()
+        if own is None:
+            return False
+        return (os.path.normcase(os.path.realpath(str(own)))
+                == os.path.normcase(os.path.realpath(str(root))))
+    except Exception:                        # noqa: BLE001 - cannot tell: do not run
+        return False
+
+
+#: The reason printed for a check that was not run in someone else's project.
+NOT_OUR_SCRIPTS = ("not run: a check is a program inside the project, and Atlas only runs "
+                   "programs from its own source folder, never another project's")
+
+
 def _refused_path(path: str) -> str:
     """One sentence if `path` is a folder this will not look at, else "".
 
@@ -398,6 +452,9 @@ def _refused_path(path: str) -> str:
     sandbox. The module reads names and counts, and the folder it is given is
     the owner's own machine either way.
     """
+    why = _network_path(path)
+    if why:
+        return why
     try:
         resolved = Path(str(path)).expanduser().resolve()
     except (OSError, RuntimeError, ValueError):
@@ -437,7 +494,14 @@ def _git(cs_root: str, argv, run: Callable, timeout: float = GIT_TIMEOUT) -> Ran
     `git status` may rewrite the index to record refreshed stat information,
     which is a write. It is a global git option, so it goes before the verb.
     """
-    return run(["git", "--no-optional-locks", *argv], cs_root, timeout)
+    argv = list(argv)
+    # Looking at a folder must not run anything from it.
+    if argv and argv[0] == "diff":
+        argv[1:1] = ["--no-ext-diff", "--no-textconv", "--ignore-submodules=all"]
+    elif argv and argv[0] == "status":
+        argv[1:1] = ["--ignore-submodules=all"]
+    return run(["git", "--no-optional-locks", "-c", "core.fsmonitor=false",
+                "-c", f"core.hooksPath={os.devnull}", *argv], cs_root, timeout)
 
 
 def _ref_exists(root: str, ref: str, run: Callable) -> bool:
@@ -777,6 +841,9 @@ def _resolve_root(args: dict, run: Callable) -> tuple:
     if not root:
         return "", (f"That folder is not inside a git repository, so there is no "
                     f"branch to review: {Path(where).resolve()}")
+    why = _config_that_runs(root, run)
+    if why:
+        return "", why
     return root, ""
 
 
@@ -1803,6 +1870,10 @@ def record_check(args: Optional[dict] = None, *,
         return {"ok": False, "error": why}
     obligations = _obligations(cs, cs.root, run)
     to_run, impossible, not_needed = _select_checkers(cs, cs.root)
+    if not _own_source(cs.root):
+        impossible += [{"id": c["id"], "why": c["why"], "reason": NOT_OUR_SCRIPTS}
+                       for c in to_run]
+        to_run = []
     records = _run_checkers(to_run, cs, run)
     for entry in impossible:
         records.append({"id": entry["id"], "command": "", "why": entry["why"],

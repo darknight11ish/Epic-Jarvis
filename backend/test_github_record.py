@@ -65,6 +65,10 @@ from _where import REPO  # noqa: E402
 
 import jarvis_review as R  # noqa: E402
 
+# The fixtures here stand in for Atlas's own source folder, which is the only
+# folder whose checking scripts run (test_batch1_review_and_paths.py).
+R._own_source = lambda root: True
+
 PASSED, FAILED, SKIPPED = [], [], []
 
 

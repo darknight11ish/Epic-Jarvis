@@ -508,8 +508,40 @@ def _file_read_more(first: int, last: int, total, known: bool,
             f"every line, so ask for the next range with start_line={nxt}.")
 
 
+#: The argument names that hold a file or folder across the tools. Not
+#: "target": for protect_from_jarvis a network share is a fine thing to block.
+_PATH_ARGS = ("path", "paths", "file", "files", "folder", "where", "worktree", "project",
+              "source", "video", "attachments")
+
+
+def _network_path_in(args) -> str:
+    """Why a call is refused for naming another computer, or "". Reads text only."""
+    if not isinstance(args, dict):
+        return ""
+    try:
+        import jarvis_documents as D
+        problem = D.network_path_problem
+    except Exception:                                        # noqa: BLE001
+        def problem(value):
+            text = str(value or "").strip().replace("/", "\\")
+            return ("that is an address on another computer"
+                    if text.startswith("\\\\") else "")
+    for key, value in args.items():
+        if key not in _PATH_ARGS:
+            continue
+        for item in value if isinstance(value, list) else [value]:
+            if isinstance(item, dict):
+                item = item.get("path") or item.get("file") or ""
+            why = problem(item) if isinstance(item, str) else ""
+            if why:
+                return f"Not done: {why}. Nothing was opened and nobody was asked."
+    return ""
+
+
 def _run_file_read(args: dict) -> dict:
     path = str(args.get("path", ""))
+    if _network_path_in(args):
+        return {"ok": False, "error": _network_path_in(args)}
     if _is_reserved_windows_name(path):
         return {"ok": False, "error": f"{path!r} names a reserved device, not a file"}
     # Checked and opened as ONE resolved path: checking the resolved path but
@@ -30251,6 +30283,15 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                       "content": _tool_content({"ok": False, "error": problem})})
         return
     tool = every[name]
+    # Before anything is planned, resolved or asked: an address on another
+    # computer in any argument that names a file or folder.
+    why = _network_path_in(args)
+    if why:
+        steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
+        say_step("tool_refused", name)
+        convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                      "content": _tool_content({"ok": False, "error": why})})
+        return
     if _voice_unchecked(watch):
         # Before anything is planned or anyone asked (UNCHECKED_TOOLS).
         why = _unchecked_refusal(name, args)
