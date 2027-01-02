@@ -110,6 +110,8 @@ import uuid
 from pathlib import Path
 from typing import Callable, Optional
 
+import jarvis_safe_file as SF
+
 try:
     import jarvis_framework as fw
 except Exception:  # pragma: no cover - shipped beside it on the PC
@@ -680,7 +682,7 @@ def set_policy(action: str, field: str, value, *, path: Optional[Path] = None) -
     return {"ok": True, "from": old, "to": value}
 
 
-_FILE_LOCK = threading.Lock()
+_FILE_LOCK = SF.TOML_LOCK     # shared by every module that edits this file
 
 
 # ---------------------------------------------------------------------------

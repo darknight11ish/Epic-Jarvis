@@ -63,6 +63,8 @@ import threading
 from pathlib import Path
 from typing import Optional
 
+import jarvis_safe_file as SF
+
 try:  # Python 3.11+
     import tomllib as _toml
 except ModuleNotFoundError:                      # pragma: no cover
@@ -103,7 +105,7 @@ _SECTION_LINE = re.compile(r"^\s*\[(?P<name>[^\]]+)\]\s*(?:#.*)?$")
 #: The file-level lock, the same discipline `jarvis_limits.set_limit` uses: a
 #: second write waits rather than reading a file that is halfway through the
 #: first one's replace.
-_LOCK = threading.RLock()
+_LOCK = SF.TOML_LOCK           # shared by every module that edits this file
 
 #: A test-only stand-in for the gate, like `jarvis_limits.configure`.
 _STATE: dict = {"gate": None, "tier_of": None, "path": None}

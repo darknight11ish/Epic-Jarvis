@@ -94,14 +94,14 @@ from __future__ import annotations
 
 import ipaddress
 import json
-import os
 import re
-import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+import jarvis_safe_file as SF
 
 #: Where VoiceStudio's backend listens when `tools/voicestudio_sidecar.ps1`
 #: starts it. 11439 is the next free number in Atlas's own local block
@@ -979,7 +979,7 @@ def stop(timeout: float = 10.0, base: str = None) -> dict:
 # --------------------------------------------------------------------------
 
 #: Held around the read-modify-write, so two changes cannot interleave.
-_CFG_LOCK = threading.Lock()
+_CFG_LOCK = SF.TOML_LOCK     # shared by every module that edits this file
 
 #: A section header in the settings file, and the one boolean line inside it.
 _SECTION_HEAD = re.compile(r"^[ \t]*\[[ \t]*" + SWITCH_SECTION + r"[ \t]*\][ \t]*(?:#.*)?$")
@@ -1112,16 +1112,9 @@ def set_enabled(on: bool) -> tuple:
             new = rewrite_enabled(text, on)
         except VoiceStudioError as exc:
             return False, exc.words
-        tmp = path.with_name(path.name + ".tmp")
         try:
-            with open(tmp, "w", encoding="utf-8", newline="") as handle:
-                handle.write(new)
-            os.replace(tmp, path)
+            SF.write_bytes(path, new.encode("utf-8"))
         except OSError as exc:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
             return False, (f"Your settings file could not be written "
                            f"({type(exc).__name__}), so nothing was changed.")
     fw = _framework_module()
