@@ -89,6 +89,32 @@ def t_respects_standby_and_rest_hours():
           got["state"] == "skipped" and not o.posts and "rest hours" in got["why"], got)
 
 
+def t_never_the_three_card_lane():
+    o = FakeOllama([[]])
+    real = P.is_pooled_lane
+    P.is_pooled_lane = lambda url: True
+    try:
+        got = run(o)
+    finally:
+        P.is_pooled_lane = real
+    check("the three-card lane, whose size each request names, is not loaded",
+          got["state"] == "skipped" and not o.posts, got)
+
+
+def t_a_preset_applied_during_the_wait_wins():
+    import jarvis_power_switch as PS
+    names = iter(["old-model", "new-model"])
+    real = PS.chat_model
+    PS.chat_model = lambda: next(names, "new-model")
+    o = FakeOllama([None, []])
+    try:
+        got = run(o, model=None)
+    finally:
+        PS.chat_model = real
+    check("the chat model changing while we waited loads nothing",
+          got["state"] == "skipped" and not o.posts, got)
+
+
 def t_never_a_cloud_model_or_a_far_server():
     o = FakeOllama([[]])
     check("an Ollama cloud model is not asked",

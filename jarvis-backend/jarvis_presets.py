@@ -2692,13 +2692,15 @@ def warm_chat_model(*, model=None, ollama=None, why_not=None, sleep=time.sleep,
 
     try:
         import jarvis_power_switch as ps
+        chosen = model
         if model is None:
             model = ps.chat_model()
+        lane = _chat_lane_url()
         if not model:
             return done("skipped", "Atlas could not tell which model chat uses")
         if ps._is_cloud_model(model):
             return done("skipped", "the chat model is a cloud model, not on this PC")
-        o = ollama if ollama is not None else ps.EverydayOllama(_chat_lane_url())
+        o = ollama if ollama is not None else ps.EverydayOllama(lane)
         if getattr(o, "url", None) is None:
             return done("skipped", "the model server is not on this PC")
         loaded = None
@@ -2712,6 +2714,13 @@ def warm_chat_model(*, model=None, ollama=None, why_not=None, sleep=time.sleep,
             return done("skipped", "Ollama, the program that runs the model, did not answer")
         if loaded:
             return done("skipped", "a model is already loaded")
+        url = getattr(o, "url", None)
+        if is_pooled_lane(url):
+            # Each request names this lane's size; a load that names none would
+            # come up at Ollama's small default and reload on the first question.
+            return done("skipped", "the three-card model loads with the first question")
+        if (chosen is None and ps.chat_model() != model) or _chat_lane_url() != lane:
+            return done("skipped", "the model was changed while Atlas waited")
         why = (why_not or _why_not_warm)()
         if why:
             return done("skipped", why)

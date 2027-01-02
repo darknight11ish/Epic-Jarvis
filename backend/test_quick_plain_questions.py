@@ -37,6 +37,16 @@ GOES_TO_THE_MODEL = (
     "what is an alert dog",
     "why does my fridge beep",
     "what's a good sound system",
+    # Found by the second reviewer, 2027-01-02.
+    "how fast is light",
+    "how fast is sound",
+    "how fast is wifi",
+    "how fast is it",
+    "pros and cons of email",
+    "pros and cons of writing",
+    "when was python released",
+    "can you tell me how sound travels",
+    "do you know why dogs alert",
 )
 
 STAYS_INSTANT = (
@@ -49,6 +59,27 @@ STAYS_INSTANT = (
     ("does the reminder make a sound", "reminder_sound"),
     ("what sound does a reminder make?", "reminder_sound"),
     ("do you ring when a timer ends", "reminder_sound"),
+    ("do you ring when a timer ends", "reminder_sound"),
+    ("will it still ring", "reminder_sound"),
+    ("will it even make a sound", "reminder_sound"),
+    ("is it going to ring", "reminder_sound"),
+    ("if i set one will it ring", "reminder_sound"),
+    ("is it silent or will it ring", "reminder_sound"),
+    ("will it make a loud noise", "reminder_sound"),
+    ("how loud does it ring", "reminder_sound"),
+    ("will it play a sound", "reminder_sound"),
+    ("does it also beep", "reminder_sound"),
+    ("does it have a sound", "reminder_sound"),
+    ("what sound does it make", "reminder_sound"),
+    ("will there be a sound", "reminder_sound"),
+    ("will I hear it ring", "reminder_sound"),
+    ("will this ring", "reminder_sound"),
+    ("will the pc beep", "reminder_sound"),
+    ("will my phone ring", "reminder_sound"),
+    ("will you alert me", "reminder_sound"),
+    ("will the wake up call ring", "reminder_sound"),
+    ("what sound will wake me", "reminder_sound"),
+    ("change the notification sound", "reminder_sound"),
 )
 
 
