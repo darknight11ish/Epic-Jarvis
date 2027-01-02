@@ -1,6 +1,6 @@
 ---
 title: Less annoying to use
-status: idea
+status: planned
 area: apps
 aliases: annoyance, interruptions, friction, convenience
 updated: 2027-01-02
@@ -14,7 +14,9 @@ Review everything Atlas asks of you on the PC and the phone. Fewer interruptions
 
 ## Where it stands
 
-Reviewed 2027-01-02. Waiting for your pick. No code changed.
+Reviewed 2027-01-02. You picked all six fixes the same day. None is built yet.
+
+Order: 1) memory pile, with "Discard all"; 2) do just what is asked; 3) honest messages; 4) simpler screens, fitted around the main screen redesign; 5) easier setup; 6) one warning before a card lapses. Approvals, locks and pairing checks stay.
 
 How each was found: **tried** = seen that day on the real PC app or OnePlus, looking only (nothing approved or sent). **Field test** = another session's test of 1-2 January. **Code** = read, not run. **Guess** = inferred.
 

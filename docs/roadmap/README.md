@@ -19,6 +19,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 
 ## Planned
 
+- [Less annoying to use](annoyance-review.md)
 - [A new look for Atlas](ui-overhaul.md)
 - [A page showing what can leave this PC](what-can-go-out.md)
 - [Atlas explains its recent changes, with a PC / phone filter](explains-own-changes.md)
@@ -70,7 +71,6 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 - [Tap around on the phone from one plan card](phone-tap-plan.md)
 - [The Android app as a full replacement](android-full-replacement.md)
 - [Workout coach upgrades](workout-coach-upgrades.md)
-- [Less annoying to use](annoyance-review.md)
 
 ## Done
 
