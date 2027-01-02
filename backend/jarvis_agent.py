@@ -13051,6 +13051,38 @@ def _turn_budget_refusal(call: dict, convo: list, steps: list, say_step) -> None
 IDENTICAL_CALL_NOTE = ("You just called {tool} with these exact arguments. Use the result above "
                        "or try different arguments.")
 IDENTICAL_CALL_ERROR = "Not run again: this is exactly the call just above."
+#: The rest of a step after the owner pressed Deny in it (the 2027-01-01 tool
+#: audit): a no to one thing must not be followed by the next card anyway.
+AFTER_DENY_ERROR = ("Not run: the owner said no to a step just before this one, so the "
+                    "rest of that step was stopped. Ask them what they want instead.")
+
+
+#: Pressing the same key or scrolling twice is a real thing to ask for.
+REPEATABLE_TOOLS = frozenset({"control_computer", "control_phone", "browser_control"})
+
+
+def _only_reads(name: str) -> bool:
+    try:
+        import jarvis_claims
+        return name in jarvis_claims.READ_ONLY_TOOLS
+    except Exception:                                   # noqa: BLE001
+        return False
+
+
+def _after_deny_refusal(call: dict, convo: list, steps: list, say_step,
+                        known: set) -> None:
+    """One tool call not run because a card earlier in the same step was denied.
+    Shaped like every other refusal."""
+    name = str(((call.get("function") or {}) or {}).get("name") or "unknown")
+    convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                  "content": json.dumps({"ok": False, "error": AFTER_DENY_ERROR})})
+    try:
+        if name in known:       # a made-up name is never written into the record
+            steps.append({"tool": name, "ran": False, "ok": False,
+                          "outcome": "refused - an earlier step was denied"})
+        say_step("tool_refused", name)
+    except Exception:
+        pass
 
 
 def canonical_call_args(value) -> str:
@@ -26850,9 +26882,17 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                                   "it can read, search and answer, but it does "
                                   "not run actions."})
                 continue
+            # Calls already made in THIS step: the same one twice (two identical
+            # timers, no card) runs once. And a Deny stops the rest of it.
+            round_seen: set = set()
+            denied_now = False
             for call in calls:
                 if out.gone:
                     raise ClientGone()
+                if denied_now:
+                    _after_deny_refusal(call, convo, steps, say_step,
+                                        set(TOOLS) | set(names) | set(offer["extra"]))
+                    continue
                 # A combined tool's call is its member's call from here on
                 # (expand_combined_call), so the repeat check and the
                 # after-outside-text rule below judge the member, by name.
@@ -26863,7 +26903,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 call_key = (str(call_fn.get("name") or ""),
                             canonical_call_args(call_fn.get("arguments")))
                 round_last_key = call_key
-                if previous_round_key is not None and call_key == previous_round_key:
+                if ((previous_round_key is not None and call_key == previous_round_key)
+                        or call_key in round_seen):
                     # The exact same (tool, arguments) as the last call of the
                     # previous round: never run it again. The model gets the
                     # result it already has plus a short system line, and this
@@ -26892,9 +26933,17 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                     # (except to start a plug-in program - see _open_plugins).
                     _more_tools_call(call, convo, offer, reoffer, conv_id, checker, watch, out)
                     continue
+                before = len(steps)
                 _one_call(call, names + [n for n in offer["extra"] if n not in names],
                           convo, steps, checker, announce, out, say_step,
                           watch=watch, tell_owner=tell_owner, tools=offer["extra"])
+                if not _only_reads(call_key[0]):
+                    # Something may have changed, so reading again is fair.
+                    round_seen = {k for k in round_seen if not _only_reads(k[0])}
+                if call_key[0] not in REPEATABLE_TOOLS:
+                    round_seen.add(call_key)
+                denied_now = any(isinstance(x, dict) and x.get("outcome") == "denied"
+                                 for x in steps[before:])
             # What the next round's breaker compares its first calls against:
             # the last call THIS round asked for (whether it ran or was itself
             # the repeat of the round before).
@@ -27005,6 +27054,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 # "I ran the command" was taken out while something else did
                 # work. After a Deny the card's own line below says it; an
                 # approved card after it would leave nothing said.
+                try:
+                    import jarvis_claims as _JC_sched
+                    if any(getattr(g, "dropped_schedule", False)
+                           for g in replaced_claims):
+                        claimed_undone = True
+                        tell_owner(_JC_sched.SCHEDULE_NOT_CHANGED_LINE)
+                except Exception:                          # noqa: BLE001
+                    pass
                 try:
                     import jarvis_claims as _JC_run
                     if any(g.dropped for g in replaced_claims) \
@@ -27636,6 +27693,7 @@ class _ClaimGate:
         self.card_sink = card_sink         # the turn's {"dropped": n} counter
         self.buf = ""
         self.dropped = 0
+        self.dropped_schedule = False   # a timer/list claim nothing made
         self.narrated = 0        # "I will call a tool." sentences taken out
         self.said_any = False
 
@@ -27677,6 +27735,11 @@ class _ClaimGate:
         except Exception:
             kept, dropped = chunk, 0
         self.dropped += dropped
+        try:
+            if dropped and jarvis_claims.schedule_claim_unbacked(chunk, self.steps):
+                self.dropped_schedule = True
+        except Exception:                                  # noqa: BLE001
+            pass
         try:
             kept = _retract_search_claim(kept, self.steps)
         except Exception:                                  # noqa: BLE001
