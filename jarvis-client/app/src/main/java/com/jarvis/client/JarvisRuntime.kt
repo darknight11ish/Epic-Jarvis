@@ -3445,17 +3445,24 @@ object JarvisRuntime {
             // gave back (chat history, docs/JARVIS-API.md section 18).
             // `onStatus`: a card this spoken question waits on is said aloud,
             // and then how it ended (voice/CardVoice.kt).
-            chatSession.send(
-                text, onDelta, onRoute = onRoute,
-                provenance = if (unverified) {
-                    com.jarvis.client.net.Provenance.VOICE_UNVERIFIED
-                } else {
-                    com.jarvis.client.net.Provenance.VOICE
-                },
-                onStatus = onStatus,
-                // Said in Atlas Live: `live: true` on the message.
-                live = live,
-            )?.takeIf { it.isNotBlank() }
+            // "Start a private chat", said with the talk button: this phone's own
+            // switch, as when typed. Not in Atlas Live, which has no Incognito.
+            if (!live && !unverified && com.jarvis.client.net.TemporaryChat.asksToStart(text)) {
+                if (chat.temporary.value) com.jarvis.client.net.TemporaryChat.ALREADY
+                else setTemporaryChat(true)
+            } else {
+                chatSession.send(
+                    text, onDelta, onRoute = onRoute,
+                    provenance = if (unverified) {
+                        com.jarvis.client.net.Provenance.VOICE_UNVERIFIED
+                    } else {
+                        com.jarvis.client.net.Provenance.VOICE
+                    },
+                    onStatus = onStatus,
+                    // Said in Atlas Live: `live: true` on the message.
+                    live = live,
+                )?.takeIf { it.isNotBlank() }
+            }
         }
 
         settings = clientSettings

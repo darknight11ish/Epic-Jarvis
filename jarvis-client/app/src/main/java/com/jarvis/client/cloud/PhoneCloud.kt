@@ -515,7 +515,7 @@ object CloudWords {
             "doesn't answer, the next one the card names is asked. You make " +
             "each free account and key yourself; Atlas never makes one."
     const val SWITCH = "Offer the free cloud when my PC is off"
-    const val SWITCH_ON = "On. A card asks before anything is sent."
+    const val SWITCH_ON = "On. A card asks first: for one question, or for two hours."
     const val SWITCH_OFF = "Off. Nothing is sent to any cloud service."
     const val KEYS_TITLE = "Your free keys, tried in this order"
     const val KEY_HINT = "Paste a key"

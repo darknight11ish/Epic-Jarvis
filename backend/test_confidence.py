@@ -262,6 +262,13 @@ C.after_answer("what is the capital of Peru?", "Lima", conversation_id="chat-eee
 C.handle("you should have been unsure about that", "chat-dddd4444")
 check("a lesson is about this chat's answer", C.unsure_below("health") == before_kind + C.STEP)
 
+C.set_show("auto")
+both = [{"tool": "web_search", "ran": True, "ok": True}, {"tool": "shell_exec", "ran": True, "ok": True}]
+C.after_answer("fix the python bug", "All tests passed.", both, conversation_id="chat-ffff6666")
+said = C.how_sure("chat-ffff6666")
+check("a search plus passing tests is worded by the tests, which were checked",
+      "the tests passed" in said and "did not check" not in said, said)
+
 import subprocess  # noqa: E402
 
 tool = HERE.parent / "tools" / "gen_phone_risk.py"

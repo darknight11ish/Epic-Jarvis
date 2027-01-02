@@ -78,15 +78,17 @@ object TemporaryChat {
      * same words the desktop bar (private-chat.js) and the PC (jarvis_quick.py
      * _INCOGNITO_ASK) read. */
     private val ASKS_TO_START = Regex(
-        """(?:(?:hey )?atlas[, ]+)?(?:(?:can|could|will) you |please )?""" +
-            """(?:start|open|begin|enable|turn on|switch on|switch to|go|use)\s+""" +
-            """(?:(?:a|an|the)\s+)?(?:new\s+)?(?:incognito(?:\s+(?:chat|mode|conversation))?""" +
-            """|(?:private|temporary)\s+(?:chat|mode|conversation))(?:\s+please)?[.!? ]*""",
+        """(?:(?:hey )?atlas[, ]+)?""" +
+            """(?:(?:can|could|will) you(?: please)? |please |i want to |i'd like to |let's |lets )?""" +
+            """(?:start|open|begin|launch|enable|turn on|switch on|switch to|go|use)\s+""" +
+            """(?:(?:a|an|the)\s+)?(?:new\s+)?(?:incognito(?:\s+(?:chat|mode|conversation|session))?""" +
+            """|(?:private|temporary)\s+(?:chat|mode|conversation|session))""" +
+            """(?:,?\s+(?:please|now))?[.!? ]*""",
         RegexOption.IGNORE_CASE,
     )
 
     /** "Start a private chat": this phone switches Incognito on itself. */
-    fun asksToStart(text: String): Boolean = ASKS_TO_START.matches(text.trim())
+    fun asksToStart(text: String): Boolean = ASKS_TO_START.matches(text.replace('\u2019', '\'').trim())
 
     /** The `/api/chat` body's flag: present, and true, only for a temporary chat. */
     const val FIELD = "temporary"

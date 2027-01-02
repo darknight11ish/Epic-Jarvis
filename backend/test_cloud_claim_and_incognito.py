@@ -49,7 +49,10 @@ for words in ("what does incognito mode do", "open notepad"):
 
 # "Start a private chat" was read as a program to open (batch 2, 2027-01-02).
 for words in ("start a private chat", "Start a new private chat.", "open a temporary chat",
-              "go incognito", "switch to private mode please", "hey Atlas, start a private chat"):
+              "go incognito", "switch to private mode please", "hey Atlas, start a private chat",
+              "can you please start a private chat", "start a private chat, please",
+              "I want to start a private chat", "start a private chat now", "launch a private chat",
+              "launch incognito", "start a private session", "let's start a private chat"):
     got = Q.match(words)
     check(f"{words!r} is answered about Incognito", got is not None and got.name == "incognito_how",
           got and got.name)

@@ -21,7 +21,9 @@ const check = async (name, fn) => {
 await check("the sentences that mean it", () => {
   for (const words of ["start a private chat", "Start a new private chat.", "open an incognito chat",
     "turn on incognito", "go incognito", "switch to incognito mode please", "can you start a temporary chat?",
-    "hey Atlas, start a private chat"]) {
+    "hey Atlas, start a private chat", "can you please start a private chat", "start a private chat, please",
+    "I want to start a private chat", "start a private chat now", "launch a private chat",
+    "launch incognito", "start a private session", "let's start a private chat"]) {
     assert.equal(PC.asksToStartPrivate(words), true, words);
   }
 });

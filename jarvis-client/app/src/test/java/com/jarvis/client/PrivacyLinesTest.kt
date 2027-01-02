@@ -28,7 +28,7 @@ class PrivacyLinesTest {
         assertFalse(CloudWords.HELP.contains("just the question you typed"))
         assertTrue(CloudWords.HELP.contains("pasted"))
         assertTrue(CloudWords.HELP.contains("two hours"))
-        assertFalse(CloudWords.SWITCH_ON.contains("Each question"))
+        assertTrue(CloudWords.SWITCH_ON.contains("two hours"))
     }
 
     @Test

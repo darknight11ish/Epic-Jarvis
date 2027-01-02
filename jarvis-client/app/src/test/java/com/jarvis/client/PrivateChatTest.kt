@@ -66,7 +66,10 @@ class PrivateChatTest {
     fun startAPrivateChatIsAWholeSentence() {
         for (words in listOf("start a private chat", "Start a new private chat.", "open an incognito chat",
             "turn on incognito", "go incognito", "switch to incognito mode please",
-            "can you start a temporary chat?", "hey Atlas, start a private chat")) {
+            "can you start a temporary chat?", "hey Atlas, start a private chat",
+            "can you please start a private chat", "start a private chat, please",
+            "I want to start a private chat", "start a private chat now", "launch a private chat",
+            "launch incognito", "start a private session", "let's start a private chat")) {
             assertTrue(words, TemporaryChat.asksToStart(words))
         }
         for (words in listOf("open the private folder", "start a chat about private schools",

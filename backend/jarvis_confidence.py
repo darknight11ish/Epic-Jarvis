@@ -505,7 +505,8 @@ def band(value: int, unsure_below: int = BASE_UNSURE_BELOW) -> str:
 
 def reason_of(signals) -> str:
     neg = sorted((s for s in signals if s[0] < 0), key=lambda s: s[0])
-    pos = sorted((s for s in signals if s[0] > 0), key=lambda s: -s[0])
+    # a real check words it before a search, which is not one
+    pos = sorted((s for s in signals if s[0] > 0), key=lambda s: (s[1] not in _CHECKS, -s[0]))
     zero = [s for s in signals if s[0] == 0]
     pick = neg[0] if neg else (pos[0] if pos else (zero[0] if zero else None))
     return pick[2] if pick else "nothing I could check either way"
