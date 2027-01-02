@@ -553,6 +553,53 @@ def verify_key_opens_db(db_path, key_bytes) -> bool:
         return False
 
 
+def read_store(db_path, ask):
+    """`ask(conn)` over a store opened read-only, as `verify_key_opens_db` opens
+    one; raises what the last attempt raised. For the other sealed stores (the
+    review decks, the medical record), 2027-01-01."""
+    path = Path(db_path)
+    try:
+        conn = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            return ask(conn)
+        finally:
+            conn.close()
+    except sqlite3.OperationalError:
+        # A live write-ahead file cannot always be read that way.
+        conn = sqlite3.connect(str(path), timeout=5.0)
+        try:
+            conn.execute("PRAGMA query_only = 1")
+            return ask(conn)
+        finally:
+            conn.close()
+
+
+def store_rows(conn) -> dict:
+    """{table: True when it holds a row}, for every table in the file."""
+    names = [r[0] for r in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
+    return {n: conn.execute('SELECT 1 FROM "%s" LIMIT 1' % n.replace('"', '""')).fetchone()
+            is not None for n in names}
+
+
+def store_key(target: str, needs_key: bool, what: str) -> bytes:
+    """The key of another sealed store, MADE only when `needs_key` is False:
+    nothing sealed is in the store yet. The chat history's own rule
+    (`get_or_create_key`), for the stores that share this helper: a fresh key
+    over sealed data opens nothing and hides that the right one is gone.
+    `what` is plain words for what the store holds."""
+    existing = CredentialKey(target).get_existing()
+    if existing is not None:
+        return existing
+    if needs_key:
+        raise KeyUnavailable(
+            f"the key for {what} is not on this PC any more, and {what} already kept "
+            "here cannot be opened without it, so no new key was made. "
+            "An older backup may hold the right key: restore one in Settings, Backups, "
+            "on the PC")
+    return CredentialKey(target)()
+
+
 def _history_key_provider(db_path) -> Callable[[], bytes]:
     """The production key provider for one chat history: never mints over data.
 

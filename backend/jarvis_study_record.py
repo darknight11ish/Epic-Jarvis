@@ -58,7 +58,7 @@ def db_path() -> Path:
 def _default_provider() -> bytes:
     """The review decks' key, from the same Credential Manager entry."""
     import jarvis_decks
-    return jarvis_decks._default_provider()
+    return jarvis_decks._default_provider(db_path())
 
 
 def _seal(aead, text: str, aad: str) -> bytes:
@@ -110,8 +110,9 @@ class Record:
             try:
                 key = self._provider()
             except Exception as exc:
+                why = str(exc) if type(exc).__name__ == "KeyUnavailable" else type(exc).__name__
                 raise RecordError("record_unavailable",
-                                  f"The study record's key could not be had ({type(exc).__name__}). "
+                                  f"The study record's key could not be had ({why}). "
                                   "Nothing was kept.")
             if not isinstance(key, (bytes, bytearray)) or len(key) != 32:
                 raise RecordError("record_unavailable",

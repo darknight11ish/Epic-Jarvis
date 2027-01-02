@@ -505,11 +505,53 @@ def db_path() -> Path:
     return Path(env) if env else _config_dir() / "study.db"
 
 
-def _default_provider() -> bytes:
+def _default_provider(path=None) -> bytes:
     """The key from Credential Manager, through the same helper chat history
-    uses, filed under this module's own name."""
-    from jarvis_chat_log import CredentialKey
-    return CredentialKey(KEY_TARGET)()
+    uses, filed under this module's own name. Made only while the study file
+    holds nothing sealed: a new key over old decks opens nothing."""
+    import jarvis_chat_log
+    return jarvis_chat_log.store_key(KEY_TARGET, needs_key(path or db_path()),
+                                     "your study decks")
+
+
+#: The rows that prove a key: the decks' own, and the quiz record's
+#: (jarvis_study_record.py), which shares the file and the key.
+_CHECK_ROWS = (("check", _CHECK), ("record_check", b"study-record-ok"))
+
+
+def _check_rows(conn) -> list:
+    if "meta" not in {r[0] for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}:
+        return []
+    return [(k, row[0], want) for k, want in _CHECK_ROWS
+            for row in [conn.execute("SELECT v FROM meta WHERE k=?", (k,)).fetchone()] if row]
+
+
+def needs_key(path) -> bool:
+    """True when the study file holds anything sealed, or cannot be read."""
+    if not Path(path).is_file():
+        return False
+    import jarvis_chat_log as CL
+
+    def ask(conn):
+        rows = CL.store_rows(conn)
+        rows.pop("meta", None)          # plain choices live there too
+        return any(rows.values()) or bool(_check_rows(conn))
+    try:
+        return CL.read_store(path, ask)
+    except Exception:                               # noqa: BLE001
+        return True
+
+
+def verify_key_opens_db(path, key) -> bool:
+    """True only when `key` opens what the study file holds. Never raises."""
+    import jarvis_chat_log as CL
+    try:
+        # The decks' own row decides; the quiz record's only when there are none.
+        k, blob, want = CL.read_store(path, _check_rows)[0]
+        return _open(AESGCM(bytes(key)), blob, k).encode() == want
+    except Exception:                               # noqa: BLE001
+        return False
 
 
 def _day(t: float) -> str:
@@ -579,7 +621,7 @@ class Decks:
                  clock: Callable[[], float] = time.time, scheduler=None, fuzz: bool = True,
                  crypto: bool = True):
         self.path = Path(path) if path else db_path()
-        self._provider = key_provider or _default_provider
+        self._provider = key_provider or (lambda: _default_provider(self.path))
         self._clock = clock
         self._scheduler = scheduler
         self.fuzz = fuzz
@@ -651,7 +693,9 @@ class Decks:
                             "deck_unavailable",
                             "The key in Credential Manager does not open the study decks kept "
                             "on this PC (it was replaced or deleted), so nothing new is kept. "
-                            f"To start again with no decks, stop Atlas and delete {self.path}")
+                            "An older backup may hold the right key: restore one in Settings, "
+                            "Backups, on the PC. Only if you have no such backup: to start again "
+                            f"with no decks, stop Atlas and delete {self.path}")
             self._aead = aead
             return aead
 
