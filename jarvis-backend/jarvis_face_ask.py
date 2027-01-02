@@ -342,6 +342,9 @@ _COLOR = tuple(re.compile(p) for p in (
     r"(?:be|turn|glow|go|shine|look|make\s+" + _YOU + r"(?:\s+(?:turn|glow|be|look))?)\s+" + _COLOR_X + _WHEN,
     # "glow purple", "make your orb purple"
     r"(?:glow|shine)\s+" + _COLOR_X,
+    # "make the owl purple", "turn yourself green"
+    r"(?:make|turn|paint|colou?r)\s+" + _YOU + r"\s+(?:(?:turn|glow|be|look)\s+)?" + _COLOR_X,
+    r"(?:make|turn|paint|colou?r)\s+" + _YOU + r"\s+(?:(?:turn|glow|be|look)\s+)?" + _COLOR_X + _WHEN,
     r"(?:make|turn|change)\s+(?:the\s+|your\s+)?(?:orb|glow|light)\s+" + _COLOR_X,
 ))
 _COLOR_STEP = re.compile(
@@ -382,6 +385,7 @@ _ASKS = tuple((a, re.compile(p)) for a, p in (
     ("helpers", r"how\s+many\s+(?:little\s+)?helpers(?:\s+(?:are\s+there|do\s+you\s+have|are\s+(?:showing|on)|can\s+you\s+have))?|do\s+you\s+have\s+(?:any\s+)?helpers"),
     ("orb", r"are\s+you\s+holding\s+(?:an|your|the)\s+orb|do\s+you\s+have\s+(?:an|your)\s+orb"),
     ("holidays", r"(?:what|which)\s+holidays\s+do\s+you\s+(?:celebrate|dress\s+up\s+for|know|have)|do\s+you\s+(?:celebrate|dress\s+up\s+for)\s+(?:the\s+)?holidays"),
+    ("item", r"what(?:'s|\s+is|\s+are)\s+(?:you|" + _NAMED + r")\s+wearing(?:\s+(?:right\s+now|now|today|at\s+the\s+moment))?"),
     ("wear", r"what\s+(?:can|could)\s+(?:you|" + _NAMED + r")\s+(?:wear|put\s+on|dress\s+up\s+in)|what\s+(?:outfits|clothes|hats|costumes|things\s+to\s+wear)\s+(?:do\s+you\s+have|can\s+you\s+wear|are\s+there)|what(?:'s|\s+is)\s+in\s+your\s+(?:wardrobe|closet)"),
     ("places", r"where\s+(?:can|could)\s+(?:you|" + _NAMED + r")\s+go|what\s+(?:places|backgrounds|scenes)\s+(?:do\s+you\s+have|can\s+you\s+(?:go(?:\s+to)?|visit|use)|are\s+there)|(?:what|which)\s+(?:place|background|scene)\s+(?:is\s+(?:this|that|it)|are\s+you\s+(?:in|at))|where\s+are\s+you\s+(?:sitting|standing|floating|hovering)"),
     ("face", r"(?:who|what|which\s+(?:animal|character|one))\s+are\s+you\s+(?:right\s+now|now|today|at\s+the\s+moment|being)|which\s+(?:animal|character)\s+are\s+you|(?:which|what)\s+(?:face|animal|character)\s+is\s+(?:this|that|it)"),
@@ -398,8 +402,10 @@ _ASKS = tuple((a, re.compile(p)) for a, p in (
     ("summary", r"what\s+(?:are|is)\s+(?:all\s+)?(?:your|the)\s+(?:face|look|appearance|animal)(?:\s+studio)?\s+(?:settings|options|setup)(?:\s+(?:set\s+to|right\s+now|now))?|(?:show|tell|read|give)\s+(?:me\s+)?(?:all\s+)?(?:your|the)\s+(?:face|look|appearance|animal)(?:\s+studio)?\s+(?:settings|options|setup)|how\s+(?:is|are)\s+(?:your|the)\s+face(?:\s+settings)?\s+set(?:\s+up)?|how\s+are\s+you\s+set\s+up\s+to\s+look"),
     ("can", r"what\s+(?:else\s+)?can\s+i\s+(?:change|adjust|customi[sz]e|do)\s+(?:about|on|with|in|for)\s+(?!(?<=do\swith\s)you$)(?:(?:the\s+)?face\s+studio|your\s+(?:face|look|looks|appearance)|(?:how\s+you\s+look)|the\s+face|(?:the\s+)?animal|you(?:r\s+face)?)|what(?:'s|\s+is)\s+in\s+the\s+face\s+studio|how\s+(?:can|do)\s+i\s+(?:change|customi[sz]e)\s+(?:your\s+(?:face|look|looks|appearance)|how\s+you\s+look)|what\s+(?:face|look)\s+(?:settings|options)\s+(?:do\s+you\s+have|are\s+there|can\s+i\s+change)"),
 ))
-_ASK_CAN = re.compile(r"what\s+(?:else\s+)?can\s+i\s+(?:change|adjust|customi[sz]e|do)\s+(?:about|on|with|for)\s+(?:the\s+|my\s+)?(?P<x>" + "|".join((*_ANIMALS[1:], *_PEOPLE)) + r")")
+_ASK_CAN = re.compile(r"what\s+(?:else\s+)?(?:can\s+i\s+(?:change|adjust|customi[sz]e|do)|(?:can|could)\s+be\s+(?:changed|adjusted|customi[sz]ed|done))"
+                      r"\s+(?:about|on|with|for|in)\s+(?:the\s+|my\s+|your\s+)?(?P<x>" + "|".join((*_ANIMALS[1:], *_PEOPLE)) + r")")
 _ASK_COLOR = re.compile(r"what\s+colou?r\s+(?:are\s+you|do\s+you\s+(?:turn|go|glow)|is\s+(?:your\s+orb|" + _NAMED + r"))" + _WHEN + r"|what(?:'s|\s+is)\s+your\s+" + _STATE.replace("?P<st>", "?P<st2>") + r"\s+colou?r")
+_ASK_FACE_COLOR = re.compile(r"what\s+colou?rs?\s+(?:is|are|does)\s+(?:the\s+|your\s+)?(?P<x>" + "|".join((*_ANIMALS[1:], *_PEOPLE)) + r")(?:\s+(?:wear|use|have))?(?:\s+(?:right\s+now|now))?")
 _ASK_STATE_IS = re.compile(r"what\s+does\s+(?P<x>[a-z ]{2,20}?)\s+mean(?:\s+on\s+" + _YOU + r")")
 
 
@@ -484,10 +490,40 @@ def hear(sentence: str, said: str = "") -> Optional[tuple]:
     try:
         if _about_another(s):
             return None
-        return (_music(s, str(said or "")) or _music(clean(sentence, asking=True), "") or _change(s) or _question(s)
-                or _question(clean(sentence, asking=True)) or _plain(s, str(said or "")))
+        return _named_for(s, _music(s, str(said or "")) or _music(clean(sentence, asking=True), "") or _change(s) or _question(s)
+                          or _question(clean(sentence, asking=True)) or _plain(s, str(said or "")))
     except ImportError:
         return None
+
+
+def _mentioned(s: str) -> str:
+    """The id of the animal or character `s` names, or "". "My cat" and the
+    like may be a real one, so it does not count."""
+    for m in re.finditer(r"\b(?:(?P<my>my)\s+)?(?P<x>" + "|".join((*_ANIMALS[1:], *_PEOPLE)) + r")\b", s):
+        if not (m["my"] and m["x"] in _REAL):
+            return _named_face(m["x"])
+    return ""
+
+
+#: What is asked about one face rather than the one on show.
+_ABOUT_A_FACE = ("item", "movement", "colors", "wear", "can", "places", "move_least", "move_most")
+
+
+def _named_for(s: str, got: Optional[tuple]) -> Optional[tuple]:
+    """`got`, said about the face the sentence named: each face keeps its own
+    clothes, colors and movement, so the name is not dropped."""
+    fid = _mentioned(s) if got else ""
+    if not fid:
+        return got
+    name, f = got
+    other = fid != _extras().shown_face()
+    if name == "face_color" and other:
+        return name, {**f, "face": fid}
+    if name == "face_extra" and other and set(f["body"]) <= set(_extras().PER_FACE):
+        return name, {"body": {**f["body"], "for": fid}}
+    if name == "face_tell" and f.get("topic") in _ABOUT_A_FACE and not f.get("face"):
+        return name, {**f, "face": fid}
+    return got
 
 
 def _where(words: str) -> str:
@@ -528,9 +564,9 @@ def _music(s: str, said: str) -> Optional[tuple]:
 
 def _change(s: str) -> Optional[tuple]:
     FE = _extras()
-    if _LESS.fullmatch(s) or _MORE.fullmatch(s):
+    if _LESS.fullmatch(s) or _MORE.fullmatch(s):  # (a named face keeps its own movement)
         less = bool(_LESS.fullmatch(s))
-        now = FE.options()["movement"]
+        now = FE.options(_mentioned(s) or None)["movement"]
         if now == ("gentle" if less else "full"):
             return "face_tell", {"topic": "move_least" if less else "move_most"}
         return "face_extra", {"body": {"movement": "gentle" if less else "full"}}
@@ -730,6 +766,8 @@ def _colors(s: str) -> Optional[tuple]:
         if st in ("approval", "error"):
             return "face_tell", {"topic": "color_kept"}
         return "face_color", {"state": st or "calm", "step": -1 if m["d"] in ("darker", "dimmer", "deeper") else 1}
+    if re.search(r"\bmy\s+(?:" + "|".join(_REAL) + r")\b", s):
+        return None                                  # their own pet, not the face
     for p in _COLOR:
         m = p.fullmatch(s)
         if not m:
@@ -806,6 +844,9 @@ def _question(s: str) -> Optional[tuple]:
     if m:
         st = _state(m["st"] or m["st2"] or "")
         return ("face_tell", {"topic": "colors", "state": st}) if st else None
+    m = _ASK_FACE_COLOR.fullmatch(s)
+    if m:
+        return "face_tell", {"topic": "colors", "face": _named_face(m["x"])}
     for about, p in _ASKS:
         if p.fullmatch(s):
             who = re.search(r"\b(" + "|".join((*_ANIMALS[1:], *_PEOPLE)) + r")\b", s)
@@ -814,9 +855,10 @@ def _question(s: str) -> Optional[tuple]:
         m = p.fullmatch(s)
         if not m:
             continue
-        key = find(m["x"])
+        x = re.sub(r"^(?:" + "|".join((*_ANIMALS[1:], *_PEOPLE)) + r")(?:'s)?\s+", "", m["x"])
+        key = find(x)
         # "What's the background?", "is my birthday on?": said of the face or not at all.
-        if key and (_bare(m["x"]) not in _VAGUE or re.search(r"\b(?:your|yourself|face|animal|character|" + "|".join((*_ANIMALS[1:], *_PEOPLE)) + r")\b", s)
+        if key and (_bare(x) not in _VAGUE or re.search(r"\b(?:your|yourself|face|animal|character|" + "|".join((*_ANIMALS[1:], *_PEOPLE)) + r")\b", s)
                     or (i == 1 and re.search(r"\bare\s+you\b", s))):
             return "face_tell", {"topic": key}
     return None
@@ -944,11 +986,20 @@ def binding_words(b: dict) -> str:
     return color_words(c)
 
 
-def _colors_words(state: str = "") -> str:
+def _colors_words(state: str = "", face: str = "") -> str:
+    FE = _extras()
     saved = bindings()
+    other = face if face and face != FE.shown_face() else ""
+    if other and saved is not None:
+        saved = {**{k: v for k, v in saved.items() if k in FE.GUARDED}, **FE.colors_of(other, saved)}
     if saved is None:
         return "I can't read the saved colors on this PC right now. They are in the Faces window."
     show = {k: binding_words(saved.get(k) or default_of(k)) for k in (*dict(CALM), "standby", "approval", "error")}
+    if other and state not in ("approval", "error"):
+        name = FE.ANIMALS.get(other) or FE.CHARACTERS.get(other)
+        if state:
+            return f"When {_STATE_SAID[state]}, the {name} is {show.get(state) or binding_words(default_of(state))}."
+        return f"The {name} is " + _list([f"{show[k]} when {w}" for k, w in CALM]) + "."
     if state:
         return (f"When I'm {_STATE_SAID[state]}, I'm {show.get(state) or binding_words(default_of(state))}." if state not in ("approval", "error") else
                 f"When {'I need your yes' if state == 'approval' else 'something went wrong'}, I'm {show[state]}.")
@@ -972,6 +1023,7 @@ def _can_words(face: str = "") -> str:
         parts.insert(1, "skin tone")
     own = FE.OWN.get(fid)
     return (("On the " + name if face else "Right now") + ", you can change " + _list(parts) + ". Colors, size, speed, sharpness and frame rate too."
+            + " Each face keeps its own clothes, colors and movement."
             + (f" The {name} also has its own {own[1]}." if own else "") + " Ask \"what can you wear?\" or \"what are your face settings?\" for more.")
 
 
@@ -1029,6 +1081,13 @@ def tell(f: dict) -> str:
     FE, AN = _extras(), _animal()
     about, face = str(f.get("topic") or ""), str(f.get("face") or "")
     v = FE.options()
+    # A face not on show is spoken of by name, never as "I".
+    if about.startswith("move_") and face and face != FE.shown_face():
+        name = FE.ANIMALS.get(face) or FE.CHARACTERS.get(face)
+        if about == "move_least":
+            return f"The {name} already moves as gently as it can."
+        return (f"The {name} already moves fully, but it is being kept still. Say \"you can move again\"."
+                if AN.values().get("still") else f"The {name} already moves as much as it can.")
     if about == "move_least":
         return "I'm already on Gentle, my smallest movement. If that is still too much, say \"keep still\" and I'll only breathe and blink."
     if about == "move_most":
@@ -1064,7 +1123,15 @@ def tell(f: dict) -> str:
     if about == "face":
         return _registry().face_words()
     if about == "colors":
-        return _colors_words(str(f.get("state") or ""))
+        return _colors_words(str(f.get("state") or ""), face)
+    if about in ("item", "movement") and face and face != FE.shown_face():
+        name, value = FE.ANIMALS.get(face) or FE.CHARACTERS.get(face), FE.options(face)[about]
+        if about == "movement":
+            return f"The {name}'s movement is {FE._label(FE._BY_ID['movement'], value)}."
+        if value in ("none", "atlas"):
+            return (f"The {name} has nothing picked to wear" + (", so it dresses for the day and weather." if FE.follows(FE.options(face), "item") else ".")
+                    if value == "none" else f"I choose what the {name} wears.")
+        return f"The {name} is set to wear " + ("its own special thing." if value == "own" else f"the {_low(FE._label(FE._BY_ID['item'], value))}.")
     if about in ("sharpness", "frame_rate", "speed", "size", "saver", "rest"):
         return _device_words(about)
     if about == "which_size":
@@ -1218,9 +1285,14 @@ def save_bindings(new: dict) -> tuple:
 def color(f: dict) -> dict:
     """One change to the colors: {"ok", "said", "before", "after"}; before and
     after are the whole set, for the undo receipt."""
-    before = bindings()
-    if before is None:
+    FE = _extras()
+    current = bindings()
+    if current is None:
         return {"ok": False, "said": "I can't read the saved colors on this PC right now, so nothing was changed."}
+    # A named face that is not on show keeps its own; the rest is the document.
+    face = str(f.get("face") or "")
+    other = face if face and face != FE.shown_face() else ""
+    before = FE.colors_of(other, current) if other else current
     after = dict(before)
     st = f.get("reset") or f.get("state") or "calm"
     if "reset" in f:
@@ -1246,11 +1318,19 @@ def color(f: dict) -> dict:
                                                      " it is, resting, listening, thinking and talking. Needing your yes and errors keep their own colors.")
             if f.get("family") in ("rose", "amber"):
                 said += " It is close to the color for " + ("an error" if f["family"] == "rose" else "needing your yes") + ", but that one pulses."
-    code, out = save_bindings(after)
-    if code >= 400:
-        out = out if isinstance(out, dict) else {}
-        return {"ok": False, "said": str(out.get("error") or "That color could not be saved, so nothing was changed.")}
-    return {"ok": True, "said": said, "before": before, "after": after}
+    if other:
+        name = FE.ANIMALS.get(other) or FE.CHARACTERS.get(other)
+        try:
+            FE.keep_colors(other, after, current)
+        except Exception:                          # noqa: BLE001 - said, not raised
+            return {"ok": False, "said": "That color could not be saved, so nothing was changed."}
+        said = f"Saved for the {name}. Say \"be the {name}\" to see it."
+    else:
+        code, out = save_bindings(after)
+        if code >= 400:
+            out = out if isinstance(out, dict) else {}
+            return {"ok": False, "said": str(out.get("error") or "That color could not be saved, so nothing was changed.")}
+    return {"ok": True, "said": said, "before": before, "after": after, "face": other or FE.shown_face()}
 
 
 # --------------------------------------------------------------------------
@@ -1258,6 +1338,21 @@ def color(f: dict) -> dict:
 # --------------------------------------------------------------------------
 
 def named(setting: str, value: str) -> Optional[tuple]:
+    """`_named` for the face the setting's name mentions ("owl movement"), so
+    it is changed or read for that one."""
+    s = clean(setting)
+    fid = _mentioned(s)
+    if fid:
+        s = re.sub(r"^(?:(?:the|your)\s+)?(?:" + "|".join((*_ANIMALS[1:], *_PEOPLE)) + r")(?:'s)?\s+", "", s)
+    got = _named(s, value)
+    if fid and got and got[0] == "face_extra" and set(got[1]["body"]) <= set(_extras().PER_FACE) and fid != _extras().shown_face():
+        return got[0], {"body": {**got[1]["body"], "for": fid}}
+    if fid and got and got[0] == "face_color" and fid != _extras().shown_face():
+        return got[0], {**got[1], "face": fid}
+    return got
+
+
+def _named(setting: str, value: str) -> Optional[tuple]:
     """(intent, fields) for a face option and a value the model named; None
     when it names nothing here; ("face_tell", ...) when the value is not one of
     its choices. Exact names, as a person would say them."""

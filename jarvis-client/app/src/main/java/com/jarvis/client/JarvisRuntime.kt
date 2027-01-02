@@ -8775,6 +8775,9 @@ object JarvisRuntime {
         // question and the one the owner was being lied to about.
         noteAppearanceRoute(result)
         _appearanceSent.value = result is ApiResult.Ok
+        // Each face keeps its own colors, and the PC knows them: after a
+        // change of face, read back the ones this face has.
+        if (result is ApiResult.Ok && doc.has("face")) refreshAppearance()
     }
 
     /**

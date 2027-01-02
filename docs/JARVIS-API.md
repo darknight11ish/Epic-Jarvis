@@ -47889,6 +47889,20 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
   `{"answer": true|false}` to "Change the look?", or `{"reset":
   "plain"|"default"}`. The reply is `{ok, said | error, view, changed}`. No
   card: these only change how the face looks, and it can be undone.
+- **Each face keeps its own clothes, colors and movement** (2027-01-02).
+  `item`, `movement` and the state colors belong to one face; a face that has
+  never had its own starts from what was in use before. Everything else
+  (place, moving about, the switches) is shared. `GET` gives the values of the
+  face on show. `POST /api/face-extras` may carry `"for": "<face id>"` with
+  `item` or `movement` to change a face that is not on show. `appearance.json`
+  and `/api/appearance` keep their shape: `bindings` is always the worn face's,
+  and a save that changes `face` swaps them (colors that only repeat the old
+  face's are not copied onto the new one). So a client reads the document back
+  after changing the face. The approval and error colors are one pair for every
+  face. Stored in `face_extras.json` (`faces`, `colors`), which backups already
+  include. Typed and in Atlas Live a named face is the one meant: "what is the
+  penguin wearing", "make the owl purple", "put a beanie on the cat", "what can
+  be changed about the dragon". "My cat" is a real one.
 - **`extras`**, also carried as `animal.extras` in `GET /api/appearance`, is
   `{v, now, clock?, coming, away_until, trick}`. `trick` is `{n, at, move?}`: `move` is
   one asked for by name, counted from 0; without it, the next in turn. `now` is what the face shows at this

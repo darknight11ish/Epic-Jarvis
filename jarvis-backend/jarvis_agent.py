@@ -29609,7 +29609,7 @@ def _face_state(FA):
     """Everything _face_change may change, to tell a change from a refusal."""
     import jarvis_settings_registry as R
     return (FA._extras().options(), {s.id: FA._animal().values().get(s.id) for s in FA._animal().SWITCHES},
-            FA.bindings(), R._face_now(), FA._extras()._NOW["trick"])
+            FA.bindings(), R._face_now(), FA._extras()._NOW["trick"], FA._extras()._doc())
 
 
 def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,

@@ -9,6 +9,7 @@ Ideas and work in progress, one file each. In Atlas, ask "what's in progress?" o
 - [Close apps on your phone](close-phone-apps.md)
 - [Default animations and motion styles](motion-and-animations.md)
 - [Default apps, and directions with several stops](default-apps.md)
+- [Each face keeps its own look](per-face-looks.md)
 - [Floating icon, side panel and pictures-in-picture](floating-icon.md)
 - [One backup section, one recovery code](backups-one-code.md)
 - [Risk and confidence marks](risk-and-confidence.md)

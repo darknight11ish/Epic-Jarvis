@@ -9937,7 +9937,7 @@ def set_face_extra(body: dict) -> Outcome:
     return _say(code, out)
 
 
-def set_face_colors(bindings) -> Outcome:
+def set_face_colors(bindings, face: str = "") -> Outcome:
     """The whole set of the face's state colors, at once and with no card, as
     the Faces window saves them (jarvis_face_ask.save_bindings, through the
     server's own checks and flash limit) - what "undo" puts back."""
@@ -9945,6 +9945,13 @@ def set_face_colors(bindings) -> Outcome:
         import jarvis_face_ask as FA
     except Exception:
         return _missing("the face's colors")
+    try:
+        import jarvis_face_extras as FE
+        if face and face != FE.shown_face():       # kept for a face that is not on show
+            FE.keep_colors(face, dict(bindings or {}), FA.bindings() or {})
+            return Outcome(True, "That face's colors are back to how they were.")
+    except Exception:                               # noqa: BLE001 - said, not raised
+        return Outcome(False, "The colors could not be saved. Nothing was changed.")
     code, out = FA.save_bindings(dict(bindings or {}))
     if code >= 400:
         return Outcome(False, str((out or {}).get("error") or "The colors could not be saved. Nothing was changed."))

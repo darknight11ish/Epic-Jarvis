@@ -72,6 +72,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -828,6 +829,9 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     try:
         import jarvis_face_extras
         jarvis_face_extras.start_watch()
+        # Each face keeps its own colors: swapped in when the face changes.
+        if not any(jarvis_face_extras.wrap_appearance(sys.modules.get(m)) for m in (handler_cls.__module__, "__main__", "jarvis_hud")):
+            print("  animal     faces share one set of colors: this server's appearance save was not found")
     except Exception:
         pass
     v = values()

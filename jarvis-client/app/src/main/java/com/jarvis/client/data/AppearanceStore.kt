@@ -363,8 +363,45 @@ class AppearanceStore(context: Context) {
     }
 
     private fun putFace(id: String) {
+        if (id != _faceId.value) swapColors(_faceId.value, id)
         prefs.edit { putString(KEY_FACE, id) }
         _faceId.value = id
+    }
+
+    /**
+     * Each face keeps its own colors. With the PC reachable its copy wins
+     * (the next read replaces these); this is for a phone on its own, or one
+     * that cannot reach the PC right now. The rule is in [FaceColors].
+     */
+    private fun swapColors(from: String, to: String) {
+        val stored = runCatching { JSONObject(prefs.getString(KEY_FACE_COLORS, null) ?: "{}") }
+            .getOrDefault(JSONObject())
+        fun colors(text: String) = parseBindings(JSONObject(text))
+        val faces = stored.optJSONObject("faces") ?: JSONObject()
+        val kept = faces.keys().asSequence().mapNotNull { id ->
+            runCatching {
+                val f = faces.getJSONObject(id)
+                id to FaceColors.Colors(colors(f.getString("b")), f.optBoolean("u"))
+            }.getOrNull()
+        }.toMap()
+        val base = stored.optString("base").takeIf { it.isNotEmpty() }
+            ?.let { runCatching { colors(it) }.getOrNull() }
+        val (store, now) = FaceColors.swap(
+            FaceColors.Store(base, kept), from, to,
+            FaceColors.Colors(_bindings.value, unsent(SHARED_BINDINGS)),
+        )
+        val out = JSONObject()
+        store.faces.forEach { (id, c) ->
+            out.put(id, JSONObject().put("b", encode(c.bindings)).put("u", c.unsent))
+        }
+        prefs.edit {
+            putString(
+                KEY_FACE_COLORS,
+                JSONObject().put("base", encode(store.base ?: now.bindings)).put("faces", out).toString(),
+            )
+        }
+        setUnsent(SHARED_BINDINGS, now.unsent)
+        putBindings(now.bindings)
     }
 
     fun setBindings(value: Bindings) {
@@ -823,6 +860,7 @@ class AppearanceStore(context: Context) {
         const val KEY_THEME = "theme"
         const val KEY_FOLLOW_SYSTEM = "follow_system"
         const val KEY_FACE = "face"
+        const val KEY_FACE_COLORS = "face_colors"
         const val KEY_BINDINGS = "bindings"
         const val KEY_GALAXY = "galaxy"
         const val KEY_SIMPLE_BY_MODE = "set_simple_home"
