@@ -274,7 +274,8 @@ function Restore-MissingEnvironment {
 function Start-DesktopApp {
     param([string] $Exe)
     $names = @('JARVIS_INSIDE_PATCHER', 'JARVIS_UPDATE_AUTOMATIC', 'JARVIS_UPDATE_RELEASE_COMMIT',
-               'JARVIS_UPDATE_RELEASE_VERSION', 'PYTHONIOENCODING', 'PATH', 'INCLUDE', 'LIB', 'LIBPATH')
+               'JARVIS_UPDATE_RELEASE_VERSION',
+               'JARVIS_UPDATE_RELEASE_SOURCE_SIGNATURE', 'PYTHONIOENCODING', 'PATH', 'INCLUDE', 'LIB', 'LIBPATH')
     $saved = @{}
     foreach ($n in $names) { $saved[$n] = [Environment]::GetEnvironmentVariable($n, 'Process') }
     # $null removes a variable: passed straight to .NET it would be set empty.

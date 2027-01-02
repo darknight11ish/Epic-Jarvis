@@ -5894,9 +5894,15 @@ def check_fix(repo, backend, *, say=print, run=None, pin=None) -> int:
     if not suites:
         say("CHECK FIX: nothing is remembered as failed.")
         return 2
-    with (pin or deploy_source)(repo, say=say) as source:
+    # SEALED CODE ONLY (2027-01-01 audit). This run has no card in front of it,
+    # so it uses `managed=True` on every install: only the commit the signed
+    # release record proves, never `origin/main` or this folder's own files.
+    with (pin or deploy_source)(repo, say=say, managed=True) as source:
         tree = Path(source.get("tree") or repo)
         commit = str(source.get("commit") or "")
+        if source.get("why"):
+            say(f"CHECK FIX: nothing was run. {source['why']}")
+            return 2
         if not commit or commit == problem.get("commit"):
             say("CHECK FIX: there is no newer release to look at.")
             return 2
