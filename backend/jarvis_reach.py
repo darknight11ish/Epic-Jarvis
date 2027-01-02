@@ -604,6 +604,9 @@ class Ctx:
     # The plug-in programs (jarvis_mcp.reach_status): {"servers", "running",
     # "problem", "card_every_start"}; None: read them.
     plugins: Optional[dict] = None
+    # The loaded model's memory, in tokens, for the plug-in sizes; 0: unknown,
+    # None: ask.
+    model_window: Optional[int] = None
     # Chatbot conversations (jarvis_chatbot.py): {"routed": bool, "chatbots":
     # jarvis_chatbot.choices()}; None: read them.
     chatbot: Optional[dict] = None
@@ -1377,6 +1380,46 @@ def _plugin_status() -> dict:
                 "missing": True}
 
 
+def _model_window() -> int:
+    """How many tokens the chat model can hold, or 0 when Ollama does not say.
+    A question to Ollama only: nothing is loaded."""
+    try:
+        import jarvis_agent
+        import jarvis_models
+        model = jarvis_models.current_model()
+        if not model:
+            return 0
+        return int(jarvis_agent._measured_context(
+            jarvis_models.ollama_url_on_this_pc(), model) or 0)
+    except Exception:
+        return 0
+
+
+#: A plug-in taking more than this share of the model's memory is called large.
+_LARGE_SHARE = 10
+
+
+def _plugin_sizes(ctx: Ctx, servers: list, sizes: dict) -> str:
+    """One sentence per plug-in: how much of the model's memory its tool
+    descriptions take while a question uses it. Numbers and names only."""
+    known = [n for n in servers if isinstance(sizes.get(n), dict)]
+    if not known:
+        return " How much of the model's memory each takes shows after it has started once."
+    window = ctx.model_window if ctx.model_window is not None else _model_window()
+    parts = []
+    for n in known:
+        tools, tokens = int(sizes[n].get("tools") or 0), int(sizes[n].get("tokens") or 0)
+        count = f"{tools} tool" + ("" if tools == 1 else "s")
+        if window > 0:
+            share = max(1, round(100 * tokens / window))
+            large = ", which is large" if share > _LARGE_SHARE else ""
+            parts.append(f"{n} about {share}%{large} ({count})")
+        else:
+            parts.append(f"{n} about {tokens:,} tokens ({count})")
+    of = "Share of the model's memory" if window > 0 else "Model memory (in tokens, small pieces of words)"
+    return f" {of} taken while a question uses it: " + "; ".join(parts) + "."
+
+
 def _plugins(ctx: Ctx) -> dict:
     """Plug-in programs (MCP, jarvis_mcp.py): programs on this PC the owner
     listed under [mcp]. Names only - never anything a program wrote."""
@@ -1402,7 +1445,8 @@ def _plugins(ctx: Ctx) -> dict:
                 "Read-only tools from programs on this PC that you listed. " + start
                 + " Every use asks you, every time, and what they send back is treated as "
                   "outside text. The programs themselves run with your account's "
-                  "permissions." + (f" Running now: {_join(running)}." if running else ""))
+                  "permissions." + (f" Running now: {_join(running)}." if running else "")
+                + _plugin_sizes(ctx, servers, st.get("sizes") or {}))
 
 
 def _skill_import(ctx: Ctx) -> dict:
