@@ -1,6 +1,5 @@
 package com.jarvis.client.modeldl
 
-import com.jarvis.client.localai.ModelStore
 import com.jarvis.client.offline.speech.MoonshineSpeech
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,8 +64,8 @@ class SpeechModelFilesTest {
     @Test
     fun thereMustBeRoomBesidesTheStoresReserve() {
         val need = SpeechModelFiles.TOTAL_BYTES
-        assertNull(SpeechModelFiles.spaceProblem(need, need + ModelStore.MIN_FREE_BYTES))
-        assertNotNull(SpeechModelFiles.spaceProblem(need, need + ModelStore.MIN_FREE_BYTES - 1))
+        assertNull(SpeechModelFiles.spaceProblem(need, need + SpeechModelFiles.KEEP_FREE_BYTES))
+        assertNotNull(SpeechModelFiles.spaceProblem(need, need + SpeechModelFiles.KEEP_FREE_BYTES - 1))
         assertNotNull(SpeechModelFiles.spaceProblem(1L, 0L))
     }
 

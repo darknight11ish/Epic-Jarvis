@@ -1,7 +1,6 @@
 package com.jarvis.client.modeldl
 
 import com.jarvis.client.localai.DeviceTiers
-import com.jarvis.client.localai.ModelStore
 import com.jarvis.client.offline.speech.MoonshineSpeech
 import java.io.File
 
@@ -83,9 +82,12 @@ object SpeechModelFiles {
     /** The bytes still to download. */
     fun bytesToGet(missing: List<Part>): Long = missing.sumOf { it.bytes }
 
+    /** Room to leave besides these two small files (28 MB together). */
+    const val KEEP_FREE_BYTES: Long = 64L * 1024 * 1024
+
     /** Why there is no room for [needed] bytes when [freeBytes] are free, or null when there is. */
     fun spaceProblem(needed: Long, freeBytes: Long): String? =
-        if (freeBytes < ModelStore.MIN_FREE_BYTES || needed > freeBytes - ModelStore.MIN_FREE_BYTES) {
+        if (freeBytes < KEEP_FREE_BYTES || needed > freeBytes - KEEP_FREE_BYTES) {
             SpeechModelWords.notEnoughSpace(needed, freeBytes)
         } else {
             null
